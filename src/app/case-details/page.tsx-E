@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+import "@/components/pages/case-details.legacy.css";
+import { LegacyShell } from "@/components/legacy/legacy-shell";
+import { CaseDetailsContent } from "@/components/pages/case-details-content";
+
+export const metadata: Metadata = {
+  title: "Customer Story | AI GreenTick",
+  description: "How a fast-growing D2C brand scaled WhatsApp revenue by 4.2x with AI GreenTick.",
+};
+
+/** Port of sastik-frontend/case-details.html (original design, shadcn components). */
+export default function CaseDetailsPage() {
+  return (
+    <LegacyShell scope="gt-pg-case-details" frame={false}>
+      <CaseDetailsContent />
+    </LegacyShell>
+  );
+}

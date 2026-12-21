@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source for public/assets/img/process/step-01..04.png (#s1..#s4, 420x460). Render at 2x. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; -webkit-font-smoothing: antialiased; }
+  .s { width: 420px; height: 460px; display: flex; flex-direction: column; gap: 14px; }
+  .c { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 16px 34px -18px rgba(15,23,42,.35); }
+  h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .sub { font-size: 11px; color: #64748b; margin-top: -8px; margin-bottom: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+  .opt.on { border-color: #059669; box-shadow: 0 0 0 3px #d1fae5; }
+  .ic { width: 30px; height: 30px; border-radius: 9px; background: #ecfdf5; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .ic svg { width: 16px; height: 16px; }
+  .opt b { display: block; font-size: 12px; font-weight: 600; }
+  .opt small { display: block; font-size: 10px; color: #64748b; margin-top: 3px; line-height: 1.4; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  .g { background: #d1fae5; color: #047857; } .y { background: #fef3c7; color: #b45309; } .b { background: #dbeafe; color: #1d4ed8; } .gr { background: #f1f5f9; color: #64748b; }
+  .steps { display: flex; flex-direction: column; gap: 10px; }
+  .st { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; font-size: 10px; font-weight: 700; color: #fff; background: #059669; }
+  .dot.w { background: #fff; border: 2px solid #a7f3d0; color: #059669; }
+  .dot.o { background: #e2e8f0; color: #64748b; }
+  .st > span:not(.dot):not(.pill) { flex: 1; } .st .pill { flex: none; }
+  .btn { height: 40px; border-radius: 10px; background: #059669; color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn svg { width: 14px; height: 14px; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; font-size: 12px; }
+  .row + .row { border-top: 1px solid #f1f5f9; }
+  .sw { width: 30px; height: 17px; border-radius: 99px; background: #059669; position: relative; }
+  .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
+  .sw.off { background: #cbd5e1; } .sw.off::after { right: auto; left: 2px; }
+  .lab { display: flex; align-items: center; gap: 8px; }
+  .lab i { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; }
+  .team { display: flex; align-items: center; }
+  .team em { flex: none; width: 30px; height: 30px; margin-left: -6px; font-size: 8.5px !important; border-radius: 50%; border: 2px solid #fff; margin-left: -7px; display: flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-size: 9px; font-weight: 700; }
+  .team em:first-child { margin-left: 0; }
+  .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat div { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px; padding: 9px 10px; font-size: 10px; color: #64748b; }
+  .stat b { display: block; font-size: 17px; color: #0f172a; margin-top: 3px; letter-spacing: -0.02em; }
+  .stat em { font-style: normal; font-size: 9.5px; font-weight: 600; color: #047857; }
+  .msg { display: flex; gap: 9px; align-items: center; padding: 8px 0; }
+  .msg + .msg { border-top: 1px solid #f1f5f9; }
+  .av { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex: none; }
+  .msg div { flex: 1; min-width: 0; }
+  .msg b { display: block; font-size: 11.5px; font-weight: 600; }
+  .msg small { display: block; font-size: 10px; color: #64748b; margin-top: 1px; }
+  .chart { display: flex; align-items: flex-end; gap: 8px; height: 110px; padding: 0 4px; border-bottom: 1px solid #e2e8f0; }
+  .chart i { flex: 1; border-radius: 6px 6px 0 0; background: #a7f3d0; display: block; }
+  .chart i:last-child { background: linear-gradient(180deg, #059669, #34d399); }
+  .lbls { display: flex; gap: 8px; padding: 6px 4px 0; }
+  .lbls span { flex: 1; text-align: center; font-size: 9.5px; color: #64748b; }
+</style>
+</head>
+<body>
+<div style="display:flex;flex-wrap:wrap;gap:30px;padding:20px;background:#f5f4ff">
+
+<!-- 01 Connect -->
+<div class="s" id="s1">
+  <div class="c">
+    <h3>Connect your WhatsApp number</h3>
+    <div class="two">
+      <div class="opt on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><b>Use existing number</b><small>Move it from another provider</small></div>
+      <div class="opt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>Get a new number</b><small>Set up a fresh API account</small></div>
+    </div>
+  </div>
+  <div class="c">
+    <h3>Onboarding</h3>
+    <div class="steps">
+      <div class="st"><span class="dot">✓</span><span>Meta Business account</span><span class="pill g">Done</span></div>
+      <div class="st"><span class="dot">✓</span><span>Number verified · +91 98290 12345</span><span class="pill g">Done</span></div>
+      <div class="st"><span class="dot w">3</span><span>Display name review</span><span class="pill y">In review</span></div>
+    </div>
+  </div>
+  <div class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Our team will help you finish setup</div>
+</div>
+
+<!-- 02 Workspace -->
+<div class="s" id="s2">
+  <div class="c">
+    <h3>Set up your workspace</h3>
+    <p class="sub">Turn on what your business needs</p>
+    <div class="row"><span class="lab"><i class="b">📣</i>Campaigns &amp; broadcasts</span><span class="sw"></span></div>
+    <div class="row"><span class="lab"><i class="g">🤖</i>Chatbot workflows</span><span class="sw"></span></div>
+    <div class="row"><span class="lab"><i class="y">💬</i>Shared team inbox</span><span class="sw"></span></div>
+    <div class="row"><span class="lab"><i class="gr">🛍️</i>Catalogue &amp; orders</span><span class="sw off"></span></div>
+  </div>
+  <div class="c">
+    <h3>Invite your team</h3>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span class="team"><em style="background:#6366f1">AM</em><em style="background:#059669">NK</em><em style="background:#f59e0b">RS</em><em style="background:#ec4899">+2</em></span>
+      <span class="pill g">5 members ready</span>
+    </div>
+  </div>
+</div>
+
+<!-- 03 Engage -->
+<div class="s" id="s3">
+  <div class="c">
+    <h3>Diwali Mega Sale is live 🎉</h3>
+    <div class="stat">
+      <div>Sent<b>1,240</b><em>VIP list</em></div>
+      <div>Read<b>98%</b><em>↑ 6%</em></div>
+      <div>Replies<b>412</b><em>↑ 18%</em></div>
+    </div>
+  </div>
+  <div class="c">
+    <h3>Shared inbox</h3>
+    <div class="msg"><span class="av" style="background:#fce7f3;color:#be185d">PS</span><div><b>Priya Sharma</b><small>Is size M available?</small></div><span class="pill g">Aarav</span></div>
+    <div class="msg"><span class="av" style="background:#dbeafe;color:#1d4ed8">RV</span><div><b>Rahul Verma</b><small>Where is my order?</small></div><span class="pill b">🤖 Bot replied</span></div>
+    <div class="msg"><span class="av" style="background:#fef3c7;color:#b45309">SI</span><div><b>Sneha Iyer</b><small>Book a slot for Sunday</small></div><span class="pill b">🤖 Bot replied</span></div>
+  </div>
+</div>
+
+<!-- 04 Manage -->
+<div class="s" id="s4">
+  <div class="c">
+    <h3>Communication overview</h3>
+    <p class="sub">Last 6 months · all channels together</p>
+    <div class="chart"><i style="height:34%"></i><i style="height:46%"></i><i style="height:52%"></i><i style="height:66%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+    <div class="lbls"><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span></div>
+  </div>
+  <div class="stat">
+    <div class="c" style="padding:12px">Chats handled<b>12.4K</b><em>↑ 24%</em></div>
+    <div class="c" style="padding:12px">Avg. reply<b>2 min</b><em>↓ 40%</em></div>
+    <div class="c" style="padding:12px">Orders<b>1,860</b><em>↑ 32%</em></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

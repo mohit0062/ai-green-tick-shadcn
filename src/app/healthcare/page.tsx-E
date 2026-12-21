@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import "@/components/pages/healthcare.legacy.css";
+import { LegacyShell } from "@/components/legacy/legacy-shell";
+import { HealthcareContent } from "@/components/pages/healthcare-content";
+
+export const metadata: Metadata = {
+  title: "WhatsApp Business Platform for Healthcare | AI GreenTick",
+  description:
+    "Simplify patient communication, automate appointment reminders, and share lab reports securely on WhatsApp.",
+};
+
+/** Port of sastik-frontend/healthcare.html (original design, shadcn components). */
+export default function HealthcarePage() {
+  return (
+    <LegacyShell scope="gt-pg-healthcare">
+      <HealthcareContent />
+    </LegacyShell>
+  );
+}

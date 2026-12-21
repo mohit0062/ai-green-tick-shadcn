@@ -1,0 +1,303 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source for public/assets/img/process/stage-01..05.png (#j1..#j5, 520x480, transparent). Render at 2x. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; -webkit-font-smoothing: antialiased; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; }
+  .s { width: 520px; height: 480px; position: relative; }
+  svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .win { position: absolute; background: #fff; border-radius: 18px; border: 1px solid #e8edf3; box-shadow: 0 30px 60px -30px rgb(15 23 42 / .35), 0 8px 18px -10px rgb(15 23 42 / .12); overflow: hidden; }
+  .win-h { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-bottom: 1px solid #f1f5f9; font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
+  .win-h .dots { display: flex; gap: 5px; margin-right: 4px; } .win-h .dots i { width: 8px; height: 8px; border-radius: 50%; background: #e2e8f0; }
+  .win-h .hr { margin-left: auto; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 10px; color: #64748b; }
+  .card { position: absolute; background: #fff; border-radius: 16px; border: 1px solid #e8edf3; box-shadow: 0 24px 44px -22px rgb(15 23 42 / .38), 0 6px 14px -8px rgb(15 23 42 / .12); padding: 12px 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; font-weight: 600; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .g { background: #d1fae5; color: #047857; } .y { background: #fef3c7; color: #b45309; } .b { background: #dbeafe; color: #1d4ed8; } .p { background: #ede9fe; color: #6d28d9; } .r { background: #ffe4e6; color: #be123c; } .n { background: #f1f5f9; color: #475569; }
+  .av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex: none; }
+  .ico { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .lbl { font-size: 9.5px; color: #64748b; font-weight: 500; }
+  .big { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+  .up { color: #059669; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: 9px; background: #10b981; color: #fff; font-size: 11px; font-weight: 600; }
+  .wa-bg { background: #efeae2; }
+  .bub { max-width: 84%; background: #fff; border-radius: 10px; padding: 7px 9px; font-size: 10.5px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0,0,0,.06); position: relative; }
+  .bub.me { margin-left: auto; background: #d9fdd3; }
+  .bub .t { display: flex; justify-content: flex-end; align-items: center; gap: 3px; font-size: 8px; color: #64748b; margin-top: 2px; }
+  .bub .t svg { width: 11px; height: 11px; color: #34b7f1; }
+  .qr { display: flex; gap: 5px; margin-top: 5px; }
+  .qr span { flex: 1; text-align: center; background: #fff; border-radius: 8px; padding: 6px 4px; font-size: 9.5px; font-weight: 600; color: #0284c7; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(30px); opacity: .55; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></symbol>
+  <symbol id="click" viewBox="0 0 24 24"><path d="M14 4.1 12 6M5.1 8l-2.9-.8M6 12l-1.9 2M7.2 2.2 8 5.1M9.04 12.43l2.71 9.24 1.82-5.08 5.08-1.82z"/></symbol>
+  <symbol id="trend" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+  <symbol id="tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M14.5 21.7a.5.5 0 0 0 .9 0L22 2.5a.5.5 0 0 0-.6-.6L2.3 8.5a.5.5 0 0 0 0 .9l8 3.2a2 2 0 0 1 1.1 1.1z"/><path d="m21.9 2.1-10.9 11"/></symbol>
+  <symbol id="check2" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="headset" viewBox="0 0 24 24"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4A1 1 0 0 0 17.5 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></symbol>
+  <symbol id="bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></symbol>
+</svg>
+
+<div class="wrap">
+
+<!-- ============ 01 ATTRACT ============ -->
+<div class="s" id="j1">
+  <div class="blob" style="width:200px;height:200px;left:40px;top:60px;background:#fde68a"></div>
+  <div class="blob" style="width:180px;height:180px;right:30px;bottom:40px;background:#a7f3d0"></div>
+  <!-- ad post -->
+  <div class="win" style="left:46px;top:34px;width:272px">
+    <div style="display:flex;align-items:center;gap:8px;padding:12px 12px 10px">
+      <span class="av" style="background:#10b981;color:#fff"><svg class="i" style="width:14px;height:14px"><use href="#bag"/></svg></span>
+      <div><div style="font-size:11px;font-weight:700">GreenLeaf Store</div><div class="lbl" style="font-size:8.5px">Sponsored</div></div>
+      <span style="margin-left:auto;color:#94a3b8;font-weight:700;letter-spacing:1px">···</span>
+    </div>
+    <div style="font-size:10.5px;padding:0 12px 10px;line-height:1.45;color:#334155">Festive picks are here. Chat with us on WhatsApp to claim your offer.</div>
+    <div style="height:140px;position:relative;background:linear-gradient(135deg,#fbbf24,#f59e0b 55%,#db8c06);overflow:hidden">
+      <div style="position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.18)"></div>
+      <div style="position:absolute;left:-20px;bottom:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14)"></div>
+      <div style="position:absolute;left:16px;top:18px;color:#fff">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.12em">FESTIVE SALE</div>
+        <div style="font-size:38px;font-weight:800;letter-spacing:-0.04em;line-height:1;margin-top:4px">30% OFF</div>
+        <div style="font-size:10px;margin-top:6px;opacity:.9">On new arrivals</div>
+      </div>
+      <div style="position:absolute;right:14px;bottom:12px;width:62px;height:62px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;transform:rotate(-8deg);box-shadow:0 14px 26px -12px rgba(0,0,0,.35)">
+        <svg class="i" style="width:30px;height:30px;color:#db8c06;stroke-width:1.6"><use href="#bag"/></svg>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px 12px">
+      <div><div class="lbl" style="font-size:8.5px">WHATSAPP</div><div style="font-size:10.5px;font-weight:600">Claim your festive offer</div></div>
+      <span class="btn" style="margin-left:auto;height:28px;padding:0 10px;font-size:10px;background:#25d366"><svg class="i" style="width:12px;height:12px"><use href="#msg"/></svg>Send message</span>
+    </div>
+  </div>
+  <!-- results -->
+  <div class="card" style="left:296px;top:60px;width:186px">
+    <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700"><span class="ico" style="width:22px;height:22px;border-radius:7px;background:#fef3c7;color:#b45309"><svg class="i" style="width:12px;height:12px"><use href="#megaphone"/></svg></span>Ad results</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div><div class="lbl">Clicks</div><div class="big">1,284</div></div>
+      <div><div class="lbl">Chats</div><div class="big">342</div></div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:5px;height:42px;margin-top:8px">
+      <i style="flex:1;height:30%;background:#fde68a;border-radius:4px 4px 0 0"></i><i style="flex:1;height:45%;background:#fde68a;border-radius:4px 4px 0 0"></i><i style="flex:1;height:38%;background:#fde68a;border-radius:4px 4px 0 0"></i><i style="flex:1;height:62%;background:#fcd34d;border-radius:4px 4px 0 0"></i><i style="flex:1;height:74%;background:#fbbf24;border-radius:4px 4px 0 0"></i><i style="flex:1;height:100%;background:#db8c06;border-radius:4px 4px 0 0"></i>
+    </div>
+    <div class="up" style="margin-top:6px"><svg class="i" style="width:11px;height:11px"><use href="#trend"/></svg>26% more chats this week</div>
+  </div>
+  <!-- incoming chat -->
+  <div class="card wa-bg" style="left:250px;top:322px;width:236px;padding:10px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span class="av" style="background:#fef3c7;color:#b45309">PS</span>
+      <div><div style="font-size:10.5px;font-weight:700">Priya Sharma</div><div class="lbl" style="font-size:8.5px">New chat from ad</div></div>
+      <span class="pill y" style="margin-left:auto"><svg class="i" style="width:10px;height:10px"><use href="#click"/></svg>Ad</span>
+    </div>
+    <div class="bub">Hi! I saw your ad. Is the 30% offer still on?<div class="t">10:41</div></div>
+    <div class="bub me" style="margin-top:5px">Yes, Priya! Here is your code: FEST30<div class="t">10:41 <svg class="i"><use href="#check2"/></svg></div></div>
+  </div>
+</div>
+
+<!-- ============ 02 CAPTURE ============ -->
+<div class="s" id="j2">
+  <div class="blob" style="width:220px;height:220px;left:20px;top:40px;background:#ddd6fe"></div>
+  <div class="blob" style="width:160px;height:160px;right:40px;bottom:50px;background:#a7f3d0"></div>
+  <div class="win" style="left:24px;top:40px;width:330px">
+    <div class="win-h"><span class="dots"><i></i><i></i><i></i></span>Contacts<span class="hr"><span class="pill p">2,480 total</span></span></div>
+    <div style="padding:12px">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="flex:1;height:30px;border:1px solid #e2e8f0;border-radius:9px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:10px;color:#94a3b8"><svg class="i" style="width:12px;height:12px"><use href="#search"/></svg>Search name, phone or tag</div>
+        <span class="btn" style="height:30px;padding:0 10px;font-size:10px;background:#6840ff"><svg class="i" style="width:12px;height:12px"><use href="#userplus"/></svg>Add</span>
+      </div>
+      <div style="display:flex;gap:6px;margin:10px 0 6px"><span class="pill" style="background:#6840ff;color:#fff">All</span><span class="pill n">Leads</span><span class="pill n">Customers</span><span class="pill n">VIP</span></div>
+      <div style="display:grid;grid-template-columns:1.7fr 1fr;font-size:8.5px;color:#94a3b8;font-weight:600;letter-spacing:.04em;padding:6px 4px;border-bottom:1px solid #f1f5f9">
+        <span>NAME</span><span>TAGS</span>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <div style="display:grid;grid-template-columns:1.7fr 1fr;align-items:center;padding:8px 4px;border-bottom:1px solid #f8fafc;background:#faf5ff;border-radius:8px">
+          <span style="display:flex;gap:8px;align-items:center"><span class="av" style="background:#fef3c7;color:#b45309">PS</span><span><b style="display:block;font-size:10.5px">Priya Sharma</b><span class="lbl" style="font-size:8.5px">+91 98••• 2210</span></span></span>
+          <span><span class="pill y">Lead</span></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.7fr 1fr;align-items:center;padding:8px 4px;border-bottom:1px solid #f8fafc">
+          <span style="display:flex;gap:8px;align-items:center"><span class="av" style="background:#ede9fe;color:#6d28d9">RV</span><span><b style="display:block;font-size:10.5px">Rahul Verma</b><span class="lbl" style="font-size:8.5px">+91 99••• 4471</span></span></span>
+          <span><span class="pill p">VIP</span></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.7fr 1fr;align-items:center;padding:8px 4px;border-bottom:1px solid #f8fafc">
+          <span style="display:flex;gap:8px;align-items:center"><span class="av" style="background:#d1fae5;color:#047857">AI</span><span><b style="display:block;font-size:10.5px">Ananya Iyer</b><span class="lbl" style="font-size:8.5px">+91 90••• 8132</span></span></span>
+          <span><span class="pill g">Customer</span></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.7fr 1fr;align-items:center;padding:8px 4px">
+          <span style="display:flex;gap:8px;align-items:center"><span class="av" style="background:#dbeafe;color:#1d4ed8">KM</span><span><b style="display:block;font-size:10.5px">Karan Mehta</b><span class="lbl" style="font-size:8.5px">+91 97••• 5524</span></span></span>
+          <span><span class="pill b">Repeat</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- profile card -->
+  <div class="card" style="left:312px;top:140px;width:186px;padding:14px">
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center">
+      <span class="av" style="width:46px;height:46px;font-size:15px;background:#fef3c7;color:#b45309;box-shadow:0 0 0 4px #fff,0 0 0 6px #fde68a">PS</span>
+      <div style="font-size:12px;font-weight:700;margin-top:10px">Priya Sharma</div>
+      <div class="lbl">+91 98••• 2210</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:9.5px">
+      <div style="display:flex;align-items:center;gap:6px;color:#475569"><svg class="i" style="width:12px;height:12px;color:#6840ff"><use href="#click"/></svg>Click-to-WhatsApp ad</div>
+      <div style="display:flex;align-items:center;gap:6px;color:#475569"><svg class="i" style="width:12px;height:12px;color:#6840ff"><use href="#pin"/></svg>Pune, Maharashtra</div>
+      <div style="display:flex;align-items:center;gap:6px;color:#475569"><svg class="i" style="width:12px;height:12px;color:#6840ff"><use href="#tag"/></svg><span class="pill y">Lead</span><span class="pill p">Festive</span></div>
+    </div>
+  </div>
+  <!-- toast -->
+  <div class="card" style="left:56px;top:384px;width:212px;display:flex;align-items:center;gap:10px;padding:10px 12px">
+    <span class="ico" style="background:#ede9fe;color:#6840ff"><svg class="i"><use href="#userplus"/></svg></span>
+    <div><div style="font-size:10.5px;font-weight:700">3 new contacts today</div><div class="lbl">Saved from WhatsApp chats</div></div>
+  </div>
+</div>
+
+<!-- ============ 03 ENGAGE ============ -->
+<div class="s" id="j3">
+  <div class="blob" style="width:220px;height:220px;left:30px;top:50px;background:#a7f3d0"></div>
+  <div class="blob" style="width:160px;height:160px;right:20px;top:20px;background:#bbf7d0"></div>
+  <div class="win" style="left:20px;top:30px;width:340px;height:300px">
+    <div class="win-h"><span class="dots"><i></i><i></i><i></i></span>Chatbot flow<span class="hr">Auto-reply <span style="width:26px;height:15px;border-radius:99px;background:#10b981;position:relative;display:inline-block"><i style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff"></i></span></span></div>
+    <div style="position:absolute;inset:40px 0 0 0;background-image:radial-gradient(#e2e8f0 1px,transparent 1px);background-size:16px 16px"></div>
+    <svg style="position:absolute;left:0;top:0" width="340" height="300" fill="none" stroke="#a7f3d0" stroke-width="2"><path d="M110 102 C 140 102, 140 102, 166 102"/><path d="M250 130 C 250 170, 110 160, 98 200"/><path d="M250 130 C 250 170, 250 170, 250 200"/></svg>
+    <div style="position:absolute;left:14px;top:70px;width:96px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px;box-shadow:0 8px 16px -10px rgb(15 23 42/.25)">
+      <span class="ico" style="width:24px;height:24px;border-radius:7px;background:#fef3c7;color:#b45309"><svg class="i" style="width:12px;height:12px"><use href="#zap"/></svg></span>
+      <div style="font-size:10px;font-weight:700;margin-top:6px">Trigger</div><div class="lbl" style="font-size:8.5px">Keyword "Hi"</div>
+    </div>
+    <div style="position:absolute;left:166px;top:62px;width:158px;background:#fff;border:1px solid #a7f3d0;border-radius:12px;padding:9px;box-shadow:0 0 0 3px #d1fae5,0 8px 16px -10px rgb(15 23 42/.25)">
+      <div style="display:flex;gap:6px;align-items:center"><span class="ico" style="width:24px;height:24px;border-radius:7px;background:#d1fae5;color:#047857"><svg class="i" style="width:12px;height:12px"><use href="#bot"/></svg></span><div style="font-size:10px;font-weight:700">Welcome menu</div></div>
+      <div style="font-size:9px;color:#475569;margin:6px 0;line-height:1.4">Hi! How can we help you today?</div>
+      <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:9px;font-weight:600;color:#0284c7;border:1px solid #e2e8f0;border-radius:6px;padding:3px;text-align:center">View offers</span><span style="font-size:9px;font-weight:600;color:#0284c7;border:1px solid #e2e8f0;border-radius:6px;padding:3px;text-align:center">Talk to team</span></div>
+    </div>
+    <div style="position:absolute;left:40px;top:200px;width:116px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px;box-shadow:0 8px 16px -10px rgb(15 23 42/.25)">
+      <div style="display:flex;gap:6px;align-items:center"><span class="ico" style="width:22px;height:22px;border-radius:7px;background:#ede9fe;color:#6d28d9"><svg class="i" style="width:11px;height:11px"><use href="#tag"/></svg></span><div style="font-size:9.5px;font-weight:700">Send catalogue</div></div>
+      <div class="lbl" style="font-size:8.5px;margin-top:4px">+ tag "Interested"</div>
+    </div>
+    <div style="position:absolute;left:192px;top:200px;width:116px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px;box-shadow:0 8px 16px -10px rgb(15 23 42/.25)">
+      <div style="display:flex;gap:6px;align-items:center"><span class="ico" style="width:22px;height:22px;border-radius:7px;background:#dbeafe;color:#1d4ed8"><svg class="i" style="width:11px;height:11px"><use href="#headset"/></svg></span><div style="font-size:9.5px;font-weight:700">Hand to team</div></div>
+      <div class="lbl" style="font-size:8.5px;margin-top:4px">Assign in inbox</div>
+    </div>
+  </div>
+  <!-- campaign card -->
+  <div class="card" style="left:262px;top:318px;width:240px;padding:12px 14px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="ico" style="background:#d1fae5;color:#047857"><svg class="i"><use href="#send"/></svg></span>
+      <div><div style="font-size:11px;font-weight:700;white-space:nowrap">Sale Day Broadcast</div><div class="lbl">Sent to 2,480 contacts</div></div>
+      <span class="pill g" style="margin-left:auto"><svg class="i" style="width:10px;height:10px"><use href="#check"/></svg>Sent</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:12px">
+      <svg width="64" height="64" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#d1fae5" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="#10b981" stroke-width="5" stroke-dasharray="73.5 94.2" stroke-linecap="round" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#0f172a">78%</text></svg>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:9.5px;flex:1">
+        <div style="display:flex;justify-content:space-between"><span class="lbl">Delivered</span><b>2,400</b></div>
+        <div style="display:flex;justify-content:space-between"><span class="lbl">Read</span><b>1,872</b></div>
+        <div style="display:flex;justify-content:space-between"><span class="lbl">Replied</span><b>436</b></div>
+      </div>
+    </div>
+  </div>
+  <!-- phone bubble -->
+  <div class="card wa-bg" style="left:34px;top:350px;width:206px;padding:9px">
+    <div class="bub">Hi! How can we help you today?<div class="t">09:30</div></div>
+    <div class="qr"><span>View offers</span><span>Talk to team</span></div>
+  </div>
+</div>
+
+<!-- ============ 04 CONVERT ============ -->
+<div class="s" id="j4">
+  <div class="blob" style="width:220px;height:220px;left:40px;top:40px;background:#bfdbfe"></div>
+  <div class="blob" style="width:160px;height:160px;right:30px;bottom:30px;background:#a7f3d0"></div>
+  <div class="win" style="left:16px;top:34px;width:420px;height:318px;display:grid;grid-template-columns:150px 1fr;grid-template-rows:40px 1fr">
+    <div class="win-h" style="grid-column:1/3"><span class="dots"><i></i><i></i><i></i></span>Team Inbox<span class="hr"><span class="pill b">12 open</span></span></div>
+    <div style="border-right:1px solid #f1f5f9;padding:8px 6px;display:flex;flex-direction:column;gap:3px">
+      <div style="display:flex;gap:7px;align-items:center;padding:7px;border-radius:9px;background:#eff6ff"><span class="av" style="width:26px;height:26px;background:#fef3c7;color:#b45309;font-size:9px">PS</span><div style="min-width:0"><b style="display:block;font-size:10px">Priya Sharma</b><span class="lbl" style="font-size:8.5px;white-space:nowrap">Can I pay on deli…</span></div></div>
+      <div style="display:flex;gap:7px;align-items:center;padding:7px"><span class="av" style="width:26px;height:26px;background:#ede9fe;color:#6d28d9;font-size:9px">RV</span><div><b style="display:block;font-size:10px">Rahul Verma</b><span class="lbl" style="font-size:8.5px">Size 9 in stock?</span></div></div>
+      <div style="display:flex;gap:7px;align-items:center;padding:7px"><span class="av" style="width:26px;height:26px;background:#d1fae5;color:#047857;font-size:9px">AI</span><div><b style="display:block;font-size:10px">Ananya Iyer</b><span class="lbl" style="font-size:8.5px">Thanks a lot!</span></div></div>
+      <div style="display:flex;gap:7px;align-items:center;padding:7px"><span class="av" style="width:26px;height:26px;background:#dbeafe;color:#1d4ed8;font-size:9px">KM</span><div><b style="display:block;font-size:10px">Karan Mehta</b><span class="lbl" style="font-size:8.5px">Order placed</span></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f1f5f9">
+        <span class="av" style="width:26px;height:26px;background:#fef3c7;color:#b45309;font-size:9px">PS</span>
+        <div><b style="display:block;font-size:10.5px">Priya Sharma</b><span class="lbl" style="font-size:8.5px">From bot · Lead</span></div>
+        <span class="pill b" style="margin-left:auto"><svg class="i" style="width:10px;height:10px"><use href="#headset"/></svg>Riya</span>
+      </div>
+      <div class="wa-bg" style="flex:1;padding:10px;display:flex;flex-direction:column;gap:6px">
+        <div class="bub">Can I pay on delivery for the sneakers?<div class="t">11:02</div></div>
+        <div class="bub me">Yes! Cash on delivery is available. Shall I place the order?<div class="t">11:03 <svg class="i"><use href="#check2"/></svg></div></div>
+        <div class="bub">Yes please, size 7.<div class="t">11:03</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid #f1f5f9"><div style="flex:1;height:26px;border-radius:99px;background:#f1f5f9;font-size:9px;color:#94a3b8;display:flex;align-items:center;padding:0 10px">Type a reply…</div><span class="ico" style="width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff"><svg class="i" style="width:12px;height:12px"><use href="#send"/></svg></span></div>
+    </div>
+  </div>
+  <!-- assign card -->
+  <div class="card" style="left:338px;top:244px;width:170px;padding:12px">
+    <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700"><svg class="i" style="color:#2563eb"><use href="#swap"/></svg>Assign chat</div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:9px">
+      <div style="display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:8px;background:#eff6ff;font-size:10px;font-weight:600"><span class="av" style="width:22px;height:22px;font-size:8px;background:#2563eb;color:#fff">RK</span>Riya<svg class="i" style="margin-left:auto;color:#2563eb;width:12px;height:12px"><use href="#check"/></svg></div>
+      <div style="display:flex;align-items:center;gap:7px;padding:5px 6px;font-size:10px;color:#475569"><span class="av" style="width:22px;height:22px;font-size:8px;background:#db8c06;color:#fff">AM</span>Aman<span class="lbl" style="margin-left:auto">Sales</span></div>
+      <div style="display:flex;align-items:center;gap:7px;padding:5px 6px;font-size:10px;color:#475569"><span class="av" style="width:22px;height:22px;font-size:8px;background:#10b981;color:#fff">SJ</span>Sana<span class="lbl" style="margin-left:auto">Support</span></div>
+    </div>
+  </div>
+  <!-- order toast -->
+  <div class="card" style="left:70px;top:384px;width:262px;display:flex;align-items:center;gap:10px;padding:10px 12px">
+    <span class="ico" style="background:#d1fae5;color:#047857"><svg class="i"><use href="#bag"/></svg></span>
+    <div><div style="font-size:10.5px;font-weight:700;white-space:nowrap">Order confirmed · ₹3,499</div><div class="lbl">Closed by Riya in 4 min</div></div>
+    <span class="pill g" style="margin-left:auto"><svg class="i" style="width:10px;height:10px"><use href="#check"/></svg></span>
+  </div>
+</div>
+
+<!-- ============ 05 RETAIN ============ -->
+<div class="s" id="j5">
+  <div class="blob" style="width:220px;height:220px;left:60px;top:40px;background:#fecdd3"></div>
+  <div class="blob" style="width:170px;height:170px;right:20px;bottom:40px;background:#a7f3d0"></div>
+  <!-- phone -->
+  <div class="win" style="left:40px;top:20px;width:230px;height:440px;border-radius:32px;border:7px solid #fff;box-shadow:0 0 0 1px #e2e8f0,0 30px 60px -28px rgb(15 23 42/.45)">
+    <div style="height:46px;background:#075e54;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff">
+      <span class="av" style="width:26px;height:26px;background:#10b981;color:#fff"><svg class="i" style="width:13px;height:13px"><use href="#bag"/></svg></span>
+      <div><div style="font-size:10.5px;font-weight:700">GreenLeaf Store</div><div style="font-size:8px;opacity:.8">Business account</div></div>
+    </div>
+    <div class="wa-bg" style="position:absolute;inset:46px 0 0 0;padding:10px;display:flex;flex-direction:column;gap:7px">
+      <div style="align-self:center;font-size:8px;background:#fff;border-radius:6px;padding:2px 8px;color:#64748b">TODAY</div>
+      <div class="bub" style="padding:5px;max-width:92%">
+        <div style="height:70px;border-radius:7px;background:linear-gradient(135deg,#fb7185,#e0567a);display:flex;align-items:center;justify-content:center;color:#fff"><svg class="i" style="width:30px;height:30px;stroke-width:1.6"><use href="#truck"/></svg></div>
+        <div style="padding:6px 4px 0"><b style="display:block;font-size:10.5px">Your order is on the way</b>Arriving tomorrow, Karan. Track it anytime.<div class="t">10:12</div></div>
+        <div style="border-top:1px solid #f1f5f9;margin-top:4px;padding-top:5px;text-align:center;font-size:9.5px;font-weight:600;color:#0284c7">Track order</div>
+      </div>
+      <div class="bub" style="max-width:92%"><b style="display:block;font-size:10.5px">Running low on coffee?</b>Reorder your usual in one tap.<div class="t">08:15</div></div>
+      <div class="qr"><span>Reorder</span><span>View offers</span></div>
+      <div class="bub me">Reorder please!<div class="t">08:16 <svg class="i"><use href="#check2"/></svg></div></div>
+    </div>
+  </div>
+  <!-- repeat stats -->
+  <div class="card" style="left:278px;top:70px;width:210px;padding:14px">
+    <div style="display:flex;align-items:center;gap:8px"><span class="ico" style="background:#ffe4e6;color:#e0567a"><svg class="i"><use href="#heart"/></svg></span><div style="font-size:11px;font-weight:700">Repeat customers</div></div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><span class="big">38%</span><span class="up"><svg class="i" style="width:11px;height:11px"><use href="#trend"/></svg>+18%</span></div>
+    <svg width="182" height="56" viewBox="0 0 182 56" style="margin-top:6px"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0567a" stop-opacity=".25"/><stop offset="1" stop-color="#e0567a" stop-opacity="0"/></linearGradient></defs><path d="M0 46 L30 40 L60 42 L90 30 L120 26 L150 14 L182 8 L182 56 L0 56Z" fill="url(#ar)"/><path d="M0 46 L30 40 L60 42 L90 30 L120 26 L150 14 L182 8" fill="none" stroke="#e0567a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="182" cy="8" r="3.5" fill="#e0567a"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:8px;color:#94a3b8;margin-top:2px"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
+  </div>
+  <!-- scheduled -->
+  <div class="card" style="left:300px;top:290px;width:196px;padding:12px">
+    <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700"><svg class="i" style="color:#e0567a"><use href="#cal"/></svg>Scheduled</div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin-top:9px">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px"><span>Monthly offers</span><span class="pill r">1st</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px"><span>Reorder reminder</span><span class="pill g">Every 30d</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px"><span>Birthday wishes</span><span class="pill p">Auto</span></div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

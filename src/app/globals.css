@@ -1,26 +1,276 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/fontawesome.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is(.dark *));
+
+@font-face {
+  font-family: var(--font-sora), sans-serif;
+  src: url("/assets/fonts/BwGradualDEMO-Regular.woff2") format("woff2"),
+       url("/assets/fonts/BwGradualDEMO-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: var(--font-sora), sans-serif;
+  src: url("/assets/fonts/BwGradualDEMO-Medium.woff2") format("woff2"),
+       url("/assets/fonts/BwGradualDEMO-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: var(--font-sora), sans-serif;
+  src: url("/assets/fonts/BwGradualDEMO-Bold.woff2") format("woff2"),
+       url("/assets/fonts/BwGradualDEMO-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@keyframes gt-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes gt-marquee-x {
+  to { transform: translateX(-50%); }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: var(--font-sora), var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-handwriting: var(--font-caveat), cursive;
+  --color-wa-primary: #059669;
+  --color-wa-primary-dark: #047857;
+  --color-wa-teal: #047857;
+  --color-wa-action: #10b981;
+  --color-wa-action-hover: #059669;
+  --color-wa-mid-teal: #10b981;
+  --color-wa-mint: #d1fae5;
+  --color-wa-surface-mint: #ecfdf5;
+  --color-wa-surface-soft: #f8fafc;
+  --color-wa-chat-canvas: #efeae2;
+  --color-wa-chat-out: #d9fdd3;
+  --color-wa-blue-ticks: #53bdeb;
+  /* ── AI GreenTick design tokens ─────────────────────────── */
+  --color-brand: #059669;          /* primary green: CTAs, headings accents */
+  --color-brand-dark: #047857;     /* hover / pressed */
+  --color-teal: #047857;           /* secondary: links, icons, eyebrows */
+  --color-teal-dark: #065f46;
+  --color-action: #10b981;         /* WhatsApp action green */
+  --color-action-dark: #059669;
+  --color-forest: #005c2b;         /* brand dark: covers, end cards */
+  --color-sage: #013c22;           /* brand identity: primary (Sage Green) */
+  --color-aura: #c4fa9f;           /* brand identity: secondary (Aura Green) */
+  --color-pearl: #fafafa;          /* brand identity: Pearl White */
+  --color-coal: #020202;           /* brand identity: Dark Black */
+  --color-mint: #d1fae5;           /* tinted surfaces */
+  --color-mint-soft: #ecfdf5;
+  --color-soft: #f8fafc;           /* neutral alt section bg */
+  --color-ink: #022c22;            /* darkest surface */
+  --color-heading: #0f172a;        /* all headings */
+  --color-body: #475569;           /* body copy */
+  --color-subtle: #64748b;         /* captions, meta */
+  --color-line: #e2e8f0;           /* borders, dividers */
+  --shadow-brand: none;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-card-hover: 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --shadow-float: 0 12px 32px -12px rgb(15 23 42 / 0.18);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #ecfdf5;
+  --secondary-foreground: #059669;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #ecfdf5;
+  --accent-foreground: #047857;
+  --destructive: #ef4444;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #047857;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-body font-sans antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: #0f172a;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Desktop: show the site at the 90% browser-zoom size by default. */
+@media (min-width: 992px) {
+  html {
+    zoom: 0.9;
+  }
 }
+
+/* AI GreenTick Design System Components & Layout */
+.mxw-1460 {
+  max-width: 1460px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.mxw-1330 {
+  max-width: 1330px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.xb-line-pattern {
+  background-image: linear-gradient(to right, rgba(5, 150, 105, 0.04) 1px, transparent 1px);
+  background-size: 240px 100%;
+}
+
+.fintech-btn {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  background: #059669;
+  color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #047857;
+  box-shadow: 0 12px 26px -6px rgba(5, 150, 105, 0.42), 0 0 0 1px #047857;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fintech-btn:hover {
+  background: #047857;
+  border-color: #047857;
+  color: #ffffff;
+  box-shadow: 0 16px 32px -6px rgba(4, 120, 87, 0.5), 0 0 0 1px #065f46;
+  transform: translateY(-2px);
+}
+
+.fintech-btn--white {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  background: #ffffff;
+  color: #059669;
+  border-radius: 8px;
+  border: 1.5px solid rgba(5, 150, 105, 0.28);
+  box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.08);
+  transition: all 0.25s ease;
+}
+.fintech-btn--white:hover {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #047857;
+  box-shadow: 0 6px 18px -2px rgba(4, 120, 87, 0.16);
+}
+
+.fintech-btn--action {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  background: #10b981;
+  color: #059669;
+  border-radius: 8px;
+  border: 1px solid #10b981;
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35);
+  transition: all 0.25s ease;
+}
+.fintech-btn--action:hover {
+  background: #059669;
+  color: #047857;
+  transform: translateY(-2px);
+}
+
+
+
+/* ── Dashboard design system (applies to every page, incl. ported legacy sections) ── */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em;
+}
+[data-slot="button"], .thm-btn {
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-family: var(--font-inter), sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+[data-slot="button"]:hover, .thm-btn:hover { transform: none !important; }
+[data-slot="card"] { border-radius: 16px; }
+
+/* ── Site-wide type scale (matches the Product page banners) ───────────────
+ * Page titles 46 / 40 / 32px, section titles 38 / 32 / 28px.
+ * !important because the ported template CSS sets fixed 56–80px sizes. */
+main :is(h1, h2.breadcrumb--title, h2.xb-blur-title):not(.xb-item--number) {
+  font-size: 46px !important;
+  line-height: 1.15 !important;
+}
+main :is(
+  .sec-title > h2, h2.title, h2.font-heading,
+  .ed-section-heading > h2, .api-intro > h2, .hc-intro > h2,
+  .store-integrations-copy > h2, .fs-cta-wrapper h2, .demo-final-banner h2,
+  section > div > div > h2:first-child
+):not(.breadcrumb--title):not(.xb-blur-title) {
+  font-size: 38px !important;
+  line-height: 1.2 !important;
+}
+@media (max-width: 1023px) {
+  main :is(h1, h2.breadcrumb--title, h2.xb-blur-title):not(.xb-item--number) { font-size: 40px !important; }
+  main :is(.sec-title > h2, h2.title, h2.font-heading, .ed-section-heading > h2, .api-intro > h2, .hc-intro > h2, .store-integrations-copy > h2, .fs-cta-wrapper h2, .demo-final-banner h2, section > div > div > h2:first-child):not(.breadcrumb--title):not(.xb-blur-title) { font-size: 32px !important; }
+}
+@media (max-width: 639px) {
+  main :is(h1, h2.breadcrumb--title, h2.xb-blur-title):not(.xb-item--number) { font-size: 32px !important; }
+  main :is(.sec-title > h2, h2.title, h2.font-heading, .ed-section-heading > h2, .api-intro > h2, .hc-intro > h2, .store-integrations-copy > h2, .fs-cta-wrapper h2, .demo-final-banner h2, section > div > div > h2:first-child):not(.breadcrumb--title):not(.xb-blur-title) { font-size: 28px !important; }
+}
+
+/* Home page hero title: larger than the standard page title. */
+main .gt-home h2.xb-blur-title { font-size: 60px !important; line-height: 1.1 !important; }
+@media (max-width: 1023px) { main .gt-home h2.xb-blur-title { font-size: 48px !important; } }
+@media (max-width: 639px) { main .gt-home h2.xb-blur-title { font-size: 36px !important; } }

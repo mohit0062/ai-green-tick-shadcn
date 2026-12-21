@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source for public/assets/img/feature/fea-bot-flow.png (#flow, 301x429)
+     and fea-bot-cards.png (#cards, 212x383). Render at 2x. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; -webkit-font-smoothing: antialiased; }
+
+  /* ---------- Flow canvas: 301 x 429 ---------- */
+  #flow { width: 301px; height: 429px; border-radius: 20px; padding: 18px 16px; position: relative; overflow: hidden;
+          background-color: #f7fee7; background-image: radial-gradient(#d9f99d 1px, transparent 1px); background-size: 12px 12px; }
+  .fh { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .fh h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+  .live { font-size: 8.5px; font-weight: 600; color: #047857; background: #d1fae5; padding: 2px 7px; border-radius: 99px; }
+  .node { position: relative; width: 168px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 9px; box-shadow: 0 2px 6px -3px rgba(15,23,42,.15); }
+  .node small { display: flex; align-items: center; gap: 4px; font-size: 7.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .node small i { width: 12px; height: 12px; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-size: 8px; }
+  .node p { font-size: 10px; line-height: 1.35; margin-top: 3px; }
+  .btns { display: flex; flex-direction: column; gap: 3px; margin-top: 5px; }
+  .btns span { font-size: 9px; font-weight: 600; color: #059669; border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 6px; padding: 3px 6px; }
+  .wire { width: 2px; height: 16px; background: #94a3b8; margin-left: 22px; position: relative; }
+  .wire::after { content: ""; position: absolute; bottom: -3px; left: -3px; border: 4px solid transparent; border-top-color: #94a3b8; border-bottom: 0; }
+  .t small { color: #047857; } .t small i { background: #059669; }
+  .m small { color: #1d4ed8; } .m small i { background: #3b82f6; }
+  .c small { color: #b45309; } .c small i { background: #f59e0b; }
+  .a small { color: #7c3aed; } .a small i { background: #8b5cf6; }
+
+  /* ---------- Side cards: 212 x 383 ---------- */
+  #cards { width: 212px; height: 383px; display: flex; flex-direction: column; gap: 14px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 6px 18px -8px rgba(15,23,42,.2); }
+  .c1 { height: 160px; }
+  .c2 { flex: 1; }
+  .top { display: flex; gap: 10px; align-items: center; }
+  .ic { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; }
+  .ic svg { width: 20px; height: 20px; }
+  .top b { display: block; font-size: 13px; font-weight: 600; }
+  .top span { display: block; font-size: 10.5px; color: #64748b; margin-top: 1px; }
+  .lbl { font-size: 11px; font-weight: 600; margin-top: 12px; }
+  .sub { font-size: 10px; color: #64748b; margin-top: 2px; }
+  .meter { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 10px; font-weight: 600; }
+  .meter em { font-style: normal; color: #047857; }
+  .track { height: 7px; border-radius: 99px; background: #ecfdf5; margin-top: 5px; overflow: hidden; }
+  .track i { display: block; height: 100%; width: 86%; border-radius: inherit; background: linear-gradient(90deg, #34d399, #059669); }
+  .c2 .k { font-size: 10px; color: #64748b; line-height: 1.35; }
+  .c2 .v { font-size: 15px; font-weight: 700; margin-top: 6px; letter-spacing: -0.01em; }
+  .chart { display: flex; align-items: flex-end; gap: 5px; height: 96px; margin-top: 12px; border-left: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 0 0 2px 6px; }
+  .chart i { flex: 1; border-radius: 3px 3px 0 0; display: block; }
+  .dots { display: flex; gap: 5px; padding-left: 7px; margin-top: 5px; }
+  .dots i { flex: 1; height: 3px; display: flex; justify-content: center; }
+  .dots i::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #34d399; }
+</style>
+</head>
+<body>
+<div style="display:flex;gap:40px;padding:20px;align-items:flex-start;background:#d0ff94">
+
+<div id="flow">
+  <div class="fh"><h3>Order Bot</h3><span class="live">● Live</span></div>
+  <div class="node t"><small><i>⚡</i>Trigger</small><p>Customer sends <b>“Hi”</b></p></div>
+  <div class="wire"></div>
+  <div class="node m"><small><i>✉</i>Message</small><p>Welcome to Your Store! How can we help?</p>
+    <div class="btns"><span>Track my order</span><span>Browse catalogue</span><span>Talk to an agent</span></div></div>
+  <div class="wire"></div>
+  <div class="node c"><small><i>?</i>Condition</small><p>If reply is <b>Track my order</b></p></div>
+  <div class="wire"></div>
+  <div class="node a"><small><i>✦</i>Action</small><p>Ask order number, send live status</p></div>
+</div>
+
+<div id="cards">
+  <div class="card c1">
+    <div class="top">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .7-.8 2-.8-2-2-.7 2-.8z"/></svg></span>
+      <span><b>AI Reply</b><span>Answers from your FAQs</span></span>
+    </div>
+    <div class="lbl">Human handover</div>
+    <div class="sub">Sends the chat to an agent when unsure</div>
+    <div class="meter"><span>Solved by bot</span><em>86%</em></div>
+    <div class="track"><i></i></div>
+  </div>
+  <div class="card c2">
+    <div class="k">Chats handled by the bot<br/>in the last 30 days</div>
+    <div class="v">12,480</div>
+    <div class="chart">
+      <i style="height:30%;background:#bbf7d0"></i><i style="height:42%;background:#86efac"></i><i style="height:58%;background:#4ade80"></i><i style="height:66%;background:#34d399"></i><i style="height:80%;background:#10b981"></i><i style="height:60%;background:#34d399"></i><i style="height:72%;background:#10b981"></i><i style="height:84%;background:#059669"></i><i style="height:92%;background:#047857"></i><i style="height:100%;background:#065f46"></i>
+    </div>
+    <div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

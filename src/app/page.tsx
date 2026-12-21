@@ -1,69 +1,64 @@
-import Image from "next/image";
+import "@/components/legacy/legacy-overrides.css";
+import "@/components/home/home-original.css";
+import "@/components/home/home-overrides.css";
 
-export default function Home() {
+import { HomeEffects } from "@/components/home/home-effects";
+import { HeroSection } from "@/components/home/hero-section";
+import { DashboardSection } from "@/components/home/dashboard-section";
+import { BrandSection } from "@/components/home/brand-section";
+import { SolutionSection } from "@/components/home/solution-section";
+import { FeatureSection } from "@/components/home/feature-section";
+import { SecuritySection } from "@/components/home/security-section";
+import { ProcessSection } from "@/components/home/process-section";
+import { IndustrySection } from "@/components/home/industry-section";
+import { JourneySection } from "@/components/home/journey-section";
+import { OnboardingSection } from "@/components/home/onboarding-section";
+import { StorySection } from "@/components/home/story-section";
+import { PricingSection } from "@/components/home/pricing-section";
+import { DemoSection } from "@/components/home/demo-section";
+import { IntegrationsSection } from "@/components/home/integrations-section";
+import { FaqSection } from "@/components/home/faq-section";
+import { TransactionSection } from "@/components/home/transaction-section";
+
+/**
+ * Home page — a 1:1 port of sastik-frontend/index.html.
+ * Styles come from the original theme CSS (scoped to `.gt-home`), interactive
+ * parts use shadcn/ui components (Button variants, Tabs, Carousel, Switch,
+ * Card, Badge, Accordion, Avatar).
+ */
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="gt-home fintech-saas">
+      <div className="body_wrap">
+        <div className="body-container m-auto mxw-1460">
+          <div className="xb-line-pattern">
+            <img src="/assets/img/shape/line-pattern.png" alt="" />
+            <img src="/assets/img/shape/line-pattern.png" alt="" />
+          </div>
+          <div className="body-inner" style={{ backgroundColor: "#fff" }}>
+            {/* layout.tsx already provides <main> */}
+            <div>
+              <HeroSection />
+              <DashboardSection />
+              <BrandSection />
+              <SolutionSection />
+              <FeatureSection />
+              <SecuritySection />
+              <ProcessSection />
+              <IndustrySection />
+              <JourneySection />
+              <OnboardingSection />
+              <PricingSection />
+              <DemoSection />
+              <IntegrationsSection />
+              <StorySection />
+              <FaqSection />
+              <TransactionSection />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
+      <HomeEffects />
     </div>
   );
 }

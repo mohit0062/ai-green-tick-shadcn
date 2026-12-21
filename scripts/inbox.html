@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source for public/assets/img/feature/fea-inbox-list.png (#inbox, 350x262)
+     and fea-inbox-handoff.png (#handoff, 244x216). Render at 2x. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; -webkit-font-smoothing: antialiased; }
+
+  /* ---------- Team inbox list: 350 x 262 ---------- */
+  #inbox { width: 350px; height: 262px; background: #fff; border-radius: 20px; padding: 18px 20px 14px; }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .head h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e2e8f0; border-radius: 99px; padding: 3px 9px; font-size: 10.5px; font-weight: 600; }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: block; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+  .row + .row { border-top: 1px solid #eef2f7; }
+  .av { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; flex: none; }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 12px; font-weight: 600; }
+  .who span { display: block; font-size: 10px; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { text-align: right; flex: none; }
+  .meta .tm { display: block; font-size: 9.5px; color: #94a3b8; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 9.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; }
+  .tag.as { background: #ecfdf5; color: #047857; }
+  .tag.un { background: #fff7ed; color: #c2410c; }
+  .dot { display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; border-radius: 99px; background: #059669; color: #fff; font-size: 8.5px; font-weight: 700; margin-left: 4px; }
+
+  /* ---------- Handoff: 244 x 216 (two cards; the site draws the spin circle between) ---------- */
+  #handoff { width: 244px; height: 216px; display: flex; flex-direction: column; gap: 8px; }
+  .card { flex: 1; background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  .card .top { display: flex; align-items: center; justify-content: space-between; }
+  .agent { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e2e8f0; border-radius: 99px; padding: 2px 8px 2px 3px; font-size: 10px; font-weight: 600; }
+  .agent em { width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 7.5px; font-style: normal; font-weight: 700; }
+  .team { font-size: 9.5px; color: #64748b; }
+  .field { border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 9px 5px; }
+  .field small { display: block; font-size: 7.5px; color: #64748b; }
+  .field span { display: block; font-size: 11px; font-weight: 600; margin-top: 1px; }
+</style>
+</head>
+<body>
+<div style="display:flex;gap:40px;padding:20px;align-items:flex-start;background:#ffb899">
+
+<div id="inbox">
+  <div class="head"><h3>Team Inbox</h3><span class="chip"><i></i>All chats</span></div>
+  <div class="row">
+    <span class="av" style="background:#fce7f3;color:#be185d">PS</span>
+    <span class="who"><b>Priya Sharma</b><span>Is size M available in blue?</span></span>
+    <span class="meta"><span class="tm">2m<span class="dot">2</span></span><span class="tag as">Aarav</span></span>
+  </div>
+  <div class="row">
+    <span class="av" style="background:#dbeafe;color:#1d4ed8">RV</span>
+    <span class="who"><b>Rahul Verma</b><span>Where is my order #4821?</span></span>
+    <span class="meta"><span class="tm">5m</span><span class="tag as">Neha</span></span>
+  </div>
+  <div class="row">
+    <span class="av" style="background:#fef3c7;color:#b45309">SI</span>
+    <span class="who"><b>Sneha Iyer</b><span>Can I book a slot for Sunday?</span></span>
+    <span class="meta"><span class="tm">9m<span class="dot">1</span></span><span class="tag un">Unassigned</span></span>
+  </div>
+</div>
+
+<div id="handoff">
+  <div class="card">
+    <div class="top"><span class="agent"><em style="background:#6366f1">AM</em>Aarav M.</span><span class="team">Sales team</span></div>
+    <div class="field"><small>Transfer chat</small><span>Priya Sharma</span></div>
+  </div>
+  <div class="card">
+    <div class="top"><span class="agent"><em style="background:#059669">NK</em>Neha K.</span><span class="team">Support team</span></div>
+    <div class="field"><small>Note for Neha</small><span>Wants an exchange</span></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

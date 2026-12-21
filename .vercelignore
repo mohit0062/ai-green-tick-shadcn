@@ -1,0 +1,6 @@
+social-posts
+/brochure
+.env*
+.next
+.next-check
+node_modules

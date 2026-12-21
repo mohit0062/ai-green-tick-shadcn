@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import "@/components/pages/restaurants.legacy.css";
+import { LegacyShell } from "@/components/legacy/legacy-shell";
+import { RestaurantsContent } from "@/components/pages/restaurants-content";
+
+export const metadata: Metadata = {
+  title: "WhatsApp Automation for Restaurants | AI GreenTick",
+  description:
+    "Turn conversations into direct orders, manage table bookings, and run zero-commission loyalty campaigns on WhatsApp.",
+};
+
+/** Port of sastik-frontend/restaurants.html (original design, shadcn components). */
+export default function RestaurantsPage() {
+  return (
+    <LegacyShell scope="gt-pg-restaurants">
+      <RestaurantsContent />
+    </LegacyShell>
+  );
+}

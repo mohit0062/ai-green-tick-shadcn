@@ -1,0 +1,126 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Source for public/assets/img/process/stage-01..05.png (#j1..#j5, 320x200). Render at 2x. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; -webkit-font-smoothing: antialiased; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 24px; padding: 20px; }
+  .s { width: 320px; height: 200px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: -0.01em; }
+  .bar small { font-size: 9px; font-weight: 600; color: #64748b; }
+  .c { background: #fff; border: 1px solid #eef2f7; border-radius: 10px; padding: 9px; }
+  .pill { display: inline-flex; align-items: center; gap: 3px; font-size: 8.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+  .g { background: #d1fae5; color: #047857; } .y { background: #fef3c7; color: #b45309; } .b { background: #dbeafe; color: #1d4ed8; } .p { background: #ede9fe; color: #6d28d9; } .r { background: #ffe4e6; color: #be123c; }
+  .av { width: 22px; height: 22px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; flex: none; }
+  /* 1 ads */
+  .ad { display: grid; grid-template-columns: 112px 1fr; gap: 10px; flex: 1; }
+  .ad-img { border-radius: 8px; background: linear-gradient(135deg, #fbbf24, #db8c06); position: relative; overflow: hidden; }
+  .ad-img::after { content: "30% OFF"; position: absolute; left: 10px; top: 12px; color: #fff; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; }
+  .ad-img i { position: absolute; right: -14px; bottom: -14px; width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,.25); }
+  .ad-btn { margin-top: 6px; height: 22px; border-radius: 6px; background: #25d366; color: #fff; font-size: 8.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .kp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .kp div { background: #f8fafc; border-radius: 7px; padding: 5px 7px; font-size: 8px; color: #64748b; }
+  .kp b { display: block; font-size: 13px; color: #0f172a; letter-spacing: -0.02em; }
+  /* 2 contacts */
+  .row { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 4px 2px; font-size: 9.5px; }
+  .row + .row { border-top: 1px solid #f1f5f9; }
+  .row b { display: block; font-size: 10px; font-weight: 600; }
+  .row small { display: block; font-size: 8.5px; color: #64748b; }
+  /* 3 flow */
+  .flow { display: flex; align-items: center; gap: 6px; }
+  .node { flex: 1; background: #fff; border: 1px solid #eef2f7; border-radius: 9px; padding: 7px; font-size: 8.5px; color: #64748b; }
+  .node b { display: block; font-size: 9.5px; color: #0f172a; margin-top: 3px; }
+  .node .dot { width: 18px; height: 18px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .arr { color: #94a3b8; font-size: 11px; flex: none; }
+  .camp { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 9.5px; }
+  .prog { height: 5px; border-radius: 99px; background: #e2e8f0; overflow: hidden; margin-top: 5px; }
+  .prog i { display: block; height: 100%; width: 78%; background: linear-gradient(90deg, #10b981, #34d399); }
+  /* 4 inbox */
+  .chat { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 8px; font-size: 9px; }
+  .chat.on { background: #ecfdf5; }
+  .chat b { display: block; font-size: 10px; font-weight: 600; }
+  .chat small { display: block; font-size: 8.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag { width: 21px; height: 21px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 6.5px; font-weight: 700; }
+  /* 5 retain */
+  .wa { flex: 1; border-radius: 10px; background: #efeae2; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .bub { max-width: 82%; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 9px; line-height: 1.35; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+  .bub.me { align-self: flex-end; background: #d9fdd3; }
+  .bub b { display: block; font-size: 9.5px; }
+  .bub .t { display: block; text-align: right; font-size: 7px; color: #64748b; margin-top: 2px; }
+  .qr { display: flex; gap: 5px; }
+  .qr span { flex: 1; text-align: center; background: #fff; border-radius: 7px; padding: 4px; font-size: 8.5px; font-weight: 600; color: #0284c7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 01 Attract: Click-to-WhatsApp ad -->
+  <div class="s" id="j1">
+    <div class="bar">Ads Manager <span class="pill g">● Live</span></div>
+    <div class="ad">
+      <div class="ad-img"><i></i></div>
+      <div class="c" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div style="font-size:9.5px;font-weight:600">Festive Sale · Click-to-WhatsApp</div>
+        <div style="font-size:8.5px;color:#64748b;line-height:1.35">Chat with us to get your code.</div>
+        <div class="ad-btn">💬 Send message</div>
+        <div class="kp"><div>Clicks<b>1,284</b></div><div>Chats<b>342</b></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 Capture: contacts -->
+  <div class="s" id="j2">
+    <div class="bar">Contacts <small>3 new today</small></div>
+    <div class="c" style="flex:1;padding:4px 8px">
+      <div class="row"><span class="av" style="background:#fef3c7;color:#b45309">PS</span><span><b>Priya Sharma</b><small>+91 98•••• 2210</small></span><span class="pill y">Ad lead</span></div>
+      <div class="row"><span class="av" style="background:#ede9fe;color:#6d28d9">RV</span><span><b>Rahul Verma</b><small>+91 99•••• 4471</small></span><span class="pill p">VIP</span></div>
+      <div class="row"><span class="av" style="background:#d1fae5;color:#047857">AI</span><span><b>Ananya Iyer</b><small>+91 90•••• 8132</small></span><span class="pill g">Customer</span></div>
+      <div class="row"><span class="av" style="background:#dbeafe;color:#1d4ed8">KM</span><span><b>Karan Mehta</b><small>+91 97•••• 5524</small></span><span class="pill b">Repeat</span></div>
+    </div>
+  </div>
+
+  <!-- 03 Engage: chatbot flow + campaign -->
+  <div class="s" id="j3">
+    <div class="bar">Campaigns &amp; Chatbot <small>Auto-reply on</small></div>
+    <div class="flow">
+      <div class="node"><span class="dot" style="background:#fef3c7">⚡</span><b>Trigger</b>"Hi"</div>
+      <span class="arr">→</span>
+      <div class="node"><span class="dot" style="background:#ede9fe">💬</span><b>Message</b>Menu</div>
+      <span class="arr">→</span>
+      <div class="node"><span class="dot" style="background:#d1fae5">✓</span><b>Action</b>Tag lead</div>
+    </div>
+    <div class="c">
+      <div class="camp"><b>Sale Day Broadcast</b><span class="pill g">Sent</span></div>
+      <div class="prog"><i></i></div>
+      <div class="camp" style="margin-top:5px;font-size:8.5px;color:#64748b"><span>2,400 delivered</span><span>78% read</span></div>
+    </div>
+  </div>
+
+  <!-- 04 Convert: shared inbox -->
+  <div class="s" id="j4">
+    <div class="bar">Team Inbox
+      <span style="display:flex"><span class="ag" style="background:#6840ff">RK</span><span class="ag" style="background:#db8c06;margin-left:-5px">AM</span><span class="ag" style="background:#10b981;margin-left:-5px">SJ</span></span>
+    </div>
+    <div class="c" style="flex:1;padding:4px">
+      <div class="chat on"><span class="av" style="background:#fef3c7;color:#b45309">PS</span><span><b>Priya Sharma</b><small>Can I pay on delivery?</small></span><span class="pill b">Riya</span></div>
+      <div class="chat"><span class="av" style="background:#ede9fe;color:#6d28d9">RV</span><span><b>Rahul Verma</b><small>Is size 9 in stock?</small></span><span class="pill p">Aman</span></div>
+      <div class="chat"><span class="av" style="background:#dbeafe;color:#1d4ed8">KM</span><span><b>Karan Mehta</b><small>Thanks, order placed!</small></span><span class="pill g">Closed</span></div>
+    </div>
+  </div>
+
+  <!-- 05 Retain: ongoing engagement -->
+  <div class="s" id="j5">
+    <div class="bar">Customer Engagement <span class="pill r">♥ Repeat buyer</span></div>
+    <div class="wa">
+      <div class="bub"><b>Your order is on the way 🚚</b>Arriving tomorrow, Karan.<span class="t">10:12</span></div>
+      <div class="bub"><b>Running low on coffee?</b>Reorder your usual in one tap.<span class="t">08:15</span></div>
+      <div class="qr"><span>Reorder</span><span>View offers</span></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

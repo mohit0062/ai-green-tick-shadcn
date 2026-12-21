@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ais: local/generated, not for git
+/.next-check/
+*.log
+.env*.local
+/social-posts/
+/brochure/
+/brand-kit/*.zip
+/.claude/

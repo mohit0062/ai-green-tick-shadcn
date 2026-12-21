@@ -1,0 +1,64 @@
+/* Keeps the home FAQ looking the same on every page, whatever the page stylesheet says. */
+section.gt-faq .accordion_box .block .acc-btn .arrow {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px !important;
+  height: 32px !important;
+  right: auto !important;
+  top: auto !important;
+  transform: none !important;
+}
+section.gt-faq .accordion_box .block .acc-btn .arrow::before,
+section.gt-faq .accordion_box .block .acc-btn .arrow::after {
+  content: none !important;
+  display: none !important;
+}
+section.gt-faq .accordion_box .block .acc-btn .arrow svg {
+  position: static !important;
+  width: 16px !important;
+  height: 16px !important;
+  color: var(--color-heading, #0f172a);
+}
+section.gt-faq .accordion_box .block .acc-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left !important;
+}
+section.gt-faq .accordion_box .block .acc-btn > svg {
+  display: none !important;
+}
+section.gt-faq .accordion_box .block .acc-btn {
+  padding: 18px 28px !important;
+  min-height: 0 !important;
+}
+section.gt-faq .accordion_box .block .acc-btn .arrow {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+/* Phones: tighter padding so long questions get more width. */
+@media (max-width: 575px) {
+  section.gt-faq .accordion_box .block .acc-btn {
+    padding: 16px 16px !important;
+    gap: 10px;
+  }
+}
+
+/* Same FAQ picture on every page (rules copied from the home page). */
+section.gt-faq .fs-faq-image { position: relative; margin-top: 85px; }
+section.gt-faq .fs-faq-image > img { display: block; width: 573px; max-width: 100%; height: auto; opacity: 1 !important; }
+section.gt-faq .fs-faq-image .img { position: absolute; top: 0; left: 0; width: min(400px, 69.8%); opacity: 1 !important; }
+section.gt-faq .fs-faq-image .img img { display: block; width: 100%; height: auto; opacity: 1 !important; }
+
+/* Gap between the FAQ and the next section (the closing CTA). */
+section.gt-faq { padding-bottom: 80px; }
+@media (max-width: 767px) {
+  section.gt-faq { padding-bottom: 48px; }
+}
