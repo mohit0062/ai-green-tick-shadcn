@@ -46,7 +46,7 @@ export function BrandSection() {
       <div className="container mxw-1330">
         <div className="fs-brand-wrapper text-center">
           <p className="fs-brand-top">
-            Trusted by <span>620K+</span> global brands
+            Trusted by <span>300+</span> global brands
           </p>
           <Marquee className="fs-brand-marquee-wrap o-hidden marquee-left">
             <LogoRow logos={rowOne} />
