@@ -112,6 +112,10 @@ export function ProcessSection() {
               </div>
             </div>
           </div>
+          <p className="gt-process-note">
+            <strong>Moving from another WhatsApp API provider?</strong> Our team can assist with migration, subject to
+            WhatsApp and Meta requirements.
+          </p>
         </div>
       </div>
     </section>

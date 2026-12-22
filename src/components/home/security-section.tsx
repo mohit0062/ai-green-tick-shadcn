@@ -18,10 +18,10 @@ export function SecuritySection() {
           <div className="xb-item--top text-center">
             <h2 className="xb-item--title">Enterprise Security &amp; Scale</h2>
             <div className="xb-item--counter_box pos-rel">
-              <h2 className="xb-item--number">62,0000+</h2>
+              <h2 className="xb-item--number">300+</h2>
               <span className="xb-item--text ul_li wow zoomIn" data-wow-delay="0ms" data-wow-duration="600ms">
                 <img src="/assets/img/icon/profile.svg" alt="" />
-                our trusted users
+                trusted brands
               </span>
             </div>
             <div className="xb-item--earth">
