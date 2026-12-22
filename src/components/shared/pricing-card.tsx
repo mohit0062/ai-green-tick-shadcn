@@ -115,7 +115,8 @@ export function PricingCard({
           </div>
           <div className="xb-item--price_box pricing_amount_monthly">
             <p className="pricing-monthly-line">
-              <span className="xb-item--price">{plan.price}</span> <span className="xb-item--text">/ month</span>
+              <span className="xb-item--price">{plan.price}</span>{" "}
+              <span className="xb-item--text whitespace-nowrap">+ GST</span>
             </p>
           </div>
           <div className="xb-item--price_box pricing_amount_yearly">
