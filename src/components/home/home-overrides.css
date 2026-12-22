@@ -97,44 +97,63 @@
   position: relative;
 }
 
-/* ---- Featured solution card (was inline styles on the original) ---- */
-.gt-home .gt-featured-solution {
-  flex-direction: row;
-  gap: 0;
-  overflow: visible;
-  font-size: inherit;
-  line-height: inherit;
-  color: inherit;
+/* ---- Section 04: The challenge ---- */
+.gt-home .gt-chal-img { display: block; width: 64px; height: auto; margin: 0 auto 16px; }
+.gt-home .gt-chal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.gt-home .gt-chal-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 28px 24px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
 }
-.gt-home .gt-featured-solution__icon {
-  width: 52px;
-  height: 52px;
+.gt-home .gt-chal-icon {
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  margin-bottom: 18px;
 }
-.gt-home .gt-featured-solution__eyebrow {
-  color: #059669;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
-.gt-home .gt-featured-solution__title {
+.gt-home .gt-chal-icon svg { width: 22px; height: 22px; }
+.gt-home .gt-chal-card h3 {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.3;
   color: #0f172a;
-  margin: 0;
+  margin: 0 0 10px;
 }
-.gt-home .gt-featured-solution__text {
+.gt-home .gt-chal-card p {
   margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
   color: #475569;
-  font-size: 14px;
+}
+.gt-home .gt-chal-strip {
+  margin: 32px 0 0;
+  padding: 22px 28px;
+  border-radius: 16px;
+  background: #013c22;
+  color: #ecfdf5;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+}
+@media (max-width: 1199px) {
+  .gt-home .gt-chal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .gt-home .gt-chal-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .gt-home .gt-chal-strip { font-size: 15px; padding: 18px 20px; }
 }
 
 /* ---- FAQ: shadcn Accordion wears the original `.acc-btn` look ---- */
