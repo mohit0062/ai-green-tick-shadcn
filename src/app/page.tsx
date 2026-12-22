@@ -6,7 +6,6 @@ import { HomeEffects } from "@/components/home/home-effects";
 import { HeroSection } from "@/components/home/hero-section";
 import { DashboardSection } from "@/components/home/dashboard-section";
 import { BrandSection } from "@/components/home/brand-section";
-import { SolutionSection } from "@/components/home/solution-section";
 import { FeatureSection } from "@/components/home/feature-section";
 import { SecuritySection } from "@/components/home/security-section";
 import { ProcessSection } from "@/components/home/process-section";
@@ -41,7 +40,6 @@ export default function HomePage() {
               <HeroSection />
               <DashboardSection />
               <BrandSection />
-              <SolutionSection />
               <FeatureSection />
               <SecuritySection />
               <ProcessSection />
