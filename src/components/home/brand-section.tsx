@@ -1,6 +1,7 @@
 import { Marquee } from "./marquee";
 
-type Logo = { slug: string; name: string; color: string };
+// No slug = no verified logo file: shown as a text wordmark only.
+type Logo = { slug?: string; name: string; color: string };
 
 /**
  * DEMO logos only (icons from Simple Icons, in each brand's own colour).
@@ -15,6 +16,11 @@ const rowOne: Logo[] = [
   { slug: "swiggy", name: "Swiggy", color: "#FC8019" },
   { slug: "razorpay", name: "Razorpay", color: "#0C2451" },
   { slug: "meta", name: "Meta", color: "#0467DF" },
+  { name: "MakeMyTrip", color: "#EB2026" },
+  { slug: "marriott", name: "Marriott", color: "#A70023" },
+  { slug: "mahindra", name: "Mahindra", color: "#DD052B" },
+  { slug: "grras", name: "GRRAS", color: "#1F2937" },
+  { name: "Krutik", color: "#1F2937" },
 ];
 
 const rowTwo: Logo[] = [
@@ -25,14 +31,19 @@ const rowTwo: Logo[] = [
   { slug: "hubspot", name: "HubSpot", color: "#FF7A59" },
   { slug: "notion", name: "Notion", color: "#000000" },
   { slug: "zendesk", name: "Zendesk", color: "#03363D" },
+  { slug: "oyo", name: "OYO", color: "#EE2E24" },
+  { slug: "starbucks", name: "Starbucks", color: "#006241" },
+  { name: "LNB", color: "#1F2937" },
+  { name: "AP2V", color: "#1F2937" },
+  { name: "GIP", color: "#1F2937" },
 ];
 
 function LogoRow({ logos }: { logos: Logo[] }) {
   return (
     <ul className="fs-brand-marquee">
       {logos.map((l) => (
-        <li key={l.slug} className="fs-marquee-item gt-brand-logo">
-          <img src={`/assets/img/brand/demo/${l.slug}.svg`} alt="" width={36} height={36} />
+        <li key={l.name} className="fs-marquee-item gt-brand-logo">
+          {l.slug && <img src={`/assets/img/brand/demo/${l.slug}.svg`} alt="" width={36} height={36} />}
           <span style={{ color: l.color }}>{l.name}</span>
         </li>
       ))}
