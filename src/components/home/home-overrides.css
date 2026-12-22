@@ -1830,7 +1830,8 @@ main .gt-home .hero-area--four h1.title {
 
 /* ---- Section 04: The challenge (DoubleTick-style columns) ---- */
 .gt-home .gt-ch { background: #fafafa; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; border-radius: 0; font-family: var(--font-sans); }
-.gt-home .gt-ch-dots { height: 116px; background: url("/brand-kit/pattern/pattern-light-tile.webp") center top / 240px auto repeat; }
+.gt-home .gt-ch-dots { position: relative; height: 116px; }
+.gt-home .gt-ch-dots::before { content: ""; position: absolute; inset: 0; opacity: 0.45; background: url("/brand-kit/pattern/pattern-light-tile.webp") center top / 240px auto repeat; }
 .gt-home .gt-ch-head { text-align: center; padding: 72px 24px 56px; max-width: 900px; margin: 0 auto; }
 .gt-home .gt-ch-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #047857; }
 .gt-home .gt-ch-deco { width: 26px; height: 5px; background: linear-gradient(#047857, #047857) center / 100% 1px no-repeat; position: relative; }
@@ -1879,7 +1880,8 @@ main .gt-home .hero-area--four h1.title {
   .gt-home .gt-ch-title { font-size: 28px; }
   .gt-home .gt-ch-head { padding: 48px 20px 36px; }
   .gt-home .gt-ch-lead { font-size: 15px; }
-  .gt-home .gt-ch-dots { height: 70px; background-size: 180px auto; }
+  .gt-home .gt-ch-dots { height: 70px; }
+  .gt-home .gt-ch-dots::before { background-size: 180px auto; }
   .gt-home .gt-ch-grid { grid-template-columns: 1fr; }
   .gt-home .gt-ch-col { border-left: 0; border-top: 1px solid #e2e8f0; }
   .gt-home .gt-ch-col:first-child { border-top: 0; }
