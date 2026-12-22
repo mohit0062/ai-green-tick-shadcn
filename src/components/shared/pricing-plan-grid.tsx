@@ -20,7 +20,7 @@ export function PricingPlanGrid({ hideLimits }: { hideLimits?: boolean }) {
   return (
     <>
       <div className="mb-8 flex justify-center">
-        <div role="group" aria-label="Billing period" className="inline-flex gap-1 rounded-full border border-[#e2e8f0] bg-white p-1">
+        <div role="group" aria-label="Billing period" className="inline-flex gap-1 p-1">
           <button type="button" style={PILL} className={pill(!yearly)} aria-pressed={!yearly} onClick={() => setYearly(false)}>
             Monthly
           </button>
