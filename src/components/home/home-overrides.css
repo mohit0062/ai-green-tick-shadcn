@@ -1907,3 +1907,7 @@ main .gt-home .hero-area--four h1.title {
 /* Home pricing cards: same grain as /pricing (pricing.legacy.css), plus 1px list slack for Home's 64px frame (shortcut: li wraps differ by <1px otherwise). */
 .gt-home #api-product.gt-hp :is(.fs-pricing-inner, .fs-pricing-item .xb-item--holder) { background-image: url("/assets/img/pricing/setup-grain.png"); }
 .gt-home #api-product.gt-hp .fs-pricing-item .xb-item--list li { gap: 9px; }
+
+/* Home pricing frame: same width as /pricing (cancel body-container side padding below 1200px). */
+@media (max-width: 1199px) { .gt-home #api-product.gt-hp { margin-inline: -31px; } }
+@media (max-width: 767px) { .gt-home #api-product.gt-hp { margin-inline: -11px; } }

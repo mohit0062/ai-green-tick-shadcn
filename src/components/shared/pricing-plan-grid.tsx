@@ -2,30 +2,45 @@
 
 import * as React from "react";
 import { PRICING_PLANS, PricingCard } from "@/components/shared/pricing-card";
-import { cn } from "@/lib/utils";
+import "./pricing-toggle.css";
+import { CalendarDays, CalendarRange } from "lucide-react";
 
-// Inline radius: a global button reset in the legacy CSS beats Tailwind's rounded-full.
-const PILL: React.CSSProperties = { borderRadius: 999, border: 0, cursor: "pointer", lineHeight: 1.2 };
+// Same look as the Home hero tab row (.fs-dashboard-nav .nav-link): 6px radius, 1px #e9e5ff border, #0f172a when active.
+// Inline styles because a global button reset in the legacy CSS beats Tailwind classes.
+const TAB: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 7,
+  minHeight: 32,
+  padding: "2px 10px",
+  fontSize: 14,
+  fontWeight: 500,
+  lineHeight: 1.4,
+  borderRadius: 6,
+  border: "1px solid #e9e5ff",
+  cursor: "pointer",
+  transition: "all .3s",
+};
+const tabStyle = (active: boolean): React.CSSProperties => ({
+  ...TAB,
+  background: active ? "#0f172a" : "#fff",
+  borderColor: active ? "#0f172a" : "#e9e5ff",
+  color: active ? "#fff" : "#475569",
+});
 
 // shortcut: no yearly prices exist yet, so the Yearly state shows the card's existing "Contact sales" box.
 // When real yearly prices exist, add them to PricingPlan and render them in PricingCard.
 export function PricingPlanGrid({ hideLimits }: { hideLimits?: boolean }) {
   const [yearly, setYearly] = React.useState(false);
-  const pill = (active: boolean) =>
-    cn(
-      "px-5 py-2 text-sm font-semibold transition-colors",
-      active ? "bg-[#059669] text-white shadow" : "text-[#475569] hover:text-[#013c22]"
-    );
-
   return (
     <>
-      <div className="mb-8 flex justify-center">
-        <div role="group" aria-label="Billing period" className="inline-flex gap-1 p-1">
-          <button type="button" style={PILL} className={pill(!yearly)} aria-pressed={!yearly} onClick={() => setYearly(false)}>
-            Monthly
+      <div className="pt-band">
+        <div role="group" aria-label="Billing period" className="pt-notch">
+          <button type="button" style={tabStyle(!yearly)} aria-pressed={!yearly} onClick={() => setYearly(false)}>
+            <CalendarDays size={16} aria-hidden="true" /> Monthly
           </button>
-          <button type="button" style={PILL} className={pill(yearly)} aria-pressed={yearly} onClick={() => setYearly(true)}>
-            Yearly
+          <button type="button" style={tabStyle(yearly)} aria-pressed={yearly} onClick={() => setYearly(true)}>
+            <CalendarRange size={16} aria-hidden="true" /> Yearly
           </button>
         </div>
       </div>

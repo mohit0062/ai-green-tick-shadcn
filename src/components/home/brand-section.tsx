@@ -9,9 +9,6 @@ type Logo = { slug?: string; file?: string; h?: number; w?: number; name: string
  * Replace with real AI GreenTick customer logos before going live.
  */
 const rowOne: Logo[] = [
-  { slug: "google", name: "Google", color: "#4285F4" },
-  { slug: "netflix", name: "Netflix", color: "#E50914" },
-  { slug: "spotify", name: "Spotify", color: "#1ED760" },
   { slug: "airbnb", name: "Airbnb", color: "#FF5A5F" },
   { slug: "shopify", name: "Shopify", color: "#7AB55C" },
   { slug: "swiggy", name: "Swiggy", color: "#FC8019" },
@@ -20,12 +17,11 @@ const rowOne: Logo[] = [
   { file: "mahindra.svg", w: 150, h: 20, name: "Mahindra", color: "#DD052B" },
   { file: "grras.svg", w: 60, h: 50, name: "GRRAS", color: "#1F2937" },
   { file: "krutik.png", w: 120, h: 40, name: "Krutik", color: "#1F2937" },
+  { slug: "figma", name: "Figma", color: "#F24E1E" },
 ];
 
 const rowTwo: Logo[] = [
-  { slug: "figma", name: "Figma", color: "#F24E1E" },
   { slug: "dropbox", name: "Dropbox", color: "#0061FF" },
-  { slug: "hubspot", name: "HubSpot", color: "#FF7A59" },
   { slug: "notion", name: "Notion", color: "#000000" },
   { slug: "zendesk", name: "Zendesk", color: "#03363D" },
   { file: "oyo.svg", w: 90, h: 31, name: "OYO", color: "#EE2E24" },

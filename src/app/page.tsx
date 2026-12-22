@@ -51,6 +51,7 @@ export default function HomePage() {
               <DemoSection />
               <IntegrationsSection />
               <StorySection />
+              <PricingSection />
               <FaqSection />
               <CtaSection
                 eyebrow="GET STARTED WITH AI GREENTICK"
@@ -63,7 +64,6 @@ export default function HomePage() {
                 secondary={{ label: "Book a Demo", href: "/book-a-demo" }}
               />
               <TransactionSection />
-              <PricingSection />
             </div>
           </div>
         </div>
