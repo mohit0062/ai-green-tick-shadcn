@@ -867,7 +867,7 @@ export function Home2Content() {
                   </ul>
                 </Marquee>
                 <div className="xb-item--logo">
-                  <img src="/assets/img/security/logo06.png" alt="" />
+                  <img src="/assets/img/security/logo06-greentick.png" alt="" />
                 </div>{" "}
               </div>{" "}
             </div>{" "}
