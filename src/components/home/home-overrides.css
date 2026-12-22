@@ -1806,6 +1806,9 @@ main .gt-home .hero-area--four h1.title {
   right: auto;
   top: 26%;
   margin: 0 0 0 -32px;
+  /* left:100% leaves 0 width to shrink-to-fit, so the pill could be narrower than its text and clip it: size it to its content. */
+  width: max-content;
+  max-width: none;
   white-space: nowrap;
   transform: rotate(18deg);
 }
@@ -1815,5 +1818,12 @@ main .gt-home .hero-area--four h1.title {
     margin-left: -14px;
     font-size: 11px;
     padding: 1px 8px;
+  }
+}
+@media (max-width: 400px) {
+  .gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text {
+    margin-left: -22px;
+    font-size: 10px;
+    padding: 1px 7px;
   }
 }
