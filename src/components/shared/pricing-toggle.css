@@ -1,34 +1,16 @@
-/* Monthly/Yearly toggle on a notch cut out of a green band.
-   Same shape, colours and corner images as the Home hero tab row (.fs-dashboard-nav + .xb-corner-shape). */
+/* Monthly/Yearly toggle: centred directly on the section background. */
 .pt-band {
   display: flex;
   justify-content: center;
-  overflow: hidden;
-  margin: 0 -20px 36px; /* cancel .fs-pricing-inner's 20px side padding so the band is full width */
-  padding-bottom: 28px;
-  background: #047857;
+  padding-top: 28px;
+  margin-bottom: 32px;
 }
 .pt-notch {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  height: 62px;
-  padding: 0 52px;
-  background: #fbfaff;
 }
-.pt-notch::before,
-.pt-notch::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  height: 100%;
-  width: 81px;
-  background-repeat: no-repeat;
-}
-.pt-notch::before { left: -81px; background-image: url(/assets/img/shape/corner-shape01.png); }
-.pt-notch::after { right: -81px; background-image: url(/assets/img/shape/corner-shape02.png); }
 @media (max-width: 480px) {
-  .pt-notch { padding: 0 14px; gap: 6px; }
+  .pt-notch { gap: 6px; }
 }
