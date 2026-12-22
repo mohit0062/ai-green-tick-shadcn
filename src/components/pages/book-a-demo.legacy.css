@@ -2611,3 +2611,8 @@
 .gt-pg-book-a-demo .demo-field .nice-select .current {
   line-height: 44px;
 }
+
+/* FAQ top spacing: Tailwind's .pt-130 (130 x 4px = 520px) wins on this page because it has no .gt-legacy wrapper. Match the normal rhythm (130 / 90 / 60). */
+.gt-pg-book-a-demo .gt-faq.pt-130 { padding-top: 130px; }
+@media (max-width: 991px) { .gt-pg-book-a-demo .gt-faq.pt-130 { padding-top: 90px; } }
+@media (max-width: 575px) { .gt-pg-book-a-demo .gt-faq.pt-130 { padding-top: 60px; } }
