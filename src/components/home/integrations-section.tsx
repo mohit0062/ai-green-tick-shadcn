@@ -89,7 +89,7 @@ export function IntegrationsSection() {
         </div>
 
         <h2 className="gt-int-title">
-          Integrate with your existing CRM to trigger automated workflows and journeys based on the lead stage
+          Connect WhatsApp to the Tools Your Business Uses.
         </h2>
 
         <ul className="gt-int-feats">
