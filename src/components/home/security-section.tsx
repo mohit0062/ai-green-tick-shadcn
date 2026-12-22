@@ -6,8 +6,8 @@ const floatingShapes = [
   { src: "/assets/img/shape/sec_img02.png", anim: "updown-2" },
   { src: "/assets/img/shape/sec_img03.png", anim: "updown-2" },
   { src: "/assets/img/shape/sec_img04.png", anim: "updown-2" },
-  { src: "/assets/img/security/vactor02.png", anim: "updown-2" },
-  { src: "/assets/img/security/vactor01.png", anim: "updown" },
+  { src: "/assets/img/security/icon-chart-3d.png", anim: "updown-2", w: 88, h: 69 },
+  { src: "/assets/img/security/icon-whatsapp-3d.png", anim: "updown", w: 79, h: 80 },
 ];
 
 export function SecuritySection() {
@@ -60,7 +60,7 @@ export function SecuritySection() {
         <div className="xb-section-shape xb-security-shape">
           {floatingShapes.map((s, i) => (
             <div key={i} className={`shape shape--${i + 1}`}>
-              <img className={s.anim} src={s.src} alt="" />
+              <img className={s.anim} src={s.src} alt="" width={s.w} height={s.h} />
             </div>
           ))}
         </div>
