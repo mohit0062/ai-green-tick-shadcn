@@ -5,17 +5,17 @@ import { Marquee } from "./marquee";
 type Tx = { name: string; avatar: string; bg: string; amount: string };
 
 const rowOne: Tx[] = [
-  { name: "Joshua White", avatar: "01", bg: "bg-Pale2", amount: "$900.00" },
-  { name: "Bryan Alice", avatar: "02", bg: "bg-sky", amount: "$500.00" },
-  { name: "Tyler Garcia", avatar: "03", bg: "bg-brown", amount: "$2200.78" },
-  { name: "Ryan Martin", avatar: "04", bg: "bg-Pale", amount: "$5803.00" },
+  { name: "Rahul Sharma", avatar: "01", bg: "bg-Pale2", amount: "₹1,499" },
+  { name: "Sneha Iyer", avatar: "02", bg: "bg-sky", amount: "₹2,850" },
+  { name: "Vikram Singh", avatar: "03", bg: "bg-brown", amount: "₹12,400" },
+  { name: "Rohan Mehta", avatar: "04", bg: "bg-Pale", amount: "₹45,999" },
 ];
 
 const rowTwo: Tx[] = [
-  { name: "Joshua White", avatar: "05", bg: "bg-Pale2", amount: "$900.00" },
-  { name: "Bryan Alice", avatar: "06", bg: "bg-sky", amount: "$7700.52" },
-  { name: "Ava Rogers", avatar: "07", bg: "bg-brown", amount: "$7600.78" },
-  { name: "Joseph Moore", avatar: "01", bg: "bg-Pale", amount: "$8803.00" },
+  { name: "Aditya Joshi", avatar: "05", bg: "bg-Pale2", amount: "₹3,299" },
+  { name: "Karan Malhotra", avatar: "06", bg: "bg-sky", amount: "₹8,750" },
+  { name: "Priya Patel", avatar: "07", bg: "bg-brown", amount: "₹6,999" },
+  { name: "Amit Verma", avatar: "01", bg: "bg-Pale", amount: "₹18,500" },
 ];
 
 function TransactionRow({ items }: { items: Tx[] }) {
