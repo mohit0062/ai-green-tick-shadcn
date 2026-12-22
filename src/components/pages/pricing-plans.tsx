@@ -1,11 +1,6 @@
-"use client";
-
-import * as React from "react";
-import { PRICING_PLANS, PricingCard } from "@/components/shared/pricing-card";
+import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
 
 export function PricingPlans() {
-  const [yearly, setYearly] = React.useState(false);
-
   return (
     <div className="fs-pricing-wrapper">
       <div className="sec-title text-center mb-65 plr-20">
@@ -20,13 +15,7 @@ export function PricingPlans() {
       </div>
       <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
         <div className="fs-pricing-wrap">
-          <div className="row mt-none-30 pricing-plan-grid">
-            {PRICING_PLANS.map((plan) => (
-              <div key={plan.tier} className="col-md-6 col-xl-3 mt-30">
-                <PricingCard plan={plan} active={yearly} />
-              </div>
-            ))}
-          </div>{" "}
+          <PricingPlanGrid />
           <p className="pricing-reference-note text-center">
             Prices exclude GST and WhatsApp messaging charges.
           </p>{" "}

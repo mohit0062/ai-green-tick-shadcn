@@ -1,4 +1,4 @@
-import { PRICING_PLANS, PricingCard } from "@/components/shared/pricing-card";
+import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
 import { LinkButton } from "./cta-buttons";
 
 export function PricingSection() {
@@ -22,13 +22,7 @@ export function PricingSection() {
             </div>
             <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
               <div className="fs-pricing-wrap">
-                <div className="row mt-none-30 pricing-plan-grid">
-                  {PRICING_PLANS.map((plan) => (
-                    <div key={plan.tier} className="col-md-6 col-xl-3 mt-30">
-                      <PricingCard plan={plan} hideLimits />
-                    </div>
-                  ))}
-                </div>
+                <PricingPlanGrid hideLimits />
                 <div className="gt-hp-cta">
                   <LinkButton href="/pricing">Explore Pricing</LinkButton>
                   <LinkButton href="/contact" variant="fintechOutline">
