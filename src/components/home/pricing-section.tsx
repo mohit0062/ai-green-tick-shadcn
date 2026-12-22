@@ -1,51 +1,5 @@
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { PRICING_PLANS, PricingCard } from "@/components/shared/pricing-card";
 import { LinkButton } from "./cta-buttons";
-
-type Plan = { tier: "basic" | "pro" | "premium" | "unlimited"; name: string; price: string; popular?: boolean };
-
-const plans: Plan[] = [
-  { tier: "basic", name: "Basic", price: "₹1,500" },
-  { tier: "pro", name: "Pro", price: "₹3,200" },
-  { tier: "premium", name: "Premium", price: "₹9,100", popular: true },
-  { tier: "unlimited", name: "Unlimited", price: "₹45,000" },
-];
-
-function PricingCard({ plan }: { plan: Plan }) {
-  const icon = <div className={`xb-item--icon pricing-tier-icon pricing-tier-icon--${plan.tier}`} aria-hidden="true" />;
-
-  return (
-    <Card
-      className={cn(
-        // Neutralize Card defaults the original card doesn't set (gap, ring, font-size, color).
-        "fs-pricing-item pricing_block gap-0 overflow-visible text-[length:inherit] text-inherit ring-0",
-        plan.popular && "gt-hp-popular"
-      )}
-    >
-      <div className="xb-item--holder">
-        <div className="xb-item--top ul_li_between">
-          <div className="xb-item--content">
-            {plan.popular ? (
-              <div className="pricing-featured-heading">
-                {icon}
-                <Badge className="api-eyebrow pricing-popular h-auto leading-[inherit]">Most popular</Badge>
-              </div>
-            ) : (
-              icon
-            )}
-            <h3 className="xb-item--title">{plan.name}</h3>
-          </div>
-          <div className="xb-item--price_box pricing_amount_monthly">
-            <p className="pricing-monthly-line">
-              <span className="xb-item--price">{plan.price}</span> <span className="xb-item--text">/ month</span>
-            </p>
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 export function PricingSection() {
   return (
@@ -69,9 +23,9 @@ export function PricingSection() {
             <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
               <div className="fs-pricing-wrap">
                 <div className="row mt-none-30 pricing-plan-grid">
-                  {plans.map((plan) => (
+                  {PRICING_PLANS.map((plan) => (
                     <div key={plan.tier} className="col-md-6 col-xl-3 mt-30">
-                      <PricingCard plan={plan} />
+                      <PricingCard plan={plan} hideLimits />
                     </div>
                   ))}
                 </div>
