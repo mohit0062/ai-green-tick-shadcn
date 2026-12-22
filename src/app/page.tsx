@@ -17,6 +17,8 @@ import { PricingSection } from "@/components/home/pricing-section";
 import { DemoSection } from "@/components/home/demo-section";
 import { IntegrationsSection } from "@/components/home/integrations-section";
 import { FaqSection } from "@/components/home/faq-section";
+import { CtaSection } from "@/components/shared/cta-section";
+import { TRIAL_URL } from "@/components/home/cta-buttons";
 import { TransactionSection } from "@/components/home/transaction-section";
 
 /**
@@ -50,6 +52,16 @@ export default function HomePage() {
               <IntegrationsSection />
               <StorySection />
               <FaqSection />
+              <CtaSection
+                eyebrow="GET STARTED WITH AI GREENTICK"
+                title="Bring Every WhatsApp Conversation Into One Place."
+                paragraphs={[
+                  "From campaigns and customer enquiries to chatbots and team communication, manage more of your customer journey with AI GreenTick.",
+                  "Start building a more organised WhatsApp communication experience for your business.",
+                ]}
+                primary={{ label: "Get Started", href: TRIAL_URL }}
+                secondary={{ label: "Book a Demo", href: "/book-a-demo" }}
+              />
               <TransactionSection />
               <PricingSection />
             </div>
