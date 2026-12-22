@@ -12,7 +12,6 @@ import { SecuritySection } from "@/components/home/security-section";
 import { ProcessSection } from "@/components/home/process-section";
 import { IndustrySection } from "@/components/home/industry-section";
 import { JourneySection } from "@/components/home/journey-section";
-import { OnboardingSection } from "@/components/home/onboarding-section";
 import { StorySection } from "@/components/home/story-section";
 import { PricingSection } from "@/components/home/pricing-section";
 import { DemoSection } from "@/components/home/demo-section";
@@ -47,7 +46,6 @@ export default function HomePage() {
               <ProcessSection />
               <IndustrySection />
               <JourneySection />
-              <OnboardingSection />
               <PricingSection />
               <DemoSection />
               <IntegrationsSection />
