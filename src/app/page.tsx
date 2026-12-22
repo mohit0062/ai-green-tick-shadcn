@@ -46,12 +46,12 @@ export default function HomePage() {
               <ProcessSection />
               <IndustrySection />
               <JourneySection />
-              <PricingSection />
               <DemoSection />
               <IntegrationsSection />
               <StorySection />
               <FaqSection />
               <TransactionSection />
+              <PricingSection />
             </div>
           </div>
         </div>

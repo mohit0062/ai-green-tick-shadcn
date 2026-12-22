@@ -1893,3 +1893,26 @@ main .gt-home .hero-area--four h1.title {
 .gt-home .gt-ch-piece { display: flex; align-items: center; justify-content: center; }
 .gt-home .gt-ch-piece svg { width: 22px; height: 22px; color: #047857; }
 .gt-home .gt-ch-pieces { margin-top: 22px; }
+
+/* ---- Home pricing (4 plans, compact row above FAQ) ---- */
+.gt-home .gt-hp .sec-title .title { font-family: var(--font-heading); }
+.gt-home .gt-hp .sec-title p { font-family: var(--font-sans); max-width: 760px; margin-inline: auto; }
+.gt-home .gt-hp .sec-title p + p { margin-top: 12px; }
+.gt-home #api-product.gt-hp .pricing-plan-grid { display: flex; flex-wrap: wrap; }
+.gt-home #api-product.gt-hp .pricing-plan-grid > div { display: block; grid-row: auto; width: 100%; }
+.gt-home #api-product.gt-hp .pricing-plan-grid .fs-pricing-item { display: flex; grid-row: auto; height: 100%; }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--top { flex-direction: column; align-items: stretch; }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--title { font-family: var(--font-heading); }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--price,
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--text { font-family: var(--font-sans); }
+.gt-home #api-product.gt-hp .fs-pricing-item.gt-hp-popular { border-color: #013c22; box-shadow: 0 0 0 2px #013c22, 0 18px 40px rgba(1, 60, 34, 0.18); }
+@media (min-width: 768px) { .gt-home #api-product.gt-hp .pricing-plan-grid > div { width: 50%; } }
+@media (min-width: 992px) { .gt-home #api-product.gt-hp .pricing-plan-grid > div { width: 25%; } }
+.gt-home .gt-hp-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 36px; }
+.gt-home .gt-hp .pricing-reference-note { font-family: var(--font-sans); }
+.gt-home .gt-hp .pricing-reference-note a { color: #013c22; text-decoration: underline; }
+.gt-home .gt-hp .sec-title .title { text-transform: none; }
+.gt-home .gt-hp .sec-title p { margin-left: auto !important; margin-right: auto !important; max-width: 760px; width: auto; text-align: center; }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--top { justify-content: flex-start; gap: 16px; height: auto; }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--holder { height: auto; }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--content { flex: none; }
