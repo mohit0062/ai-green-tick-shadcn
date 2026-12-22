@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -30,26 +29,10 @@ export function DashboardSection() {
   return (
     <section className="dashboard">
       <div className="container mxw-1330">
-        <Tabs
-          value={active}
-          onValueChange={(v) => setActive(String(v))}
+        <div
           className="fs-dashboard-wrapper xbFadeUpItem block gap-0"
           data-animation-delay="300ms"
         >
-          <TabsList className="fs-dashboard-nav xb-corner-shape ul_li nav nav-pills h-auto w-auto rounded-none text-inherit group-data-horizontal/tabs:h-auto">
-            {tabs.map((t) => (
-              <TabsTrigger
-                key={t.id}
-                value={t.id}
-                className={cn(
-                  "nav-link h-auto flex-none whitespace-normal group-data-horizontal/tabs:after:hidden",
-                  active === t.id && "active"
-                )}
-              >
-                <img src={`/assets/img/icon/${t.icon}`} alt="" /> {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
           <div className="tab-content fs-dashboard-img-wrap">
             {tabs.map((t) => (
               <div
@@ -71,7 +54,7 @@ export function DashboardSection() {
             <div className="shape shape--4"><img src="/assets/img/shape/das_shape02.png" alt="" /></div>
             <div className="shape shape--5"><img src="/assets/img/shape/circle-blur.png" alt="" /></div>
           </div>
-        </Tabs>
+        </div>
       </div>
     </section>
   );
