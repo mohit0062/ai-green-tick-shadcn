@@ -1799,7 +1799,21 @@ main .gt-home .hero-area--four h1.title {
 /* Cards: an empty anchor sits just above each card, so the sticky header never covers its title. */
 .gt-home .gt-anchor { display: block; position: relative; top: -100px; height: 0; width: 0; }
 
-/* Enterprise Security: "300+" is narrower than the old number, so move the tilted tag clear of the "+". */
-@media (min-width: 768px) {
-  .gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text { right: -42%; top: 14%; }
+/* Enterprise Security: the tilted "Trusted Brands" tag touches the "+" of "300+" (left edge of the tag sits on the + edge). */
+.gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text {
+  position: absolute;
+  left: 100%;
+  right: auto;
+  top: 26%;
+  margin: 0 0 0 -32px;
+  white-space: nowrap;
+  transform: rotate(18deg);
+}
+@media (max-width: 575px) {
+  .gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text {
+    top: 24%;
+    margin-left: -14px;
+    font-size: 11px;
+    padding: 1px 8px;
+  }
 }
