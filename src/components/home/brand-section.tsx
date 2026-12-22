@@ -15,8 +15,6 @@ const rowOne: Logo[] = [
   { slug: "airbnb", name: "Airbnb", color: "#FF5A5F" },
   { slug: "shopify", name: "Shopify", color: "#7AB55C" },
   { slug: "swiggy", name: "Swiggy", color: "#FC8019" },
-  { slug: "razorpay", name: "Razorpay", color: "#0C2451" },
-  { slug: "meta", name: "Meta", color: "#0467DF" },
   { file: "makemytrip.svg", w: 120, h: 38, name: "MakeMyTrip", color: "#EB2026" },
   { slug: "marriott", name: "Marriott", color: "#A70023" },
   { file: "mahindra.svg", w: 150, h: 20, name: "Mahindra", color: "#DD052B" },
@@ -25,8 +23,6 @@ const rowOne: Logo[] = [
 ];
 
 const rowTwo: Logo[] = [
-  { slug: "stripe", name: "Stripe", color: "#635BFF" },
-  { slug: "paypal", name: "PayPal", color: "#002991" },
   { slug: "figma", name: "Figma", color: "#F24E1E" },
   { slug: "dropbox", name: "Dropbox", color: "#0061FF" },
   { slug: "hubspot", name: "HubSpot", color: "#FF7A59" },
