@@ -1,12 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, EyeIcon, MonitorIcon, PlusIcon, SaveIcon, SendIcon, SmartphoneIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { errText, useAdmin, useApi } from "./client";
 import type { FieldDef } from "@/lib/cms/schema";
 import { ImageField } from "./image-field";
+import { PageHeader } from "./page-header";
 import { When } from "./when";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type Data = {
   key: string;
@@ -40,85 +54,98 @@ function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; o
   if (f.type === "list") {
     const items = Array.isArray(value) ? (value as Obj[]) : [];
     return (
-      <div role="group" aria-label={f.label}>
-        {items.length === 0 && <p className="adm-hint">Nothing here yet.</p>}
+      <div role="group" aria-label={f.label} className="flex flex-col gap-3">
+        {items.length === 0 && <p className="m-0 text-sm text-muted-foreground">Nothing here yet.</p>}
         {items.map((it, i) => (
-          <div className="adm-list-item" key={i}>
-            <div className="adm-list-top">
-              <strong>
+          <Card size="sm" key={i} className="bg-muted/40 ring-1">
+            <CardHeader className="grid-cols-[1fr_auto] items-center">
+              <CardTitle>
                 {f.label} {i + 1}
-              </strong>
-              <div className="adm-list-tools">
-                <button type="button" className="sec icon" aria-label={`Move ${f.label} ${i + 1} up`} disabled={i === 0} onClick={() => onChange(move(items, i, i - 1))}>
-                  <ArrowUp size={16} />
-                </button>
-                <button type="button" className="sec icon" aria-label={`Move ${f.label} ${i + 1} down`} disabled={i === items.length - 1} onClick={() => onChange(move(items, i, i + 1))}>
-                  <ArrowDown size={16} />
-                </button>
-                <button type="button" className="danger icon" aria-label={`Remove ${f.label} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
-                  <Trash2 size={16} />
-                </button>
+              </CardTitle>
+              <div className="flex items-center gap-1">
+                <Button type="button" variant="outline" size="icon-sm" aria-label={`Move ${f.label} ${i + 1} up`} disabled={i === 0} onClick={() => onChange(move(items, i, i - 1))}>
+                  <ArrowUpIcon />
+                </Button>
+                <Button type="button" variant="outline" size="icon-sm" aria-label={`Move ${f.label} ${i + 1} down`} disabled={i === items.length - 1} onClick={() => onChange(move(items, i, i + 1))}>
+                  <ArrowDownIcon />
+                </Button>
+                <Button type="button" variant="destructive" size="icon-sm" aria-label={`Remove ${f.label} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
+                  <Trash2Icon />
+                </Button>
               </div>
-            </div>
-            {f.fields.map((sub) => (
-              <FieldInput
-                key={sub.name}
-                id={`${id}-${i}-${sub.name}`}
-                f={sub}
-                value={it[sub.name]}
-                onChange={(v) => onChange(items.map((x, j) => (j === i ? { ...x, [sub.name]: v } : x)))}
-              />
-            ))}
-          </div>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup className="gap-4">
+                {f.fields.map((sub) => (
+                  <FieldInput
+                    key={sub.name}
+                    id={`${id}-${i}-${sub.name}`}
+                    f={sub}
+                    value={it[sub.name]}
+                    onChange={(v) => onChange(items.map((x, j) => (j === i ? { ...x, [sub.name]: v } : x)))}
+                  />
+                ))}
+              </FieldGroup>
+            </CardContent>
+          </Card>
         ))}
-        <div className="adm-row">
-          <button type="button" className="sec" disabled={items.length >= (f.max ?? 50)} onClick={() => onChange([...items, blank(f.fields)])}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" disabled={items.length >= (f.max ?? 50)} onClick={() => onChange([...items, blank(f.fields)])}>
+            <PlusIcon data-icon="inline-start" />
             Add another
-          </button>
-          {items.length >= (f.max ?? 50) && <small>You reached the limit of {f.max ?? 50}.</small>}
+          </Button>
+          {items.length >= (f.max ?? 50) && <span className="text-xs text-muted-foreground">You reached the limit of {f.max ?? 50}.</span>}
         </div>
       </div>
     );
   }
   if (f.type === "boolean")
     return (
-      <div>
-        <label htmlFor={id}>
-          <input id={id} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} style={{ width: "auto", marginRight: 8 }} />
-          {f.label}
-        </label>
-        {f.help && <small>{f.help}</small>}
-      </div>
+      <Field orientation="horizontal">
+        <div className="flex min-w-0 flex-col gap-1">
+          <FieldLabel htmlFor={id}>{f.label}</FieldLabel>
+          {f.help && <FieldDescription>{f.help}</FieldDescription>}
+        </div>
+        <Switch id={id} checked={value === true} onCheckedChange={(v) => onChange(v)} />
+      </Field>
     );
   if (f.type === "select")
     return (
-      <div>
-        <label htmlFor={id}>{f.label}</label>
-        <select id={id} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)}>
-          {f.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        {f.help && <small>{f.help}</small>}
-      </div>
+      <Field>
+        <FieldLabel htmlFor={id}>{f.label}</FieldLabel>
+        <Select items={f.options} value={typeof value === "string" ? value : ""} onValueChange={(v) => onChange(v)}>
+          <SelectTrigger id={id} className="h-9 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {f.options.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        {f.help && <FieldDescription>{f.help}</FieldDescription>}
+      </Field>
     );
   if (f.type === "number")
     return (
-      <div>
-        <label htmlFor={id}>{f.label}</label>
-        <input
+      <Field>
+        <FieldLabel htmlFor={id}>{f.label}</FieldLabel>
+        <Input
           id={id}
           type="number"
+          className="h-9"
           min={f.min}
           max={f.max}
           step={f.integer ? 1 : "any"}
           value={typeof value === "number" ? value : ""}
           onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
         />
-        {f.help && <small>{f.help}</small>}
-      </div>
+        {f.help && <FieldDescription>{f.help}</FieldDescription>}
+      </Field>
     );
   const text = typeof value === "string" ? value : "";
   if (f.type === "image") return <ImageField id={id} label={f.label} value={text} onChange={onChange} help={f.help ?? "Choose a picture from your library, or paste its web address."} />;
@@ -129,15 +156,15 @@ function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; o
         ? "Start with https://, or write a page of this site such as /pricing."
         : f.help;
   return (
-    <div>
-      <label htmlFor={id}>{f.label}</label>
+    <Field>
+      <FieldLabel htmlFor={id}>{f.label}</FieldLabel>
       {f.type === "textarea" || f.type === "richtext" ? (
-        <textarea id={id} value={text} onChange={(e) => onChange(e.target.value)} />
+        <Textarea id={id} value={text} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input id={id} type="text" value={text} onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} type="text" className="h-9" value={text} onChange={(e) => onChange(e.target.value)} />
       )}
-      {help && <small>{help}</small>}
-    </div>
+      {help && <FieldDescription>{help}</FieldDescription>}
+    </Field>
   );
 }
 
@@ -243,244 +270,273 @@ export function SectionEditor({ initial, previewPath = "/" }: { initial: Data; p
     else fail("Could not load the history.", r);
   }
 
+  async function rollback(v: Version) {
+    if (!confirm(`Go back to version ${v.versionNo}? It goes live now, as a new version. Nothing is lost.`)) return;
+    setBusy(true);
+    const r = await api(base + "/rollback", "POST", { versionId: v.id });
+    setBusy(false);
+    if (!r.ok) return fail("Could not go back.", r);
+    const fresh = await api<Data>(base);
+    if (fresh.ok) {
+      const next = (fresh.data.draft ?? fresh.data.published ?? fresh.data.defaults) as Obj;
+      setData(fresh.data);
+      setForm(next);
+      setSaved(JSON.stringify(next));
+      setState(fresh.data.draft ? "draft" : fresh.data.published ? "live" : "builtin");
+      setShowJson(false);
+      reloadPreview();
+    }
+    setNote({ kind: "ok", text: `Went back to version ${v.versionNo}.` });
+    loadVersions();
+  }
+
+  async function removeMine() {
+    if (!confirm("Remove your draft and the published text of this section? The site goes back to its built-in text. The history is kept.")) return;
+    setBusy(true);
+    const r = await api(base, "DELETE");
+    setBusy(false);
+    if (!r.ok) return fail("Not removed.", r);
+    setData({ ...data, draft: null, published: null, publishedAt: null });
+    setForm(data.defaults);
+    setSaved(JSON.stringify(data.defaults));
+    setState("builtin");
+    setNote({ kind: "ok", text: "Removed. The site uses its built-in text." });
+    reloadPreview();
+  }
+
   const status =
     note?.kind === "err"
-      ? { dot: "err", text: note.text }
+      ? { badge: "destructive" as const, name: "Problem", text: note.text }
       : dirty
-        ? { dot: "draft", text: "You have changes that are not saved yet." }
+        ? { badge: "outline" as const, name: "Not saved", text: "You have changes that are not saved yet." }
         : note?.kind === "ok"
-          ? { dot: "ok", text: state === "live" ? note.text : `${note.text} Visitors still see the old text.` }
+          ? { badge: state === "live" ? ("default" as const) : ("outline" as const), name: state === "live" ? "Live" : "Draft", text: state === "live" ? note.text : `${note.text} Visitors still see the old text.` }
           : state === "draft"
-            ? { dot: "draft", text: "A draft is saved. Visitors still see the old text." }
+            ? { badge: "outline" as const, name: "Draft", text: "A draft is saved. Visitors still see the old text." }
             : state === "live"
-              ? { dot: "ok", text: "Live. Visitors see this text." }
-              : { dot: "ok", text: "Visitors see the built-in text. Change it, save, then publish." };
+              ? { badge: "default" as const, name: "Live", text: "Visitors see this text." }
+              : { badge: "secondary" as const, name: "Built-in", text: "Visitors see the built-in text. Change it, save, then publish." };
 
   return (
     <>
       <div className="adm-editor">
         <div className="adm-editor-form">
-          <p className="adm-crumbs">
-            <Link href="/admin/content">Page text</Link> › {data.page} page
-          </p>
-          <h1>{data.label}</h1>
+          <PageHeader title={data.label} description={`On the ${data.page} page. Change the words here. The page on the right shows how it looks.`} />
           {note?.kind === "err" && (
-            <div className="adm-msg err" role="alert">
-              {note.text}
-            </div>
+            <Alert variant="destructive" className="mb-4">
+              <TriangleAlertIcon />
+              <AlertDescription>{note.text}</AlertDescription>
+            </Alert>
           )}
           {showJson ? (
-            <div className="adm-card">
-              <label htmlFor="json" style={{ marginTop: 0 }}>
-                Advanced: all of this section as text (JSON)
-              </label>
-              <textarea id="json" style={{ minHeight: 320 }} value={jsonText} onChange={(e) => setJsonText(e.target.value)} />
-            </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Advanced: edit as text</CardTitle>
+                <CardDescription>All of this section as text (JSON). Only change this if you know what it is.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Field>
+                  <FieldLabel htmlFor="json">Section as text</FieldLabel>
+                  <Textarea id="json" className="min-h-80" value={jsonText} onChange={(e) => setJsonText(e.target.value)} />
+                </Field>
+              </CardContent>
+            </Card>
           ) : (
-            groups.map((g, gi) => {
-              const list = g.fields.length === 1 && g.fields[0].type === "list" ? (value(form, g.fields[0]) as unknown[]).length : null;
-              return (
-                <details className="adm-group" key={g.title} open={gi === 0}>
-                  <summary>
-                    {g.title}
-                    {list !== null ? ` (${list})` : ""}
-                  </summary>
-                  <div className="adm-group-body">
-                    {g.fields.map((f) => (
-                      <FieldInput key={f.name} id={`f-${f.name}`} f={f} value={form[f.name]} onChange={(v) => setForm({ ...form, [f.name]: v })} />
-                    ))}
-                  </div>
-                </details>
-              );
-            })
+            <Card className="gap-0 py-0">
+              <Accordion multiple defaultValue={[groups[0]?.title ?? ""]} className="px-4">
+                {groups.map((g) => {
+                  const list = g.fields.length === 1 && g.fields[0].type === "list" ? (value(form, g.fields[0]) as unknown[]).length : null;
+                  return (
+                    <AccordionItem key={g.title} value={g.title}>
+                      <AccordionTrigger className="py-3.5 text-base hover:no-underline">
+                        {g.title}
+                        {list !== null ? ` (${list})` : ""}
+                      </AccordionTrigger>
+                      <AccordionContent className="pb-4">
+                        <FieldGroup>
+                          {g.fields.map((f) => (
+                            <FieldInput key={f.name} id={`f-${f.name}`} f={f} value={form[f.name]} onChange={(v) => setForm({ ...form, [f.name]: v })} />
+                          ))}
+                        </FieldGroup>
+                      </AccordionContent>
+                    </AccordionItem>
+                  );
+                })}
+              </Accordion>
+            </Card>
           )}
 
-          <details
-            className="adm-group"
-            onToggle={(e) => {
-              if ((e.target as HTMLDetailsElement).open && !versions) loadVersions();
-            }}
-          >
-            <summary>History and undo</summary>
-            <div className="adm-group-body">
-              {!versions ? (
-                <p className="adm-hint">Loading...</p>
-              ) : versions.length === 0 ? (
-                <p className="adm-hint">Nothing was published yet. Every publish is kept here, so you can go back.</p>
-              ) : (
-                <div className="adm-scroll">
-                  <table className="adm-table">
-                    <thead>
-                      <tr>
-                        <th>Version</th>
-                        <th>When</th>
-                        <th>By</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {versions.map((v) => (
-                        <tr key={v.id}>
-                          <td>{v.versionNo}</td>
-                          <td>
-                            <When iso={v.createdAt} />
-                          </td>
-                          <td>{v.authorEmail ?? "-"}</td>
-                          <td>
-                            {can("content.publish") && (
-                              <button
-                                className="sec"
-                                disabled={busy}
-                                onClick={async () => {
-                                  if (!confirm(`Go back to version ${v.versionNo}? It goes live now, as a new version. Nothing is lost.`)) return;
-                                  setBusy(true);
-                                  const r = await api(base + "/rollback", "POST", { versionId: v.id });
-                                  setBusy(false);
-                                  if (!r.ok) return fail("Could not go back.", r);
-                                  const fresh = await api<Data>(base);
-                                  if (fresh.ok) {
-                                    const next = (fresh.data.draft ?? fresh.data.published ?? fresh.data.defaults) as Obj;
-                                    setData(fresh.data);
-                                    setForm(next);
-                                    setSaved(JSON.stringify(next));
-                                    setState(fresh.data.draft ? "draft" : fresh.data.published ? "live" : "builtin");
-                                    setShowJson(false);
-                                    reloadPreview();
-                                  }
-                                  setNote({ kind: "ok", text: `Went back to version ${v.versionNo}.` });
-                                  loadVersions();
-                                }}
-                              >
-                                Go back to this
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </details>
+          <Card className="mt-4 gap-0 py-0">
+            <Accordion
+              className="px-4"
+              onValueChange={(v) => {
+                if (v.length && !versions) loadVersions();
+              }}
+            >
+              <AccordionItem value="history">
+                <AccordionTrigger className="py-3.5 text-base hover:no-underline">History and undo</AccordionTrigger>
+                <AccordionContent className="pb-4">
+                  {!versions ? (
+                    <p className="m-0 text-sm text-muted-foreground">Loading...</p>
+                  ) : versions.length === 0 ? (
+                    <Empty className="p-4">
+                      <EmptyHeader>
+                        <EmptyTitle>Nothing was published yet.</EmptyTitle>
+                        <EmptyDescription>Every publish is kept here, so you can go back.</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Version</TableHead>
+                          <TableHead>When</TableHead>
+                          <TableHead>By</TableHead>
+                          <TableHead>
+                            <span className="sr-only">Action</span>
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {versions.map((v) => (
+                          <TableRow key={v.id}>
+                            <TableCell>{v.versionNo}</TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              <When iso={v.createdAt} />
+                            </TableCell>
+                            <TableCell className="max-w-32 truncate">{v.authorEmail ?? "-"}</TableCell>
+                            <TableCell>
+                              {can("content.publish") && (
+                                <Button variant="outline" size="sm" disabled={busy} onClick={() => rollback(v)}>
+                                  Go back to this
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </Card>
         </div>
 
         <div className="adm-preview">
-          <div className="adm-preview-head">
-            <span className="adm-badge">Live preview</span>
-            <button type="button" className={phone ? "sec" : ""} aria-pressed={!phone} onClick={() => setPhone(false)}>
-              Desktop
-            </button>
-            <button type="button" className={phone ? "" : "sec"} aria-pressed={phone} onClick={() => setPhone(true)}>
-              Phone
-            </button>
-            <small>Shows your last saved draft. Save to update it.</small>
-          </div>
-          {canPreview ? (
-            <div className={`adm-preview-frame${phone ? " phone" : ""}`}>
-              <div className="adm-preview-url">Your site: {previewPath}</div>
-              <iframe name="adm-preview-frame" title={`Preview of ${data.label}`} />
+          <div className="adm-preview-sticky">
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <Badge>Live preview</Badge>
+              <ToggleGroup aria-label="Preview size">
+                <ToggleGroupItem pressed={!phone} onClick={() => setPhone(false)}>
+                  <MonitorIcon className="size-3.5" />
+                  Desktop
+                </ToggleGroupItem>
+                <ToggleGroupItem pressed={phone} onClick={() => setPhone(true)}>
+                  <SmartphoneIcon className="size-3.5" />
+                  Phone
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <span className="text-xs text-muted-foreground">Shows your last saved draft. Save to update it.</span>
             </div>
-          ) : (
-            <div className="adm-empty">
-              <strong>Preview is not available for your role.</strong>
-              <p>Ask a super admin if you need to see drafts.</p>
-            </div>
-          )}
-          <form ref={previewForm} method="post" action="/api/preview" target="adm-preview-frame" hidden>
-            <input type="hidden" name="action" value="enter" />
-            <input type="hidden" name="path" value={previewPath} />
-            <input type="hidden" name="_csrf" value={csrf} />
-          </form>
-        </div>
-      </div>
-
-      <div className="adm-publishbar">
-        <div className="adm-status" role={note?.kind === "err" ? "alert" : "status"}>
-          <span className={`adm-dot ${status.dot}`} aria-hidden="true" />
-          <span>
-            <strong>{status.text}</strong>
-            {savedAt && note?.kind === "ok" && (
-              <>
-                {" "}
-                <small>
-                  <When iso={savedAt} />
-                </small>
-              </>
+            {canPreview ? (
+              <div className={`adm-preview-frame${phone ? " phone" : ""}`}>
+                <div className="bg-muted px-3.5 py-2 text-xs text-muted-foreground">Your site: {previewPath}</div>
+                <iframe name="adm-preview-frame" title={`Preview of ${data.label}`} />
+              </div>
+            ) : (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>Preview is not available for your role.</EmptyTitle>
+                  <EmptyDescription>Ask a super admin if you need to see drafts.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             )}
-          </span>
-        </div>
-        <div className="adm-publishbar-actions">
-          <details className="adm-more">
-            <summary>More</summary>
-            <div className="adm-more-pop">
-              <button
-                type="button"
-                className="sec"
-                onClick={() => {
-                  if (!showJson) setJsonText(JSON.stringify(form, null, 2));
-                  else {
-                    const c = content();
-                    if (c === null) return;
-                    setForm(c);
-                  }
-                  setShowJson(!showJson);
-                }}
-              >
-                {showJson ? "Back to the form" : "Advanced: edit as text"}
-              </button>
-              <button
-                type="button"
-                className="sec"
-                onClick={() => {
-                  if (confirm("Replace what is in the form with the built-in text? Nothing changes until you save.")) setForm(data.defaults);
-                }}
-              >
-                Fill with built-in text
-              </button>
-              {can("content.delete") && (
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!confirm("Remove your draft and the published text of this section? The site goes back to its built-in text. The history is kept.")) return;
-                    setBusy(true);
-                    const r = await api(base, "DELETE");
-                    setBusy(false);
-                    if (!r.ok) return fail("Not removed.", r);
-                    setData({ ...data, draft: null, published: null, publishedAt: null });
-                    setForm(data.defaults);
-                    setSaved(JSON.stringify(data.defaults));
-                    setState("builtin");
-                    setNote({ kind: "ok", text: "Removed. The site uses its built-in text." });
-                    reloadPreview();
-                  }}
-                >
-                  Remove my text
-                </button>
-              )}
-            </div>
-          </details>
-          {canPreview && (
-            <form method="post" action="/api/preview" target="_blank" style={{ margin: 0, display: "contents" }}>
+            <form ref={previewForm} method="post" action="/api/preview" target="adm-preview-frame" hidden>
               <input type="hidden" name="action" value="enter" />
               <input type="hidden" name="path" value={previewPath} />
               <input type="hidden" name="_csrf" value={csrf} />
-              <button type="submit" className="sec">
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div className="adm-publishbar flex flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.05)] md:px-6">
+        <div className="flex min-w-0 items-center gap-2" role={note?.kind === "err" ? "alert" : "status"}>
+          <Badge variant={status.badge}>{status.name}</Badge>
+          <span className="min-w-0 text-sm text-foreground">
+            {status.text}
+            {savedAt && note?.kind === "ok" && (
+              <span className="ml-1 text-xs text-muted-foreground">
+                <When iso={savedAt} />
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" size="lg" />}>
+              <EllipsisIcon data-icon="inline-start" />
+              More
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" className="w-64 min-w-64">
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  onClick={() => {
+                    if (!showJson) setJsonText(JSON.stringify(form, null, 2));
+                    else {
+                      const c = content();
+                      if (c === null) return;
+                      setForm(c);
+                    }
+                    setShowJson(!showJson);
+                  }}
+                >
+                  {showJson ? "Back to the form" : "Advanced: edit as text"}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    if (confirm("Replace what is in the form with the built-in text? Nothing changes until you save.")) setForm(data.defaults);
+                  }}
+                >
+                  Fill with built-in text
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              {can("content.delete") && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem variant="destructive" disabled={busy} onClick={removeMine}>
+                      <Trash2Icon />
+                      Remove my text
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {canPreview && (
+            <form method="post" action="/api/preview" target="_blank" className="m-0 contents">
+              <input type="hidden" name="action" value="enter" />
+              <input type="hidden" name="path" value={previewPath} />
+              <input type="hidden" name="_csrf" value={csrf} />
+              <Button type="submit" variant="outline" size="lg">
+                <EyeIcon data-icon="inline-start" />
                 Preview on site
-              </button>
+              </Button>
             </form>
           )}
           {can("content.edit") && (
-            <button type="button" className="sec" disabled={busy || !dirty} onClick={save}>
+            <Button type="button" variant="outline" size="lg" disabled={busy || !dirty} onClick={save}>
+              <SaveIcon data-icon="inline-start" />
               Save draft
-            </button>
+            </Button>
           )}
           {can("content.publish") && (
-            <button type="button" disabled={busy || (!dirty && state === "live")} onClick={publish}>
+            <Button type="button" size="lg" disabled={busy || (!dirty && state === "live")} onClick={publish}>
+              <SendIcon data-icon="inline-start" />
               Publish
-            </button>
+            </Button>
           )}
         </div>
       </div>

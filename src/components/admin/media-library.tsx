@@ -1,8 +1,16 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { ImageIcon, SearchIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { errText, useAdmin, useApi, useMessage } from "./client";
 import { formatBytes, uploadFile, type MediaItem } from "./media-client";
+import { PageHeader } from "./page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import "./media.css";
 
 export type LibraryItem = MediaItem & { usedBy: string[] };
@@ -49,80 +57,101 @@ export function MediaLibrary({ items: first, canUpload, canDelete }: { items: Li
   }
 
   return (
-    <>
-      <div className="adm-head">
-        <div>
-          <h1>Pictures</h1>
-          <p>Upload a picture once, then pick it in any page section.</p>
-        </div>
-        {canUpload && (
-          <div>
-            <input id="mda-file" className="adm-sr" ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={busy} onChange={(e) => onFile(e.target.files?.[0])} />
-            <button type="button" disabled={busy} onClick={() => fileRef.current?.click()}>
-              {busy ? "Uploading..." : "Upload a picture"}
-            </button>
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Pictures"
+        description="Upload a picture once, then pick it in any page section."
+        actions={
+          canUpload ? (
+            <>
+              <input id="mda-file" className="sr-only" ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={busy} onChange={(e) => onFile(e.target.files?.[0])} />
+              <Button type="button" size="lg" disabled={busy} onClick={() => fileRef.current?.click()}>
+                <UploadIcon data-icon="inline-start" />
+                {busy ? "Uploading..." : "Upload a picture"}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
       {m.el}
       {items.length === 0 ? (
-        <div className="adm-empty">
-          <strong>No pictures yet.</strong>
-          <p>{canUpload ? "PNG, JPEG, WebP or GIF, up to 5 MB." : "Ask someone who can upload to add the first one."}</p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ImageIcon />
+            </EmptyMedia>
+            <EmptyTitle>No pictures yet.</EmptyTitle>
+            <EmptyDescription>{canUpload ? "PNG, JPEG, WebP or GIF, up to 5 MB." : "Ask someone who can upload to add the first one."}</EmptyDescription>
+          </EmptyHeader>
           {canUpload && (
-            <div className="adm-row">
-              <button type="button" onClick={() => fileRef.current?.click()}>
+            <EmptyContent>
+              <Button type="button" onClick={() => fileRef.current?.click()}>
+                <UploadIcon data-icon="inline-start" />
                 Upload a picture
-              </button>
-            </div>
+              </Button>
+            </EmptyContent>
           )}
-        </div>
+        </Empty>
       ) : (
         <>
-          <div className="adm-search" role="search">
-            <label htmlFor="mda-search" className="adm-sr">
-              Search pictures
-            </label>
-            <input id="mda-search" type="search" placeholder="Search by name or description" value={q} onChange={(e) => setQ(e.target.value)} />
-            <small>
+          <div role="search" className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-0 flex-1 basis-60 sm:max-w-sm">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <label htmlFor="mda-search" className="sr-only">
+                Search pictures
+              </label>
+              <Input id="mda-search" type="search" className="h-9 pl-8" placeholder="Search by name or description" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <span className="text-sm text-muted-foreground">
               {shown.length} of {items.length}
-            </small>
+            </span>
           </div>
           {shown.length === 0 && (
-            <div className="adm-empty">
-              <strong>No picture matches.</strong>
-              <p>Try another word.</p>
-            </div>
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>No picture matches.</EmptyTitle>
+                <EmptyDescription>Try another word.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
-          <div className="mda-grid">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {shown.map((i) => (
-              <div key={i.id} className="mda-tile">
+              <Card key={i.id} size="sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={i.url} alt={alts[i.id] ?? ""} loading="lazy" />
-                <strong style={{ color: "var(--adm-ink)", fontSize: 14, overflowWrap: "anywhere" }}>{i.originalName || i.id}</strong>
-                <small>
-                  {i.width}×{i.height} · {formatBytes(i.bytes)}
-                </small>
-                {i.usedBy.length > 0 ? <span className="adm-badge">In use: {i.usedBy.join(", ")}</span> : <small>Not used anywhere yet.</small>}
-                <label htmlFor={`alt-${i.id}`}>Picture description</label>
-                <input id={`alt-${i.id}`} type="text" maxLength={200} value={alts[i.id] ?? ""} disabled={!canUpload} onChange={(e) => setAlts((a) => ({ ...a, [i.id]: e.target.value }))} />
-                <div className="mda-actions">
-                  {canUpload && (
-                    <button type="button" className="sec" onClick={() => saveAlt(i.id)}>
-                      Save description
-                    </button>
-                  )}
-                  {canDelete && (
-                    <button type="button" className="danger" disabled={i.usedBy.length > 0} title={i.usedBy.length ? "In use, so it cannot be deleted" : undefined} onClick={() => remove(i)}>
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </div>
+                <img src={i.url} alt={alts[i.id] ?? ""} loading="lazy" className="h-36 w-full bg-muted object-contain" />
+                <CardHeader>
+                  <CardTitle className="wrap-anywhere">{i.originalName || i.id}</CardTitle>
+                  <CardDescription>
+                    {i.width}×{i.height} · {formatBytes(i.bytes)}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {i.usedBy.length > 0 ? <Badge className="h-auto w-fit whitespace-normal">In use: {i.usedBy.join(", ")}</Badge> : <span className="text-xs text-muted-foreground">Not used anywhere yet.</span>}
+                  <Field>
+                    <FieldLabel htmlFor={`alt-${i.id}`}>Picture description</FieldLabel>
+                    <Input id={`alt-${i.id}`} type="text" className="h-9" maxLength={200} value={alts[i.id] ?? ""} disabled={!canUpload} onChange={(e) => setAlts((a) => ({ ...a, [i.id]: e.target.value }))} />
+                  </Field>
+                </CardContent>
+                {(canUpload || canDelete) && (
+                  <CardFooter className="flex-wrap gap-2">
+                    {canUpload && (
+                      <Button type="button" variant="outline" onClick={() => saveAlt(i.id)}>
+                        Save description
+                      </Button>
+                    )}
+                    {canDelete && (
+                      <Button type="button" variant="destructive" disabled={i.usedBy.length > 0} title={i.usedBy.length ? "In use, so it cannot be deleted" : undefined} onClick={() => remove(i)}>
+                        <Trash2Icon data-icon="inline-start" />
+                        Delete
+                      </Button>
+                    )}
+                  </CardFooter>
+                )}
+              </Card>
             ))}
           </div>
         </>
       )}
-    </>
+    </div>
   );
 }

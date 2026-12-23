@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ImageIcon, XIcon } from "lucide-react";
 import { MediaPicker } from "./media-picker";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import "./media.css";
 
 /**
@@ -11,26 +15,26 @@ import "./media.css";
 export function ImageField({ id, label, value, onChange, help }: { id: string; label: string; value: string; onChange: (v: string) => void; help?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} />
-      <div className="mda-field-row">
-        <button type="button" className="sec" onClick={() => setOpen(true)}>
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+          <ImageIcon data-icon="inline-start" />
           Choose a picture
-        </button>
+        </Button>
         {value && (
-          <button type="button" className="sec" onClick={() => onChange("")}>
+          <Button type="button" variant="ghost" onClick={() => onChange("")}>
+            <XIcon data-icon="inline-start" />
             Remove picture
-          </button>
+          </Button>
         )}
       </div>
       {/^(\/|https:\/\/)/.test(value) && (
-        <div className="mda-field-row">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" />
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="" className="max-h-24 w-fit max-w-40 rounded-md border bg-muted object-contain" />
       )}
-      {help && <small>{help}</small>}
+      {help && <FieldDescription>{help}</FieldDescription>}
       {open && (
         <MediaPicker
           onClose={() => setOpen(false)}
@@ -40,6 +44,6 @@ export function ImageField({ id, label, value, onChange, help }: { id: string; l
           }}
         />
       )}
-    </div>
+    </Field>
   );
 }

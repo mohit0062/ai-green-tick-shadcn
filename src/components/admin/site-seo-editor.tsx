@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { errText, useApi, useMessage } from "./client";
 import { ImageField } from "./image-field";
+import { PageHeader } from "./page-header";
 import type { SeoPage } from "@/lib/cms/seo-pages";
 import type { SeoOverride } from "@/lib/cms/site-content";
 
@@ -81,12 +82,7 @@ export function SiteSeoEditor({ pages, overrides }: { pages: SeoPage[]; override
   const [ov, setOv] = useState(overrides);
   return (
     <>
-      <div className="adm-head">
-        <div>
-          <h1>Search appearance</h1>
-          <p>How each page looks in Google results and when it is shared: title, description and picture.</p>
-        </div>
-      </div>
+      <PageHeader title="Search appearance" description="How each page looks in Google results and when it is shared: title, description and picture." />
       {pages.map((p) => (
         <Row
           key={p.key}

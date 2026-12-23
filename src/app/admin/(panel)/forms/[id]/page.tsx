@@ -1,9 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageSession } from "@/lib/server/page";
 import { getSubmission } from "@/lib/server/forms/store";
 import { FormsActions } from "@/components/forms/admin-forms-actions";
 import { When } from "@/components/admin/when";
+import { PageHeader } from "@/components/admin/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 
 export default async function SubmissionPage({ params }: { params: Promise<{ id: string }> }) {
   const s = await requirePageSession("forms.read");
@@ -21,51 +23,57 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
   } catch {}
   // Field names come from the form code (for example "companySize"). Show them as words.
   const nice = (k: string) => k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const extra = Object.entries(fields).filter(([k]) => !["name", "email", "phone"].includes(k));
 
   return (
     <>
-      <p className="adm-crumbs">
-        <Link href="/admin/forms">Messages</Link> › {row.name}
-      </p>
-      <div className="adm-head">
-        <div>
-          <h1>{row.name}</h1>
-          <p>
-            {row.form === "demo" ? "Book a demo form" : "Contact form"}, <When iso={row.created_at} />
-          </p>
-        </div>
+      <PageHeader
+        title={row.name}
+        description={
+          <>
+            {row.form === "demo" ? "Book a demo form" : "Contact form"}, <When iso={row.created_at} />. Read the details, then mark it as replied.
+          </>
+        }
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card>
+          <CardHeader>
+            <CardTitle>What they wrote</CardTitle>
+            <CardDescription>Everything the visitor filled in.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableBody>
+                <TableRow>
+                  <TableHead scope="row">Email</TableHead>
+                  <TableCell className="wrap-anywhere">
+                    <a href={`mailto:${row.email}`} className="text-[#047857] underline underline-offset-2">
+                      {row.email}
+                    </a>
+                  </TableCell>
+                </TableRow>
+                {row.phone && (
+                  <TableRow>
+                    <TableHead scope="row">Phone</TableHead>
+                    <TableCell>{row.phone}</TableCell>
+                  </TableRow>
+                )}
+                <TableRow>
+                  <TableHead scope="row">OK to send updates</TableHead>
+                  <TableCell>{row.consent ? "Yes" : "No"}</TableCell>
+                </TableRow>
+                {extra.map(([k, val]) => (
+                  <TableRow key={k}>
+                    <TableHead scope="row">{nice(k)}</TableHead>
+                    <TableCell className="wrap-anywhere whitespace-pre-wrap">{Array.isArray(val) ? val.join(", ") : String(val ?? "")}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+        {s.user.permissions.has("forms.manage") && <FormsActions id={row.id} status={row.status} />}
       </div>
-      <div className="adm-card adm-scroll">
-        <table className="adm-table">
-          <tbody>
-            <tr>
-              <th scope="row">Email</th>
-              <td>
-                <a href={`mailto:${row.email}`}>{row.email}</a>
-              </td>
-            </tr>
-            {row.phone && (
-              <tr>
-                <th scope="row">Phone</th>
-                <td>{row.phone}</td>
-              </tr>
-            )}
-            <tr>
-              <th scope="row">OK to send updates</th>
-              <td>{row.consent ? "Yes" : "No"}</td>
-            </tr>
-            {Object.entries(fields)
-              .filter(([k]) => !["name", "email", "phone"].includes(k))
-              .map(([k, val]) => (
-                <tr key={k}>
-                  <th scope="row">{nice(k)}</th>
-                  <td style={{ whiteSpace: "pre-wrap" }}>{Array.isArray(val) ? val.join(", ") : String(val ?? "")}</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-      {s.user.permissions.has("forms.manage") && <FormsActions id={row.id} status={row.status} />}
     </>
   );
 }

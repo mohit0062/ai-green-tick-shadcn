@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { TriangleAlertIcon } from "lucide-react";
 import type { ApiResult } from "./client";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 export function LoginForm() {
   const [error, setError] = useState("");
@@ -28,20 +33,25 @@ export function LoginForm() {
         setBusy(false);
       }}
     >
-      <label htmlFor="email">Email</label>
-      <input id="email" name="email" type="email" autoComplete="username" required />
-      <label htmlFor="password">Password</label>
-      <input id="password" name="password" type="password" autoComplete="current-password" required />
-      {error && (
-        <div className="adm-msg err" role="alert">
-          {error}
-        </div>
-      )}
-      <div className="adm-row">
-        <button type="submit" disabled={busy}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <Input id="email" name="email" type="email" className="h-9" autoComplete="username" required />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <Input id="password" name="password" type="password" className="h-9" autoComplete="current-password" required />
+        </Field>
+        {error && (
+          <Alert variant="destructive">
+            <TriangleAlertIcon />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
           {busy ? "Signing in..." : "Sign in"}
-        </button>
-      </div>
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

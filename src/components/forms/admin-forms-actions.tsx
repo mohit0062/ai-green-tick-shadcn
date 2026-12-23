@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2Icon } from "lucide-react";
 import { errText, useApi, useMessage } from "@/components/admin/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const STATUS_LABEL: Record<string, string> = { new: "New", read: "Read", handled: "Replied", spam: "Spam" };
 
@@ -27,21 +32,32 @@ export function FormsActions({ id, status }: { id: number; status: string }) {
   }
 
   return (
-    <div className="adm-card">
-      {m.el}
-      <label htmlFor="fs-status" style={{ marginTop: 0 }}>Mark this message as</label>
-      <select id="fs-status" value={value} onChange={(e) => change(e.target.value)}>
-        {Object.entries(STATUS_LABEL).map(([k, l]) => (
-          <option key={k} value={k}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <div className="adm-row">
-        <button className="danger" onClick={remove}>
-          Delete this message
-        </button>
-      </div>
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>What happened to it?</CardTitle>
+        <CardDescription>Keep track of which messages you already dealt with.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <FieldGroup>
+          {m.el}
+          <Field>
+            <FieldLabel id="fs-status-label">Mark this message as</FieldLabel>
+            <ToggleGroup aria-labelledby="fs-status-label">
+              {Object.entries(STATUS_LABEL).map(([k, l]) => (
+                <ToggleGroupItem key={k} pressed={value === k} onClick={() => change(k)}>
+                  {l}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </Field>
+          <Field>
+            <Button variant="destructive" onClick={remove} className="w-fit">
+              <Trash2Icon data-icon="inline-start" />
+              Delete this message
+            </Button>
+          </Field>
+        </FieldGroup>
+      </CardContent>
+    </Card>
   );
 }

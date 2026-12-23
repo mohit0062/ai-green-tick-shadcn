@@ -2,41 +2,86 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
+import {
+  ChevronsUpDownIcon,
+  CodeIcon,
+  DatabaseBackupIcon,
+  FileTextIcon,
+  FilesIcon,
+  HistoryIcon,
+  ImageIcon,
+  LayoutDashboardIcon,
+  Link2Icon,
+  LogOutIcon,
+  MessageSquareIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from "lucide-react";
 import { AdminProvider, useApi } from "./client";
 import type { AdminNavItem } from "@/lib/admin/nav";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 
-/** Plain-word menu: five jobs on the top bar, the detail pages in a second bar. Keys match src/lib/admin/nav.ts. */
-const GROUPS: { id: string; label: string; items: { key: string; label: string }[] }[] = [
-  { id: "home", label: "Home", items: [{ key: "dashboard", label: "Home" }] },
+type Icon = ComponentType<{ "data-icon"?: string; className?: string }>;
+
+/** Plain-word menu in groups. Keys match src/lib/admin/nav.ts. A group or item the role may not use is not shown. */
+const GROUPS: { id: string; label: string | null; items: { key: string; label: string; icon: Icon }[] }[] = [
+  { id: "home", label: null, items: [{ key: "dashboard", label: "Home", icon: LayoutDashboardIcon }] },
   {
     id: "website",
     label: "Website",
     items: [
-      { key: "content", label: "Page text" },
-      { key: "menus", label: "Menus" },
-      { key: "seo", label: "Search appearance" },
-      { key: "pages", label: "Pages" },
+      { key: "content", label: "Page text", icon: FileTextIcon },
+      { key: "menus", label: "Menus", icon: Link2Icon },
+      { key: "seo", label: "Search appearance", icon: SearchIcon },
+      { key: "pages", label: "Pages", icon: FilesIcon },
     ],
   },
-  { id: "messages", label: "Messages", items: [{ key: "forms", label: "Messages" }] },
-  { id: "pictures", label: "Pictures", items: [{ key: "media", label: "Pictures" }] },
+  {
+    id: "inbox",
+    label: "Inbox and files",
+    items: [
+      { key: "forms", label: "Messages", icon: MessageSquareIcon },
+      { key: "media", label: "Pictures", icon: ImageIcon },
+    ],
+  },
   {
     id: "team",
     label: "Team",
     items: [
-      { key: "users", label: "People" },
-      { key: "roles", label: "Roles" },
-      { key: "audit", label: "Change history" },
+      { key: "users", label: "People", icon: UsersIcon },
+      { key: "roles", label: "Roles", icon: ShieldCheckIcon },
+      { key: "audit", label: "Change history", icon: HistoryIcon },
     ],
   },
   {
     id: "settings",
     label: "Settings",
     items: [
-      { key: "settings", label: "Site settings" },
-      { key: "backups", label: "Backups" },
-      { key: "code", label: "Code editor (advanced)" },
+      { key: "settings", label: "Site settings", icon: SettingsIcon },
+      { key: "backups", label: "Backups", icon: DatabaseBackupIcon },
+      { key: "code", label: "Code editor (advanced)", icon: CodeIcon },
     ],
   },
 ];
@@ -45,50 +90,161 @@ function isOn(path: string, href: string) {
   return href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/");
 }
 
-function UserMenu({ name, role }: { name: string; role: string }) {
-  const api = useApi();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent) {
-        if (e.key === "Escape") setOpen(false);
-      } else if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+function AppSidebar({ groups, path, unread, name, role }: { groups: ResolvedGroup[]; path: string; unread: number; name: string; role: string }) {
+  const { state: desktopState, isMobile } = useSidebar();
+  const state = isMobile ? "expanded" : desktopState;
   return (
-    <div className="adm-user" ref={ref}>
-      <button className="adm-avatar" aria-label={`Account menu for ${name}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
-        {(name.trim()[0] || "A").toUpperCase()}
-      </button>
-      {open && (
-        <div className="adm-user-pop">
-          <p>
-            <strong style={{ color: "var(--adm-ink)" }}>{name}</strong>
-          </p>
-          <p>
-            <small>{role}</small>
-          </p>
-          <button
-            className="sec"
-            style={{ width: "100%", marginTop: 8 }}
+    <Sidebar aria-label="Admin menu">
+      <SidebarHeader>
+        <Link href="/admin" className="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {state === "collapsed" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/assets/img/logo/ai-greentick-icon.svg" alt="AI GreenTick" width={28} height={28} className="size-7" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/assets/img/logo/ai-greentick-logo.svg" alt="AI GreenTick" width={140} height={32} className="h-8 w-auto" />
+          )}
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        {groups.map((g) => (
+          <SidebarGroup key={g.id}>
+            {g.label && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
+            <SidebarMenu>
+              {g.items.map((i) => (
+                <SidebarMenuItem key={i.key}>
+                  <SidebarMenuButton isActive={isOn(path, i.href)} title={i.label} render={<Link href={i.href} aria-current={isOn(path, i.href) ? "page" : undefined} />}>
+                    <i.icon data-icon="inline-start" />
+                    <span>{i.label}</span>
+                    {i.key === "forms" && unread > 0 && (
+                      <SidebarMenuBadge>
+                        {unread}
+                        <span className="sr-only"> new</span>
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+      <SidebarFooter>
+        <p className="m-0 px-2 py-1 text-xs text-muted-foreground group-data-[state=collapsed]/sidebar:hidden">
+          Signed in as {name} ({role})
+        </p>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function AccountMenu({ name, role }: { name: string; role: string }) {
+  const api = useApi();
+  const initial = (name.trim()[0] || "A").toUpperCase();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Account menu for ${name}`}
+        className="flex items-center gap-2 rounded-lg p-1 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Avatar>
+          <AvatarFallback className="bg-accent font-semibold text-accent-foreground">{initial}</AvatarFallback>
+        </Avatar>
+        <span className="hidden min-w-0 flex-col leading-tight md:flex">
+          <span className="max-w-40 truncate text-sm font-medium text-foreground">{name}</span>
+          <span className="max-w-40 truncate text-xs text-muted-foreground">{role}</span>
+        </span>
+        <ChevronsUpDownIcon className="hidden size-4 shrink-0 text-muted-foreground md:block" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="end" className="w-56 min-w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            <span className="block text-sm font-medium text-foreground">{name}</span>
+            <span className="block text-xs text-muted-foreground">{role}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
             onClick={async () => {
               await api("/api/admin/auth/logout", "POST", {});
               window.location.href = "/admin/login";
             }}
           >
+            <LogOutIcon />
             Sign out
-          </button>
-        </div>
-      )}
-    </div>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+type ResolvedGroup = { id: string; label: string | null; items: { key: string; label: string; icon: Icon; href: string }[] };
+
+function Inner({
+  groups,
+  unread,
+  name,
+  role,
+  children,
+}: {
+  groups: ResolvedGroup[];
+  unread: number;
+  name: string;
+  role: string;
+  children: ReactNode;
+}) {
+  const path = usePathname();
+  const { setOpenMobile } = useSidebar();
+  // Close the phone menu after a page is picked.
+  useEffect(() => setOpenMobile(false), [path, setOpenMobile]);
+
+  const all = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g })));
+  const current = all.filter((i) => isOn(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
+  // Editing a section is full width (form and live page side by side), so the page needs no side margins.
+  const wide = /^\/admin\/content\/[^/]+/.test(path);
+  const sub = path.startsWith("/admin/forms/") ? "Message" : wide ? "Edit section" : null;
+
+  return (
+    <>
+      <AppSidebar groups={groups} path={path} unread={unread} name={name} role={role} />
+      <SidebarInset>
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 md:px-4">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mx-1 h-5 self-center" />
+          <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-nowrap">
+              {current?.group.label && (
+                <>
+                  <BreadcrumbItem className="hidden sm:inline-flex">{current.group.label}</BreadcrumbItem>
+                  <BreadcrumbSeparator className="hidden sm:block" />
+                </>
+              )}
+              <BreadcrumbItem>
+                {sub ? (
+                  <BreadcrumbLink render={<Link href={current!.href} />}>{current?.label}</BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage>{current?.label ?? "Admin"}</BreadcrumbPage>
+                )}
+              </BreadcrumbItem>
+              {sub && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{sub}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              )}
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div className="ml-auto">
+            <AccountMenu name={name} role={role} />
+          </div>
+        </header>
+        <main className={wide ? "flex flex-1 flex-col" : "mx-auto flex w-full max-w-6xl flex-1 flex-col p-4 pb-16 md:p-6 md:pb-16"}>{children}</main>
+      </SidebarInset>
+    </>
   );
 }
 
@@ -109,52 +265,18 @@ export function AdminShell({
   unread?: number;
   children: ReactNode;
 }) {
-  const path = usePathname();
   const allowed = new Map(nav.map((n) => [n.key, n]));
-  const groups = GROUPS.map((g) => ({
+  const groups: ResolvedGroup[] = GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((i) => allowed.has(i.key)).map((i) => ({ ...i, href: allowed.get(i.key)!.href })),
   })).filter((g) => g.items.length);
-  const active = groups.find((g) => g.items.some((i) => isOn(path, i.href)));
-  // Editing a section is full width (form and live page side by side), so the page needs no side margins.
-  const wide = /^\/admin\/content\/[^/]+/.test(path);
-  // On a phone the top menu scrolls sideways. Keep the current page's tab in view.
-  useEffect(() => {
-    document.querySelectorAll<HTMLElement>(".adm-menu [aria-current], .adm-subbar [aria-current]").forEach((el) => el.scrollIntoView({ block: "nearest", inline: "center" }));
-  }, [path]);
   return (
     <AdminProvider csrf={csrf} permissions={permissions}>
-      <header className="adm-top">
-        <div className="adm-top-row">
-          <Link href="/admin" className="adm-brand">
-            AI GreenTick
-          </Link>
-          <nav className="adm-menu" aria-label="Main">
-            {groups.map((g) => (
-              <Link key={g.id} href={g.items[0].href} aria-current={active?.id === g.id ? "page" : undefined}>
-                {g.label}
-                {g.id === "messages" && unread > 0 && (
-                  <span className="adm-count">
-                    {unread}
-                    <span className="adm-sr"> new</span>
-                  </span>
-                )}
-              </Link>
-            ))}
-          </nav>
-          <UserMenu name={name} role={role} />
-        </div>
-        {active && active.items.length > 1 && (
-          <nav className="adm-subbar" aria-label={active.label}>
-            {active.items.map((i) => (
-              <Link key={i.key} href={i.href} aria-current={isOn(path, i.href) ? "page" : undefined}>
-                {i.label}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </header>
-      <main className={`adm-main${wide ? " wide" : ""}`}>{children}</main>
+      <SidebarProvider>
+        <Inner groups={groups} unread={unread} name={name} role={role}>
+          {children}
+        </Inner>
+      </SidebarProvider>
     </AdminProvider>
   );
 }

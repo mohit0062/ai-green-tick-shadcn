@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { RotateCcwIcon, SaveIcon } from "lucide-react";
 import { errText, useAdmin, useApi, useMessage } from "./client";
+import { PageHeader } from "./page-header";
 import { SETTING_KEYS, SETTING_LABELS, type SettingKey, type Settings } from "@/lib/cms/site-content";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 type Loaded = { values: Settings; defaults: Settings; custom: SettingKey[] };
 
@@ -39,36 +46,41 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
 
   return (
     <>
-      <div className="adm-head">
-        <div>
-          <h1>Site settings</h1>
-          <p>Contact details and links used across the whole website. Changes go live as soon as you save.</p>
-        </div>
-      </div>
-      {m.el}
-      <div className="adm-card">
-        {SETTING_KEYS.map((k) => (
-          <div key={k}>
-            <label htmlFor={`set-${k}`}>{SETTING_LABELS[k].label}</label>
-            {SETTING_LABELS[k].textarea ? (
-              <textarea id={`set-${k}`} value={f[k]} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-            ) : (
-              <input id={`set-${k}`} value={f[k]} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-            )}
-            {SETTING_LABELS[k].help && <small>{SETTING_LABELS[k].help}</small>}
-          </div>
-        ))}
+      <PageHeader title="Site settings" description="Contact details and links used across the whole website. Changes go live as soon as you save." />
+      <Card className="max-w-3xl">
+        <CardHeader>
+          <CardTitle>Contact details and links</CardTitle>
+          <CardDescription>{canEdit ? "Change a value, then press Save settings." : "You can look at these, but your role cannot change them."}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            {m.el}
+            {SETTING_KEYS.map((k) => (
+              <Field key={k}>
+                <FieldLabel htmlFor={`set-${k}`}>{SETTING_LABELS[k].label}</FieldLabel>
+                {SETTING_LABELS[k].textarea ? (
+                  <Textarea id={`set-${k}`} value={f[k]} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+                ) : (
+                  <Input id={`set-${k}`} className="h-9" value={f[k]} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+                )}
+                {SETTING_LABELS[k].help && <FieldDescription>{SETTING_LABELS[k].help}</FieldDescription>}
+              </Field>
+            ))}
+          </FieldGroup>
+        </CardContent>
         {canEdit && (
-          <div className="adm-row">
-            <button disabled={busy} onClick={save}>
+          <CardFooter className="flex-wrap gap-2">
+            <Button size="lg" disabled={busy} onClick={save}>
+              <SaveIcon data-icon="inline-start" />
               Save settings
-            </button>
-            <button type="button" className="sec" disabled={busy || !data.custom.length} onClick={reset}>
+            </Button>
+            <Button type="button" variant="outline" size="lg" disabled={busy || !data.custom.length} onClick={reset}>
+              <RotateCcwIcon data-icon="inline-start" />
               Go back to the built-in values
-            </button>
-          </div>
+            </Button>
+          </CardFooter>
         )}
-      </div>
+      </Card>
     </>
   );
 }

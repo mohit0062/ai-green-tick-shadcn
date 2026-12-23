@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { CircleCheckIcon, TriangleAlertIcon } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export type ApiError = { message: string; details?: { path: string; message: string }[] };
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -58,9 +60,10 @@ export function useMessage() {
   const ok = useCallback((text: string) => setMsg({ kind: "ok", text }), []);
   const err = useCallback((text: string) => setMsg({ kind: "err", text }), []);
   const el = msg ? (
-    <div className={`adm-msg ${msg.kind}`} role={msg.kind === "err" ? "alert" : "status"}>
-      {msg.text}
-    </div>
+    <Alert variant={msg.kind === "err" ? "destructive" : "success"} role={msg.kind === "err" ? "alert" : "status"}>
+      {msg.kind === "err" ? <TriangleAlertIcon /> : <CircleCheckIcon />}
+      <AlertDescription className={msg.kind === "err" ? undefined : "text-accent-foreground"}>{msg.text}</AlertDescription>
+    </Alert>
   ) : null;
   return { ok, err, el };
 }

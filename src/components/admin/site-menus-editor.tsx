@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { errText, useApi, useMessage } from "./client";
+import { PageHeader } from "./page-header";
 import type { MenuDoc, MenuItem } from "@/lib/cms/site-content";
 
 type Loaded = { name: string; menu: MenuDoc; defaults: MenuDoc; custom: boolean };
@@ -127,12 +128,7 @@ function MenuEditor({ initial, canEdit }: { initial: Loaded; canEdit: boolean })
 export function SiteMenusEditor({ header, footer, canEdit }: { header: Loaded; footer: Loaded; canEdit: boolean }) {
   return (
     <>
-      <div className="adm-head">
-        <div>
-          <h1>Menus</h1>
-          <p>The links in the top bar and the footer. Changes go live when you save. Icons, descriptions and the banner of a dropdown stay as they are.</p>
-        </div>
-      </div>
+      <PageHeader title="Menus" description="The links in the top bar and the footer. Changes go live when you save. Icons, descriptions and the banner of a dropdown stay as they are." />
       <MenuEditor initial={header} canEdit={canEdit} />
       <MenuEditor initial={footer} canEdit={canEdit} />
     </>

@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { TriangleAlertIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AdminShell } from "@/components/admin/shell";
 import { ADMIN_NAV } from "@/lib/admin/nav";
 import { currentSession, csrfFor } from "@/lib/server/auth";
@@ -12,9 +14,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     session = await currentSession();
   } catch {
     return (
-      <main className="adm-main">
-        <h1>Storage not configured</h1>
-        <p>The admin database or ADMIN_SECRET is not available on this server. See docs/ADMIN.md. The public site is not affected.</p>
+      <main className="mx-auto w-full max-w-xl p-6">
+        <Alert variant="destructive">
+          <TriangleAlertIcon />
+          <AlertTitle>Storage not configured</AlertTitle>
+          <AlertDescription>The admin database or ADMIN_SECRET is not available on this server. See docs/ADMIN.md. The public site is not affected.</AlertDescription>
+        </Alert>
       </main>
     );
   }
