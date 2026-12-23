@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { errText, useAdmin, useApi, useMessage } from "./client";
 import type { FieldDef } from "@/lib/cms/schema";
+import { ImageField } from "./image-field";
 
 type Data = {
   key: string;
@@ -60,8 +61,9 @@ function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; o
     );
   }
   const text = typeof value === "string" ? value : "";
+  if (f.type === "image") return <ImageField id={id} label={f.label} value={text} onChange={onChange} help={f.help ?? "A /path or https:// image URL."} />;
   const help =
-    f.type === "richtext" ? "Markers: **bold**, [[green text]], new line = line break. No HTML." : f.type === "image" ? "A /path or https:// image URL." : f.type === "link" ? "https, http, mailto, tel, /path or #anchor." : f.help;
+    f.type === "richtext" ? "Markers: **bold**, [[green text]], new line = line break. No HTML." : f.type === "link" ? "https, http, mailto, tel, /path or #anchor." : f.help;
   return (
     <div>
       <label htmlFor={id}>{f.label}</label>

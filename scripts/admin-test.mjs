@@ -4,6 +4,9 @@
 //   ADMIN_DATA_DIR=/tmp/ais-test BASE=http://localhost:3200 npm run admin:test
 // It creates its own test users (random passwords, never printed) directly in that DB.
 import crypto from "node:crypto";
+import fs from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { openDatabase } from "../src/lib/server/core/open.mjs";
 import { hashPassword } from "../src/lib/server/core/password.mjs";
 
@@ -297,6 +300,13 @@ const rc = new Client();
 for (let i = 0; i < 5; i++) await rc.req("/api/admin/auth/login", { method: "POST", body: { email: rl.email, password: "wrong-password-123" } });
 r = await rc.req("/api/admin/auth/login", { method: "POST", body: { email: rl.email, password: rl.pw } });
 t("lockout after 5 failures: correct password now -> 429", r.status === 429, r.status);
+
+// ---- per-part tests: every scripts/tests/*.mjs runs as its own process (same env, same server); non-zero exit = failure
+const testsDir = new URL("./tests/", import.meta.url);
+for (const f of fs.readdirSync(testsDir).filter((n) => n.endsWith(".mjs")).sort()) {
+  const res = spawnSync(process.execPath, [fileURLToPath(new URL(f, testsDir))], { stdio: "inherit", env: process.env });
+  t(`scripts/tests/${f} exits 0`, res.status === 0, `exit ${res.status}`);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 db.close();
