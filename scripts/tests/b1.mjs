@@ -139,6 +139,20 @@ t("get-section: build cache key differs from the run-time key", buildBranch.incl
 const st = fs.readFileSync("src/lib/cms/settings.ts", "utf8");
 t("settings: build read records the site tag and uses its own key", st.includes('["site-content-build"]') && st.includes('["site-content"]') && /NEXT_PHASE === "phase-production-build"/.test(st));
 
+/* ---- settings reach the site (fix-qa1) ---- */
+const cp = fs.readFileSync("src/app/contact/page.tsx", "utf8");
+const wa = fs.readFileSync("src/components/layout/whatsapp-button.tsx", "utf8");
+const cd = (await import("../../src/cms/sections/contact-details.ts")).CONTACT_DETAILS_DEFAULTS;
+const emails = cd.methods[0].lines.map((l) => l.text);
+t("contact defaults equal the built-in settings emails", emails[0] === S.contactEmail && emails[1] === S.salesEmail);
+t("contact page reads all five contact settings", ["contactEmail", "salesEmail", "phone", "address", "hours"].every((k) => cp.includes(`getSetting("${k}"`)));
+t("contact page keeps built-in values as the defaults", cp.includes("defaultSettings()") && cp.includes("builtIn.contactEmail") && cp.includes("builtIn.salesEmail"));
+t("contact page stays static (no cookies, headers or dynamic export)", !/cookies\(|headers\(|force-dynamic|noStore|unstable_noStore/.test(cp));
+t("whatsapp button reads number and message settings", wa.includes('getSetting("whatsappNumber"') && wa.includes('getSetting("whatsappMessage"'));
+t("whatsapp button still falls back to /contact without a number", wa.includes(': "/contact"') && /NUMBER \?/.test(wa));
+t("whatsapp button stays static", !/cookies\(|headers\(|force-dynamic|noStore/.test(wa));
+t("default WhatsApp message is today's text", S.whatsappMessage === "Hi AI GreenTick, I would like to know more about your WhatsApp Business API platform.");
+
 /* ---- built output (set B1_DIST to a finished build's dist dir) ---- */
 const dist = process.env.B1_DIST;
 if (dist && fs.existsSync(path.join(dist, "server/app/index.meta"))) {

@@ -72,6 +72,32 @@ t("WebP over 8000 px rejected", !ok(webp(9000, 100)));
 t("GIF over 8000 px rejected", !ok(gif(9000, 100)));
 t("zero size rejected", !ok(png(0, 10)));
 
+// ---------- in-use scan (offline, in-memory DB)
+{
+  const { DatabaseSync } = await import("node:sqlite");
+  const { migrate } = await import("../../src/lib/server/core/migrate.mjs");
+  const { findMediaUsage } = await import("../../src/lib/server/media/usage.mjs");
+  const mdb = new DatabaseSync(":memory:");
+  migrate(mdb);
+  const U = "/media/0123456789abcdef.png";
+  t("usage: unused URL -> empty", findMediaUsage(mdb, U).length === 0);
+  mdb.prepare("INSERT INTO sections (key, draft_json) VALUES (?, ?)").run("t.draft", JSON.stringify({ a: U }));
+  mdb.prepare("INSERT INTO sections (key, published_json) VALUES (?, ?)").run("t.pub", JSON.stringify({ a: U }));
+  t("usage: draft and published sections found", findMediaUsage(mdb, U).join() === "t.draft,t.pub");
+  mdb.prepare("DELETE FROM sections").run();
+  mdb.prepare("INSERT INTO seo_overrides (path, og_image) VALUES (?, ?)").run("/about", U);
+  t("usage: SEO share image found", findMediaUsage(mdb, U).join() === "SEO /about");
+  mdb.prepare("DELETE FROM seo_overrides").run();
+  mdb.prepare("INSERT INTO site_menus (name, json) VALUES (?, ?)").run("header", JSON.stringify({ items: [{ label: "x", href: U }] }));
+  t("usage: menu found", findMediaUsage(mdb, U).join() === "menu header");
+  mdb.prepare("INSERT INTO site_settings (key, value_json) VALUES (?, ?)").run("address", JSON.stringify(`see ${U}`));
+  t("usage: setting found", findMediaUsage(mdb, U).join() === "menu header,setting address");
+  t("usage: other file URL not matched", findMediaUsage(mdb, "/media/ffffffffffffffff.png").length === 0);
+  const src = fs.readFileSync("src/lib/server/media/store.ts", "utf8");
+  t("store.ts delete uses the shared scan", src.includes("findMediaUsage(getDb()") && src.includes("mediaUsage(m)"));
+  mdb.close();
+}
+
 // ---------- HTTP checks
 const BASE = process.env.BASE || "http://localhost:3203";
 let up = false;

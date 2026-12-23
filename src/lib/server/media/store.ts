@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "../core/open.mjs";
+import { findMediaUsage } from "./usage.mjs";
 import { audit } from "../audit";
 import { getDb, tx } from "../db";
 import { conflict, notFound } from "../errors";
@@ -115,13 +116,9 @@ export function setAlt(user: SessionUser, ip: string, id: string, alt: string): 
   });
 }
 
-/** Keys of the sections (draft or published JSON) whose text holds this image's URL. Old versions are not counted. */
+/** Where this image's URL is used: sections (draft or published), SEO share images, menus, settings. Old versions are not counted. */
 export function mediaUsage(m: { id: string; ext: string }): string[] {
-  const url = `/media/${m.id}.${m.ext}`;
-  const rows = getDb()
-    .prepare("SELECT key FROM sections WHERE instr(COALESCE(draft_json, ''), ?) > 0 OR instr(COALESCE(published_json, ''), ?) > 0 ORDER BY key")
-    .all(url, url) as unknown as { key: string }[];
-  return rows.map((r) => r.key);
+  return findMediaUsage(getDb(), `/media/${m.id}.${m.ext}`);
 }
 
 export function deleteMedia(user: SessionUser, ip: string, id: string): void {
@@ -129,7 +126,7 @@ export function deleteMedia(user: SessionUser, ip: string, id: string): void {
     const m = getMedia(id);
     if (!m) throw notFound("Image not found.");
     const used = mediaUsage(m);
-    if (used.length) throw conflict(`This image is used by: ${used.join(", ")}. Change those sections first.`);
+    if (used.length) throw conflict(`This image is used by: ${used.join(", ")}. Change those first.`);
     db.prepare("DELETE FROM media WHERE id = ?").run(id);
     audit({ user, ip, action: "media.delete", targetType: "media", targetId: id, summary: `Deleted image ${id}.${m.ext}`, before: { ext: m.ext, bytes: m.bytes } }, db);
     return path.join(uploadsDir(), `${id}.${m.ext}`);
