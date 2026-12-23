@@ -1,16 +1,19 @@
 import { WhatsAppIcon } from "@/components/home/icons";
+import { defaultSettings } from "@/lib/cms/site-content";
+import { getSetting } from "@/lib/cms/settings";
 import "./whatsapp-button.css";
 
 /*
  * Floating WhatsApp chat button, shown on every page (bottom-right).
- * Set the business number (digits only, with country code, e.g. 919876543210) in
- * NEXT_PUBLIC_WHATSAPP_NUMBER. Until it is set the button opens /contact instead.
+ * Number and first message come from the admin settings (whatsappNumber, whatsappMessage).
+ * Built-in values: the number from NEXT_PUBLIC_WHATSAPP_NUMBER (digits only, with country code, e.g. 919876543210).
+ * With no number the button opens /contact instead.
  */
-const NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
-const MESSAGE = "Hi AI GreenTick, I would like to know more about your WhatsApp Business API platform.";
-
-export function WhatsAppButton() {
-  const href = NUMBER ? `https://wa.me/${NUMBER}?text=${encodeURIComponent(MESSAGE)}` : "/contact";
+export async function WhatsAppButton() {
+  const d = defaultSettings();
+  const [number, message] = await Promise.all([getSetting("whatsappNumber", d.whatsappNumber), getSetting("whatsappMessage", d.whatsappMessage)]);
+  const NUMBER = number.replace(/\D/g, "");
+  const href = NUMBER ? `https://wa.me/${NUMBER}?text=${encodeURIComponent(message)}` : "/contact";
   return (
     <a
       href={href}
