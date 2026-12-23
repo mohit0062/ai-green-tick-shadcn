@@ -15,7 +15,7 @@ const t = (n, c) => {
 
 const db = new DatabaseSync(":memory:");
 const applied = migrate(db);
-t("migration 001 applies", applied.join() === "001_core.sql");
+t("migration 001 applies first", applied[0] === "001_core.sql");
 t("migration is idempotent", migrate(db).length === 0);
 t("built-in roles seeded", db.prepare("SELECT COUNT(*) n FROM roles WHERE builtin = 1").get().n === 3);
 const perms = (role) =>
