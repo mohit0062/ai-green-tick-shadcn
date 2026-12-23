@@ -8,7 +8,13 @@ import {
   SiteImage,
 } from "@/components/site";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/about", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "About Us",
   description:
     "Learn how AI GreenTick empowers modern businesses to turn WhatsApp into their highest-converting revenue and support channel.",

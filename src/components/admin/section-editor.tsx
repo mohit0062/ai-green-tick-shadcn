@@ -19,7 +19,9 @@ type Version = { id: number; versionNo: number; kind: string; note: string; auth
 type Obj = Record<string, unknown>;
 
 function blank(fields: FieldDef[]): Obj {
-  return Object.fromEntries(fields.map((f) => [f.name, f.type === "list" ? [] : ""]));
+  const empty = (f: FieldDef): unknown =>
+    f.type === "list" ? [] : f.type === "boolean" ? false : f.type === "number" ? (f.min ?? 0) : f.type === "select" ? (f.options[0]?.value ?? "") : "";
+  return Object.fromEntries(fields.map((f) => [f.name, empty(f)]));
 }
 
 function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void; id: string }) {
@@ -60,6 +62,46 @@ function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; o
       </div>
     );
   }
+  if (f.type === "boolean")
+    return (
+      <div>
+        <label htmlFor={id}>
+          <input id={id} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} style={{ width: "auto", marginRight: 8 }} />
+          {f.label}
+        </label>
+        {f.help && <small style={{ color: "#6b7280" }}>{f.help}</small>}
+      </div>
+    );
+  if (f.type === "select")
+    return (
+      <div>
+        <label htmlFor={id}>{f.label}</label>
+        <select id={id} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)}>
+          {f.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {f.help && <small style={{ color: "#6b7280" }}>{f.help}</small>}
+      </div>
+    );
+  if (f.type === "number")
+    return (
+      <div>
+        <label htmlFor={id}>{f.label}</label>
+        <input
+          id={id}
+          type="number"
+          min={f.min}
+          max={f.max}
+          step={f.integer ? 1 : "any"}
+          value={typeof value === "number" ? value : ""}
+          onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
+        />
+        {f.help && <small style={{ color: "#6b7280" }}>{f.help}</small>}
+      </div>
+    );
   const text = typeof value === "string" ? value : "";
   if (f.type === "image") return <ImageField id={id} label={f.label} value={text} onChange={onChange} help={f.help ?? "A /path or https:// image URL."} />;
   const help =

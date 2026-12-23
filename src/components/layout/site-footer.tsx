@@ -1,37 +1,17 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SIGNUP_URL } from "@/components/site/cta";
-import { VISIBLE_NAV_GROUPS } from "@/content/navigation";
+import { footerColumns, type FooterColumn } from "@/lib/cms/site-content";
 import "./site-footer.css";
 
 /* Section 17 — Footer. */
 /*
- * Footer columns follow the header menu (src/content/navigation.ts), so both stay the same.
- * Hidden items (Help Centre, Tutorials, Careers) stay out of the footer too.
- * Extra: Brand Kit under Resources, and the Legal column.
+ * Columns come from the "footer" menu (admin: Menus). With no stored menu they are today's columns
+ * (defaultFooterMenu in src/lib/cms/site-content.ts: the header groups, Brand Kit under Resources, and the Legal column).
  */
-const columns: { title: string; links: [string, string][] }[] = [
-  ...VISIBLE_NAV_GROUPS.map((g) => ({
-    title: g.label,
-    links: [
-      ...g.items.map((i): [string, string] => [i.title, i.href]),
-      ...(g.label === "Resources" ? ([["Brand Kit", "/brand-kit"]] as [string, string][]) : []),
-    ],
-  })),
-  {
-    title: "Legal",
-    links: [
-      ["Privacy Policy", "/contact"],
-      ["Terms of Service", "/contact"],
-      ["Refund & Cancellation Policy", "/contact"],
-    ],
-  },
-];
-
-const legal = columns.find((c) => c.title === "Legal")!.links;
-const linkColumns = columns.filter((c) => c.title !== "Legal");
-
-export function SiteFooter() {
+export function SiteFooter({ columns = footerColumns(null), signupUrl = SIGNUP_URL }: { columns?: FooterColumn[]; signupUrl?: string } = {}) {
+  const legal = columns.find((c) => c.title === "Legal")?.links ?? [];
+  const linkColumns = columns.filter((c) => c.title !== "Legal");
   return (
     <footer className="gt-footer">
       <div className="gt-footer-bg" aria-hidden="true" />
@@ -47,7 +27,7 @@ export function SiteFooter() {
               team conversations, AI chatbots and customer engagement.
             </p>
           </div>
-          <a href={SIGNUP_URL} target="_blank" rel="noopener noreferrer" className="gt-footer-cta">
+          <a href={signupUrl} target="_blank" rel="noopener noreferrer" className="gt-footer-cta">
             Get Started
             <span className="gt-footer-cta-icon" aria-hidden="true">
               <ArrowRight />

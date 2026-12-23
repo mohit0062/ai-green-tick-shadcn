@@ -3,7 +3,13 @@ import "@/components/pages/case-details.legacy.css";
 import { LegacyShell } from "@/components/legacy/legacy-shell";
 import { CaseDetailsContent } from "@/components/pages/case-details-content";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/case-details", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "Customer Story",
   description: "How a fast-growing D2C brand scaled WhatsApp revenue by 4.2x with AI GreenTick.",
 };

@@ -182,7 +182,12 @@ function DesktopGroup({
   );
 }
 
-export function SiteHeader({ groups = NAV_GROUPS }: { groups?: typeof NAV_GROUPS } = {}) {
+export function SiteHeader({
+  groups = NAV_GROUPS,
+  order = NAV_ORDER,
+  links = NAV_LINKS,
+  signupUrl = SIGNUP_URL,
+}: { groups?: typeof NAV_GROUPS; order?: string[]; links?: { title: string; href: string }[]; signupUrl?: string } = {}) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
 
@@ -194,10 +199,10 @@ export function SiteHeader({ groups = NAV_GROUPS }: { groups?: typeof NAV_GROUPS
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex xl:gap-1">
-          {NAV_ORDER.map((label) => {
+          {order.map((label) => {
             const g = groups.find((x) => x.label === label);
             if (g) return <DesktopGroup key={label} group={g} pathname={pathname} />;
-            const l = NAV_LINKS.find((x) => x.title === label);
+            const l = links.find((x) => x.title === label);
             if (!l) return null;
             return (
               <Link
@@ -221,7 +226,7 @@ export function SiteHeader({ groups = NAV_GROUPS }: { groups?: typeof NAV_GROUPS
           >
             Book a Demo
           </CtaLink>
-          <CtaLink href={SIGNUP_URL} className="h-10 px-5 text-sm">
+          <CtaLink href={signupUrl} className="h-10 px-5 text-sm">
             Get Started
           </CtaLink>
         </div>
@@ -243,11 +248,11 @@ export function SiteHeader({ groups = NAV_GROUPS }: { groups?: typeof NAV_GROUPS
               </SheetTitle>
             </SheetHeader>
             <nav aria-label="Mobile" className="mt-6 flex flex-col gap-6">
-              {NAV_ORDER.map((label) => {
+              {order.map((label) => {
                 const g = groups.find((x) => x.label === label);
                 if (!g) {
                   // Plain top-level link (Pricing), in the same order as the desktop menu.
-                  const l = NAV_LINKS.find((x) => x.title === label);
+                  const l = links.find((x) => x.title === label);
                   if (!l) return null;
                   return (
                     <Link
@@ -296,7 +301,7 @@ export function SiteHeader({ groups = NAV_GROUPS }: { groups?: typeof NAV_GROUPS
                 >
                   Book a Demo
                 </CtaLink>
-                <CtaLink href={SIGNUP_URL} className="w-full">
+                <CtaLink href={signupUrl} className="w-full">
                   Get Started
                 </CtaLink>
               </div>

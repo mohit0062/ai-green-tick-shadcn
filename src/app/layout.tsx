@@ -6,8 +6,9 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { WhatsAppButton } from "@/components/layout/whatsapp-button";
 import { SiteShell } from "@/components/layout/site-shell";
 import { DraftBanner } from "@/components/admin/draft-banner";
-import { getMenu } from "@/lib/cms/settings";
-import { VISIBLE_NAV_GROUPS } from "@/content/navigation";
+import { getMenu, getSetting } from "@/lib/cms/settings";
+import { footerColumns, headerModel, type MenuDoc } from "@/lib/cms/site-content";
+import { SIGNUP_URL } from "@/components/site/cta";
 import "./globals.css";
 
 const inter = Inter({
@@ -51,7 +52,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headerMenu = await getMenu("header", VISIBLE_NAV_GROUPS);
+  const [headerDoc, footerDoc, signupUrl] = await Promise.all([
+    getMenu<MenuDoc | null>("header", null),
+    getMenu<MenuDoc | null>("footer", null),
+    getSetting("signupUrl", SIGNUP_URL),
+  ]);
+  const header = headerModel(headerDoc);
   return (
     <html
       lang="en"
@@ -59,7 +65,8 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-body">
         <TooltipProvider>
-          <SiteShell header={<SiteHeader groups={headerMenu} />} footer={<SiteFooter />} floating={<WhatsAppButton />}>
+          <SiteShell header={<SiteHeader groups={header.groups} order={header.order} links={header.links} signupUrl={signupUrl} />}
+            footer={<SiteFooter columns={footerColumns(footerDoc)} signupUrl={signupUrl} />} floating={<WhatsAppButton />}>
             {children}
           </SiteShell>
           <DraftBanner />
