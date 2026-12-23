@@ -111,7 +111,7 @@ A field left empty is not allowed for most text. Images are a path or an https l
 
 ### Settings
 
-**Settings** holds the sign-up URL, WhatsApp number and message, emails, phone, address and hours. Only the sign-up URL in the header and footer buttons is connected so far (section 12).
+**Settings** holds the sign-up URL, WhatsApp number and message, emails, phone, address and hours. The sign-up URL feeds the header and footer buttons. The WhatsApp number and message feed the floating WhatsApp button. The emails, phone, address and hours show on the Contact page. The sign-up URL in page bodies is not connected yet (section 12).
 
 ## 6. Forms inbox
 
@@ -129,7 +129,7 @@ Open **Media**. Upload a picture, add alt text, delete one you do not use.
 - Allowed: PNG, JPEG, WebP, GIF. The type is read from the file bytes, not from its name.
 - Largest file: 5 MB. Largest size: 8000 px a side and 40 megapixels.
 - SVG, text, and files with extra data glued on are refused.
-- A picture still used by a section cannot be deleted.
+- A picture still used by a section, an SEO share image, a menu or a setting cannot be deleted. Old versions of a section are not checked.
 - Files are saved in `ADMIN_DATA_DIR/uploads/` and shown at `/media/<id>.<ext>`.
 - In a section's image field you can also pick one of the existing site images.
 - **EXIF data (such as GPS) is not removed.** Strip it before upload if it matters.
@@ -216,12 +216,16 @@ Nothing here is done. The admin works on one computer with local files. A site h
 
 ## 12. Still pending
 
-- The sign-up URL appears in 17 places in page code and the floating WhatsApp button uses its own env values. Neither reads Settings yet.
+- The sign-up URL appears in 17 places in page code. Those do not read Settings yet.
 - Only 5 pages are wired to the admin: Home, Pricing, Contact, Book a Demo, About. The other 15 pages are not.
 - Composite pictures (feature card visuals, challenge mock pictures, the demo tabs, integration hub) are not editable.
 - EXIF is not stripped from uploads.
 - Contact and Book a Demo form labels and option lists are in code.
 - Four internal pages keep fixed SEO text (brand kit, brochure, carousel, error).
+- Open lows from QA-1:
+  - Login lockout is per email. Five wrong tries lock that email, even for the right password, so anyone can lock out a known admin address. Other users are not affected.
+  - In the CSV export, a phone number that starts with `+` gets a leading `'` (for formula safety). The `'` shows in spreadsheets.
+  - A code save with a bad body returns 400 before the "editor is off" 403. No harm found.
 - Review items still open: M2 (login limit per address is off without `ADMIN_TRUST_PROXY`, and a known email can be locked by 5 wrong tries), L2 (audit rows for failed logins have no cap), L3 (writes need an Origin header), L5 (login has no CSRF token), L6 (a user can disable themselves), L7 (audit mask is a name pattern). Details: `qa-reports/admin/rewrite-review.md` and `foundation-fixes.md` in the Kiro workspace.
 - Not tested yet: publish then reload on a running server, the admin screens in a browser or on a phone, and `scripts/tests/a.mjs`.
 - More notes per part: `docs/parts/a.md`, `b1.md`, `b2a.md`, `b2b.md`, `c.md`, `d.md`.
