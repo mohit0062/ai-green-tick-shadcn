@@ -4,6 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { WhatsAppButton } from "@/components/layout/whatsapp-button";
+import { SiteShell } from "@/components/layout/site-shell";
+import { DraftBanner } from "@/components/admin/draft-banner";
+import { getMenu } from "@/lib/cms/settings";
+import { VISIBLE_NAV_GROUPS } from "@/content/navigation";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,11 +46,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headerMenu = await getMenu("header", VISIBLE_NAV_GROUPS);
   return (
     <html
       lang="en"
@@ -54,10 +59,10 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-body">
         <TooltipProvider>
-          <SiteHeader />
-          <main className="flex-1 xb-line-pattern">{children}</main>
-          <SiteFooter />
-          <WhatsAppButton />
+          <SiteShell header={<SiteHeader groups={headerMenu} />} footer={<SiteFooter />} floating={<WhatsAppButton />}>
+            {children}
+          </SiteShell>
+          <DraftBanner />
         </TooltipProvider>
       </body>
     </html>

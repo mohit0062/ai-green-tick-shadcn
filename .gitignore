@@ -48,3 +48,14 @@ next-env.d.ts
 /brochure/
 /brand-kit/*.zip
 /.claude/
+
+# admin / CMS (local data, never commit)
+/data/
+/public/uploads/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+/backups/
+!.env.example

@@ -182,7 +182,7 @@ function DesktopGroup({
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ groups = NAV_GROUPS }: { groups?: typeof NAV_GROUPS } = {}) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
 
@@ -195,7 +195,7 @@ export function SiteHeader() {
 
         <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {NAV_ORDER.map((label) => {
-            const g = NAV_GROUPS.find((x) => x.label === label);
+            const g = groups.find((x) => x.label === label);
             if (g) return <DesktopGroup key={label} group={g} pathname={pathname} />;
             const l = NAV_LINKS.find((x) => x.title === label);
             if (!l) return null;
@@ -244,7 +244,7 @@ export function SiteHeader() {
             </SheetHeader>
             <nav aria-label="Mobile" className="mt-6 flex flex-col gap-6">
               {NAV_ORDER.map((label) => {
-                const g = NAV_GROUPS.find((x) => x.label === label);
+                const g = groups.find((x) => x.label === label);
                 if (!g) {
                   // Plain top-level link (Pricing), in the same order as the desktop menu.
                   const l = NAV_LINKS.find((x) => x.title === label);

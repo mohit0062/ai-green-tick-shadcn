@@ -1,0 +1,278 @@
+/* Admin panel styles. Everything is under .adm so nothing leaks into the public site. Brand Kit green is the only accent. */
+.adm {
+  --adm-green: #013c22;
+  --adm-lime: #c4fa9f;
+  --adm-line: #e5e7eb;
+  --adm-muted: #6b7280;
+  --adm-bg: #f6f7f6;
+  min-height: 100vh;
+  background: var(--adm-bg);
+  color: #111827;
+  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.adm *,
+.adm *::before,
+.adm *::after {
+  box-sizing: border-box;
+}
+.adm h1 {
+  font-size: 26px;
+  line-height: 1.2;
+  margin: 0 0 16px;
+}
+.adm h2 {
+  font-size: 19px;
+  margin: 24px 0 8px;
+}
+.adm h3 {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.adm a {
+  color: var(--adm-green);
+  text-decoration: underline;
+}
+.adm code {
+  background: #eef2ef;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 13px;
+  word-break: break-word;
+}
+.adm pre {
+  background: #f3f4f6;
+  border-radius: 8px;
+  padding: 10px;
+  overflow-x: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Layout */
+.adm-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--adm-green);
+  color: #fff;
+}
+.adm-body {
+  display: flex;
+  align-items: flex-start;
+}
+.adm-side {
+  position: sticky;
+  top: 52px;
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 12px;
+  min-height: calc(100vh - 52px);
+  background: #fff;
+  border-right: 1px solid var(--adm-line);
+}
+.adm-side a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: #1f2937;
+  text-decoration: none;
+}
+.adm-side a:hover {
+  background: #eef2ef;
+}
+.adm-side a.on {
+  background: var(--adm-green);
+  color: #fff;
+}
+.adm-side small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.adm-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 24px;
+  max-width: 1100px;
+}
+.adm-menu-btn {
+  display: none;
+}
+
+/* Blocks */
+.adm-card {
+  background: #fff;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 16px;
+}
+.adm-scroll {
+  overflow-x: auto;
+}
+.adm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.adm-list-item {
+  border: 1px dashed #cbd5d0;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+}
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.adm-table th,
+.adm-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--adm-line);
+}
+.adm-table th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.adm-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--adm-lime);
+  color: var(--adm-green);
+}
+.adm-badge.gray {
+  background: #e5e7eb;
+  color: #374151;
+}
+.adm-msg {
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.adm-msg.ok {
+  background: #e8f7dc;
+  color: var(--adm-green);
+}
+.adm-msg.err {
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+/* Forms */
+.adm label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+.adm input[type="text"],
+.adm input[type="email"],
+.adm input[type="password"],
+.adm select,
+.adm textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #cbd5d0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.adm textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+.adm input:focus-visible,
+.adm select:focus-visible,
+.adm textarea:focus-visible,
+.adm button:focus-visible,
+.adm a:focus-visible {
+  outline: 2px solid var(--adm-green);
+  outline-offset: 2px;
+}
+.adm button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 9px 16px;
+  border: 1px solid var(--adm-green);
+  border-radius: 8px;
+  background: var(--adm-green);
+  color: #fff;
+}
+.adm button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.adm button.sec {
+  background: #fff;
+  color: var(--adm-green);
+}
+.adm button.danger {
+  background: #fff;
+  color: #8a1c1c;
+  border-color: #8a1c1c;
+}
+.adm-top button {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
+}
+
+/* Sign in */
+.adm-login {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 56px 16px;
+}
+
+/* Phone and small tablet */
+@media (max-width: 860px) {
+  .adm-menu-btn {
+    display: inline-block;
+    padding: 6px 12px;
+  }
+  .adm-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-side {
+    display: none;
+    position: static;
+    flex: none;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--adm-line);
+  }
+  .adm-side.open {
+    display: flex;
+  }
+  .adm-main {
+    padding: 16px;
+  }
+  .adm-top {
+    padding: 8px 12px;
+  }
+  .adm h1 {
+    font-size: 22px;
+  }
+}

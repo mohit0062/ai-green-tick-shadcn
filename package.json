@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "admin:create": "node scripts/admin-create.mjs",
+    "admin:check": "node scripts/check-handlers.mjs",
+    "admin:test": "node scripts/admin-test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -32,5 +35,8 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
