@@ -1,7 +1,11 @@
 import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
 import { LinkButton } from "./cta-buttons";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_PRICING_DEFAULTS } from "@/cms/sections/home-pricing";
 
-export function PricingSection() {
+/** Text comes from the CMS section "home.pricing". The plan cards come from the shared plan list. */
+export async function PricingSection() {
+  const c = await getSection("home.pricing", HOME_PRICING_DEFAULTS);
   return (
     <div id="api-product" className="pricing-page gt-hp">
       <section className="pricing pos-rel pt-125" id="pricing">
@@ -9,29 +13,22 @@ export function PricingSection() {
           <div className="fs-pricing-wrapper">
             <div className="sec-title text-center mb-65 plr-20">
               <h2 className="title wow fadeInUp" data-wow-delay="0ms" data-wow-duration="600ms">
-                The Right WhatsApp Tools for Every Stage of Your Business.
+                {c.title}
               </h2>
-              <p>
-                Choose a subscription plan that fits your business requirements and access the communication tools you
-                need to engage customers, manage conversations and automate workflows.
-              </p>
-              <p>
-                Whether you&apos;re starting with WhatsApp Business API or managing communication at a larger scale, AI
-                GreenTick gives your business a connected platform to grow with.
-              </p>
+              <p>{c.paragraph1}</p>
+              <p>{c.paragraph2}</p>
             </div>
             <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
               <div className="fs-pricing-wrap">
                 <PricingPlanGrid hideLimits />
                 <div className="gt-hp-cta">
-                  <LinkButton href="/pricing">Explore Pricing</LinkButton>
-                  <LinkButton href="/contact" variant="fintechOutline">
-                    Talk to Sales
+                  <LinkButton href={c.primaryHref}>{c.primaryLabel}</LinkButton>
+                  <LinkButton href={c.secondaryHref} variant="fintechOutline">
+                    {c.secondaryLabel}
                   </LinkButton>
                 </div>
                 <p className="pricing-reference-note text-center">
-                  Prices exclude GST. WhatsApp messages are bought separately from your plan. See the{" "}
-                  <a href="/pricing">pricing page</a> for message rates.
+                  {c.noteBefore} <a href={c.noteHref}>{c.noteLink}</a> {c.noteAfter}
                 </p>
               </div>
               <div className="xb-section-shape">

@@ -15,81 +15,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { LinkButton } from "./cta-buttons";
-
-type Industry = {
-  title: string;
-  text: string;
-  href: string;
-  img: string;
-  icon: LucideIcon;
-  cta: string;
-};
+import type { HomeIndustries } from "@/cms/sections/home-industries";
 
 /*
  * Section 08 — Industry solutions, laid out like the "Real Results" story slider.
- * Professional Services has no page yet, so it links to the Industries section.
+ * Content comes from the CMS section "home.industries" (read in the server page and passed in).
+ * The badge icon follows the card position.
  */
-const INDUSTRY_ALT: Record<string, string> = {
-  "ind-ecommerce.webp": "Online clothing-brand owner packing a customer order",
-  "ind-education.webp": "Admissions counsellor talking with a student and her father",
-  "ind-services.webp": "Salon owner booking an appointment over the phone",
-  "ind-restaurant.webp": "Café owner handing a takeaway order to a delivery rider",
-  "ind-healthcare.webp": "Clinic receptionist confirming a patient appointment on the phone",
-  "ind-agency.webp": "Small agency team collaborating at a shared desk",
-};
+const ICONS: LucideIcon[] = [ShoppingBag, GraduationCap, Briefcase, UtensilsCrossed, HeartPulse, Megaphone];
 
-const industries: Industry[] = [
-  {
-    title: "E-commerce & Retail",
-    text: "Share product updates, promote new collections and manage customer enquiries throughout the buying journey.",
-    href: "/ecommerce",
-    img: "ind-ecommerce.webp",
-    icon: ShoppingBag,
-    cta: "Explore e-commerce",
-  },
-  {
-    title: "Education & EdTech",
-    text: "Respond to course enquiries, share programme information and communicate with prospective students.",
-    href: "/education",
-    img: "ind-education.webp",
-    icon: GraduationCap,
-    cta: "Explore education",
-  },
-  {
-    title: "Professional Services",
-    text: "Capture enquiries, share service information and manage conversations with prospective and existing clients.",
-    href: "/#industries",
-    img: "ind-services.webp",
-    icon: Briefcase,
-    cta: "Explore services",
-  },
-  {
-    title: "Restaurants & Hospitality",
-    text: "Communicate menus, offers, booking information and customer updates through WhatsApp.",
-    href: "/restaurants",
-    img: "ind-restaurant.webp",
-    icon: UtensilsCrossed,
-    cta: "Explore restaurants",
-  },
-  {
-    title: "Healthcare",
-    text: "Manage appointment enquiries and communicate relevant clinic information through appropriate messaging workflows.",
-    href: "/healthcare",
-    img: "ind-healthcare.webp",
-    icon: HeartPulse,
-    cta: "Explore healthcare",
-  },
-  {
-    title: "Marketing Agencies",
-    text: "Manage WhatsApp communication and campaign workflows for your clients through a centralised platform.",
-    href: "/agencies",
-    img: "ind-agency.webp",
-    icon: Megaphone,
-    cta: "Explore agencies",
-  },
-];
-
-export function IndustrySection() {
+export function IndustrySection({ content: c }: { content: HomeIndustries }) {
+  const industries = c.industries;
   const [api, setApi] = React.useState<CarouselApi>();
   const [plugins] = React.useState(() => [Autoplay({ delay: 5000, stopOnInteraction: false })]);
 
@@ -104,8 +40,8 @@ export function IndustrySection() {
         >
           <div className="fs-story-top plr-20 ul_li_between gt-ind-top">
             <div className="sec-title gt-ind-head">
-              <p className="gt-eco-eyebrow">Built for your business</p>
-              <h2 className="title">Different Businesses. Different Conversations. One Platform.</h2>
+              <p className="gt-eco-eyebrow">{c.eyebrow}</p>
+              <h2 className="title">{c.title}</h2>
             </div>
             <div className="fs-slider-btn">
               <Button
@@ -132,7 +68,7 @@ export function IndustrySection() {
             <CarouselContent className="-ml-[30px] min-[576px]:max-[767px]:-ml-5">
               {/* Doubled so Embla can loop with 4 cards in view (same as the story slider). */}
               {[...industries, ...industries].map((it, i) => {
-                const Icon = it.icon;
+                const Icon = ICONS[(i % industries.length) % ICONS.length];
                 return (
                   <CarouselItem
                     key={i}
@@ -142,7 +78,7 @@ export function IndustrySection() {
                     <div className="fs-story-item gt-ind-item">
                       <div className="xb-item--img">
                         <Link className="img" href={it.href} tabIndex={-1}>
-                          <img src={`/assets/img/products/${it.img}`} alt={INDUSTRY_ALT[it.img] ?? it.title} width={1200} height={896} loading="lazy" />
+                          <img src={it.image} alt={it.alt || it.title} width={1200} height={896} loading="lazy" />
                         </Link>
                         <div className="logo gt-ind-badge">
                           <Icon aria-hidden="true" />
@@ -169,7 +105,7 @@ export function IndustrySection() {
           </div>
         </Carousel>
         <div className="gt-eco-cta">
-          <LinkButton href="/ecommerce">Explore Industry Solutions</LinkButton>
+          <LinkButton href={c.ctaHref}>{c.ctaLabel}</LinkButton>
         </div>
       </div>
     </section>

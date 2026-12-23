@@ -104,7 +104,13 @@ const faqs = [
 
 export type FaqEntry = { q: string; a: React.ReactNode };
 
-export function FaqSection({ items }: { items?: FaqEntry[] } = {}) {
+/** Optional title and side pictures: only the Home page (CMS section "home.faq") sets them. */
+export function FaqSection({
+  items,
+  title = "Frequently Asked Questions About AI GreenTick.",
+  image = "/assets/img/pricing/img01.png",
+  chatImage = "/assets/img/pricing/faq-chat.png",
+}: { items?: FaqEntry[]; title?: string; image?: string; chatImage?: string } = {}) {
   const custom = !!items;
   const list = items ?? faqs;
   const [open, setOpen] = React.useState<number[]>([0]);
@@ -118,16 +124,16 @@ export function FaqSection({ items }: { items?: FaqEntry[] } = {}) {
               <div className="xb-faq-left">
                 <div className="sec-title">
                   <h2 className="title wow fadeInUp" data-wow-delay="0ms" data-wow-duration="600ms">
-                    Frequently Asked Questions About AI GreenTick.
+                    {title}
                   </h2>
                 </div>
                 <div className="fs-faq-image">
-                  <img src="/assets/img/pricing/img01.png" alt="image shape" />
+                  <img src={image} alt="image shape" />
                   <div className="img">
                     {/* Floating AI GreenTick chat card (scripts/faq-chat.html) on the original rock image. */}
                     <img
                       className="updown-2"
-                      src="/assets/img/pricing/faq-chat.png"
+                      src={chatImage}
                       alt="AI GreenTick WhatsApp chat answering a question"
                       width={400}
                       height={225}

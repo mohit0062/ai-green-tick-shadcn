@@ -1,4 +1,6 @@
 import { Marquee } from "./marquee";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_SECURITY_DEFAULTS } from "@/cms/sections/home-security";
 
 const logos = ["logo01", "logo02", "logo03", "logo04", "logo05", "logo01", "logo02", "logo03", "logo04", "logo05"];
 const floatingShapes = [
@@ -10,18 +12,19 @@ const floatingShapes = [
   { src: "/assets/img/security/icon-whatsapp-3d.png", anim: "updown", w: 79, h: 80 },
 ];
 
-export function SecuritySection() {
+export async function SecuritySection() {
+  const c = await getSection("home.security", HOME_SECURITY_DEFAULTS);
   return (
     <section className="security z-1 pt-120 pt-xs-125 pos-rel">
       <div className="container mxw-1330">
         <div className="fs-security-wrap o-hidden">
           <div className="xb-item--top text-center">
-            <h2 className="xb-item--title">Enterprise Security &amp; Scale</h2>
+            <h2 className="xb-item--title">{c.title}</h2>
             <div className="xb-item--counter_box pos-rel">
-              <h2 className="xb-item--number">300+</h2>
+              <h2 className="xb-item--number">{c.number}</h2>
               <span className="xb-item--text ul_li wow zoomIn" data-wow-delay="0ms" data-wow-duration="600ms">
                 <img src="/assets/img/icon/profile.svg" alt="" />
-                trusted brands
+                {c.tag}
               </span>
             </div>
             <div className="xb-item--earth">

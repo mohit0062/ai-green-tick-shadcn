@@ -4,17 +4,14 @@ import * as React from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-const tabs = [
-  { id: "campaigns", label: "Campaign management", icon: "das_icon01.svg", img: "greentick-01.webp" },
-  { id: "inbox", label: "Shared conversations", icon: "das_icon04.svg", img: "greentick-04.webp" },
-  { id: "chatbot", label: "Chatbot flow builder", icon: "das_icon05.svg", img: "chatbot-triggers.webp" },
-  { id: "contacts", label: "Customer contacts", icon: "das_icon02.svg", img: "inbox-overview.webp" },
-];
+import type { HomeDashboard } from "@/cms/sections/home-dashboard";
 
 const AUTO_ROTATE_MS = 3000;
 
-export function DashboardSection() {
-  const [active, setActive] = React.useState(tabs[0].id);
+/** Content comes from the CMS section "home.dashboard" (read in the server page and passed in). */
+export function DashboardSection({ content }: { content: HomeDashboard }) {
+  const tabs = content.tabs.map((t, i) => ({ ...t, id: String(i) }));
+  const [active, setActive] = React.useState(tabs[0]?.id ?? "0");
 
   // Original: tabs auto-advance every 3s.
   React.useEffect(() => {
@@ -46,7 +43,7 @@ export function DashboardSection() {
                   active === t.id && "active"
                 )}
               >
-                <img src={`/assets/img/icon/${t.icon}`} alt="" /> {t.label}
+                <img src={t.icon} alt="" /> {t.label}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -59,7 +56,7 @@ export function DashboardSection() {
                 aria-hidden={active !== t.id}
               >
                 <div>
-                  <img src={`/assets/img/dashboard/${t.img}`} alt={`AI GreenTick dashboard: ${t.label}`} width={1702} height={866} style={{ width: "100%", height: "auto", display: "block" }} />
+                  <img src={t.image} alt={`AI GreenTick dashboard: ${t.label}`} width={1702} height={866} style={{ width: "100%", height: "auto", display: "block" }} />
                 </div>
               </div>
             ))}
