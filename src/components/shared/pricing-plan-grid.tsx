@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { PRICING_PLANS, PricingCard } from "@/components/shared/pricing-card";
+import { PricingCard, type PricingPlan } from "@/components/shared/pricing-card";
 import "./pricing-toggle.css";
 import { CalendarDays, CalendarRange } from "lucide-react";
 
@@ -30,7 +30,7 @@ const tabStyle = (active: boolean): React.CSSProperties => ({
 
 // shortcut: no yearly prices exist yet, so the Yearly state shows the card's existing "Contact sales" box.
 // When real yearly prices exist, add them to PricingPlan and render them in PricingCard.
-export function PricingPlanGrid({ hideLimits }: { hideLimits?: boolean }) {
+export function PricingPlanGrid({ plans, hideLimits }: { plans: PricingPlan[]; hideLimits?: boolean }) {
   const [yearly, setYearly] = React.useState(false);
   return (
     <>
@@ -45,8 +45,8 @@ export function PricingPlanGrid({ hideLimits }: { hideLimits?: boolean }) {
         </div>
       </div>
       <div className="row mt-none-30 pricing-plan-grid">
-        {PRICING_PLANS.map((plan) => (
-          <div key={plan.tier} className="col-md-6 col-xl-3 mt-30">
+        {plans.map((plan, i) => (
+          <div key={`${plan.tier}-${i}`} className="col-md-6 col-xl-3 mt-30">
             <PricingCard plan={plan} active={yearly} hideLimits={hideLimits} />
           </div>
         ))}

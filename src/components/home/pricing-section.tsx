@@ -2,10 +2,12 @@ import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
 import { LinkButton } from "./cta-buttons";
 import { getSection } from "@/lib/cms/get-section";
 import { HOME_PRICING_DEFAULTS } from "@/cms/sections/home-pricing";
+import { PRICING_CARDS_DEFAULTS } from "@/cms/sections/pricing-cards";
 
 /** Text comes from the CMS section "home.pricing". The plan cards come from the shared plan list. */
 export async function PricingSection() {
   const c = await getSection("home.pricing", HOME_PRICING_DEFAULTS);
+  const cards = await getSection("pricing.cards", PRICING_CARDS_DEFAULTS);
   return (
     <div id="api-product" className="pricing-page gt-hp">
       <section className="pricing pos-rel pt-125" id="pricing">
@@ -20,7 +22,7 @@ export async function PricingSection() {
             </div>
             <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
               <div className="fs-pricing-wrap">
-                <PricingPlanGrid hideLimits />
+                <PricingPlanGrid plans={cards.plans} hideLimits />
                 <div className="gt-hp-cta">
                   <LinkButton href={c.primaryHref}>{c.primaryLabel}</LinkButton>
                   <LinkButton href={c.secondaryHref} variant="fintechOutline">

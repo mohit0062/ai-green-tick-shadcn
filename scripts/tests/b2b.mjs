@@ -23,7 +23,7 @@ const t = (n, c, extra = "") => {
 };
 
 const pages = [
-  { name: "pricing", prefix: "pricing.", list: PRICING_SECTIONS, count: 7, file: "src/components/pages/pricing-content.tsx", extra: ["src/components/pages/pricing-plans.tsx"], route: "pricing" },
+  { name: "pricing", prefix: "pricing.", list: PRICING_SECTIONS, count: 8, file: "src/components/pages/pricing-content.tsx", extra: ["src/components/pages/pricing-plans.tsx"], route: "pricing" },
   { name: "contact", prefix: "contact.", list: CONTACT_SECTIONS, count: 2, file: "src/app/contact/page.tsx", extra: [], route: "contact" },
   { name: "book-a-demo", prefix: "bookademo.", list: BOOK_A_DEMO_SECTIONS, count: 7, file: "src/components/pages/book-a-demo-content.tsx", extra: [], route: "book-a-demo" },
 ];

@@ -1,9 +1,11 @@
 import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
 import { getSection } from "@/lib/cms/get-section";
 import { PRICING_PLANS_DEFAULTS } from "@/cms/sections/pricing-plans";
+import { PRICING_CARDS_DEFAULTS } from "@/cms/sections/pricing-cards";
 
 export async function PricingPlans() {
   const c = await getSection("pricing.plans", PRICING_PLANS_DEFAULTS);
+  const cards = await getSection("pricing.cards", PRICING_CARDS_DEFAULTS);
   return (
     <div className="fs-pricing-wrapper">
       <div className="sec-title text-center mb-65 plr-20">
@@ -15,7 +17,7 @@ export async function PricingPlans() {
       </div>
       <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
         <div className="fs-pricing-wrap">
-          <PricingPlanGrid />
+          <PricingPlanGrid plans={cards.plans} />
           <p className="pricing-reference-note text-center">{c.note}</p>{" "}
         </div>
         <div className="xb-section-shape">

@@ -27,7 +27,6 @@ t("registry keys are unique", new Set(SECTIONS.map((s) => s.key)).size === SECTI
 for (const key of [...HOME, ...ABOUT]) t(`registered: ${key}`, !!getSectionDef(key));
 t("Home sections are exactly the 16 expected", isDeepStrictEqual(SECTIONS.filter((s) => s.key.startsWith("home.")).map((s) => s.key).sort(), [...HOME].sort()));
 t("About sections are exactly the 4 expected", isDeepStrictEqual(SECTIONS.filter((s) => s.key.startsWith("about.")).map((s) => s.key).sort(), [...ABOUT].sort()));
-t("no B2b key (pricing, contact, bookademo) added here", !SECTIONS.some((s) => /^(pricing|contact|bookademo)\./.test(s.key)));
 
 const read = (p) => fs.readFileSync(p, "utf8");
 const pageSrc = [
