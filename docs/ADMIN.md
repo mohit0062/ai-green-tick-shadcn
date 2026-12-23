@@ -1,0 +1,227 @@
+# Admin guide
+
+For the site owner. Short steps, plain words. Technical detail is in `docs/cms-contract.md` and `docs/parts/*.md`.
+
+## 1. What it is
+
+An admin panel at `/admin` for the AI GreenTick site. You can edit page text, menus, the footer, SEO and settings, read form leads, upload images, and make backups.
+
+- **It runs on your computer only.** Nothing is online yet. See section 11.
+- If you save nothing, the site looks exactly as before. The admin only changes what you publish.
+- The data is one SQLite file plus an uploads folder. By default both are in the `data/` folder of the project. Set `ADMIN_DATA_DIR` to use another folder.
+
+## 2. Requirements
+
+- Node 26. On this computer: `/Users/apple/.local/node-v26.14.0-darwin-arm64/bin` (it is not on PATH by default).
+- Nothing to install. The admin uses Node's built-in SQLite and adds no packages.
+
+To use Node in a terminal:
+
+```
+export PATH=/Users/apple/.local/node-v26.14.0-darwin-arm64/bin:$PATH
+```
+
+## 3. First run
+
+### Settings (environment variables)
+
+Put them in `.env.local` in the project folder, or set them in the shell. Never commit that file. Never share the values.
+
+| Name | Needed | What it does |
+|---|---|---|
+| `ADMIN_SECRET` | Yes | Signs tokens (32 characters or more). `npm run admin:create` makes one in `.env.local` if it is missing. |
+| `ADMIN_DATA_DIR` | No | Folder for the database, uploads and backups. Default: `data/` in the project. |
+| `ADMIN_TRUST_PROXY` | No | Set to `1` only behind a proxy you control. Then the real visitor address is used for login limits. |
+| `ADMIN_CODE_EDITOR` | No | Set to `1` to allow the code editor (section 8). |
+| `ADMIN_CODE_ROOT` | No | Points the code editor at another folder. Used by tests. Leave unset. |
+| `ADMIN_INSECURE_COOKIES` | No | Set to `1` to allow login over plain http with `next start` on your own computer. |
+| `FORMS_HOURLY_CAP` | No | Most stored posts per hour for each form. Default 120. |
+| `ADMIN_MIGRATIONS_DIR` | No | Tests only. Leave unset. |
+| `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | No | Optional inputs for `admin:create`, so it does not ask. |
+| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_WHATSAPP_NUMBER` | No | Site settings that existed before the admin. |
+| `NEXT_DIST_DIR` | No | Build folder name. Use a different one per build when two builds could overlap. |
+
+### Make the first super admin
+
+Only the command line can make the first one. It asks for email, name and a hidden password:
+
+```
+npm run admin:create
+```
+
+For a random password (written to a file in `data/`, mode 0600, never printed):
+
+```
+npm run admin:create -- --random --email you@example.com
+```
+
+Open that file once, copy the password, then delete the file.
+
+### Start the site
+
+Development (needed for the code editor):
+
+```
+npm run dev
+```
+
+Production style, on your computer:
+
+```
+npm run build
+npm run start
+```
+
+Open [http://localhost:3000/admin](http://localhost:3000/admin) and sign in. (With `next start` over http, set `ADMIN_INSECURE_COOKIES=1`.)
+
+## 4. Roles and users
+
+| Role | Can do |
+|---|---|
+| Super admin | Everything, including users, roles, settings, the code editor and backups. |
+| Editor | Edit, publish and roll back content. Menus, SEO, media (upload, edit, delete). Read the forms inbox. |
+| Viewer | Read content and preview drafts. Cannot change anything. |
+
+- **Users** page: add a user, pick a role, disable a user, reset a password. Each of these asks for your own password again.
+- **Roles** page: the three built-in roles cannot be edited. Make a custom role by ticking permissions.
+- The last active super admin cannot be disabled or demoted.
+- New passwords need to be strong. Five wrong tries lock the account for 15 minutes.
+- Every change is written to the **Audit log**. Rows cannot be edited or deleted.
+
+## 5. Editing the site
+
+### Sections (page text)
+
+1. Open **Content** or **Pages**. Pick a page, then a section.
+2. Change the fields. Click **Save draft**. The public site does not change yet.
+3. Click **Preview**. The home page opens in a new tab with your drafts. Use "Exit preview" in the bar at the bottom. Only signed-in users see drafts.
+4. Click **Publish**. The public page updates.
+5. To go back: open **Versions** and choose **Roll back**. It makes a new version. Nothing is lost.
+6. **Delete** removes the stored section. The site shows its built-in text again. The history stays.
+
+A field left empty is not allowed for most text. Images are a path or an https link.
+
+### Menus and footer
+
+**Menus** edits the `header` and `footer` menus. If nothing is saved, the site uses its built-in menu. Links can be `/page`, `#anchor`, `https://`, `mailto:` or `tel:`. Icons and banners of the built-in dropdowns are kept.
+
+### SEO
+
+**SEO** sets title, description, canonical link and share image per page. An empty field keeps the built-in value.
+
+### Settings
+
+**Settings** holds the sign-up URL, WhatsApp number and message, emails, phone, address and hours. Only the sign-up URL in the header and footer buttons is connected so far (section 12).
+
+## 6. Forms inbox
+
+- The Contact and Book a Demo forms save to **Form data** (`/admin/forms`). Open a lead to read it and set its status. Delete needs the manage permission.
+- The dashboard shows how many are unread.
+- **CSV export** needs its own permission. Each download is written to the audit log. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets do not run them.
+- **There are no email or WhatsApp alerts yet.** A lead waits in the inbox until someone opens it. The visitor sees only "received".
+- Leads hold personal data. They are never deleted automatically. Delete by hand when no longer needed.
+- Spam guard: a hidden field, a minimum fill time, a cap per form per hour, and 3 posts per email per hour.
+
+## 7. Media
+
+Open **Media**. Upload a picture, add alt text, delete one you do not use.
+
+- Allowed: PNG, JPEG, WebP, GIF. The type is read from the file bytes, not from its name.
+- Largest file: 5 MB. Largest size: 8000 px a side and 40 megapixels.
+- SVG, text, and files with extra data glued on are refused.
+- A picture still used by a section cannot be deleted.
+- Files are saved in `ADMIN_DATA_DIR/uploads/` and shown at `/media/<id>.<ext>`.
+- In a section's image field you can also pick one of the existing site images.
+- **EXIF data (such as GPS) is not removed.** Strip it before upload if it matters.
+
+## 8. Code editor
+
+Off by default. It edits site files on disk, so it is as strong as the person using it.
+
+It is on only when all of these are true:
+
+1. `ADMIN_CODE_EDITOR=1`.
+2. The site runs with `npm run dev`.
+3. `VERCEL` is not set.
+4. The address in the browser is `localhost` or `127.0.0.1`.
+5. You are a super admin.
+
+Guards:
+
+- Your password is asked on every read, preview, save and rollback.
+- Only existing files in `src/components`, `src/content` and `src/app/**/page.tsx`, ending in `.tsx .ts .css .json`. Server, admin, API, scripts, config and secret files are blocked.
+- Files up to 200 KB. A save with a syntax error is refused.
+- Each save keeps the old text as a version. Every change is audited (path and hashes only).
+
+**The honest limit:** this is not a sandbox against a super admin. A super admin who saves a `.tsx` file can run code on the computer. The guards stop mistakes and a stolen low-level account. **Never turn it on for a deployed site.**
+
+If a bad edit breaks the site:
+
+```
+node scripts/restore-file.mjs src/components/foo.tsx
+node scripts/restore-file.mjs src/components/foo.tsx 12
+```
+
+The first line lists versions. The second writes version 12 back.
+
+## 9. Backups and restore
+
+**Backups** page (super admin):
+
+1. **Create backup**. It saves the database and a copy of the uploads in `ADMIN_DATA_DIR/backups/<date-time>/`.
+2. **Download** gives the database file only (asks your password).
+3. **Delete** asks your password. The last 10 backups are kept.
+
+Backups hold password hashes and lead data. Treat them like a secret.
+
+Restore is from the command line only, with the server stopped:
+
+1. Stop the site.
+2. Look first (changes nothing):
+   ```
+   node scripts/restore-db.mjs 20261223-101500 --check
+   ```
+3. Restore:
+   ```
+   node scripts/restore-db.mjs 20261223-101500 --confirm-server-stopped
+   ```
+4. Start the site and sign in again. All sessions are cleared.
+
+The script makes a `-pre-restore` backup of the current data first, so you can undo a restore. A failed check changes nothing.
+
+## 10. Tests and checks
+
+Run from the project folder, with Node on PATH. Use a temporary data folder so no real data is touched.
+
+| Command | What it checks |
+|---|---|
+| `npx tsc --noEmit` | Types |
+| `node scripts/unit-test.mjs` | Migrations, audit rules, validators |
+| `node scripts/check-handlers.mjs` | Every admin route has a permission check |
+| `ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/<part>.mjs` | One part: `b1`, `b2a`, `b2b`, `c`, `d` run offline. `a` starts its own `next dev`. |
+| `npm run admin:test` | Full test against a running `next start` (it makes its own test users) |
+| `NEXT_DIST_DIR=.next-check ADMIN_DATA_DIR=$(mktemp -d) npx next build` | Build. All public pages should be static. |
+
+Build output folders and the `tsconfig.json` lines a build adds should not be committed.
+
+## 11. What a deploy would need
+
+Nothing here is done. The admin works on one computer with local files. A site host such as Vercel keeps no files between requests, so a deploy needs:
+
+1. A hosted database in place of the local SQLite file.
+2. File storage for uploads and backups.
+3. Email (or WhatsApp) to send form leads to you.
+4. A proxy setting (`ADMIN_TRUST_PROXY=1`) if you want login limits per visitor address.
+5. A decision on the code editor: keep it off.
+
+## 12. Still pending
+
+- The sign-up URL appears in 17 places in page code and the floating WhatsApp button uses its own env values. Neither reads Settings yet.
+- Only 5 pages are wired to the admin: Home, Pricing, Contact, Book a Demo, About. The other 15 pages are not.
+- Composite pictures (feature card visuals, challenge mock pictures, the demo tabs, integration hub) are not editable.
+- EXIF is not stripped from uploads.
+- Contact and Book a Demo form labels and option lists are in code.
+- Four internal pages keep fixed SEO text (brand kit, brochure, carousel, error).
+- Review items still open: M2 (login limit per address is off without `ADMIN_TRUST_PROXY`, and a known email can be locked by 5 wrong tries), L2 (audit rows for failed logins have no cap), L3 (writes need an Origin header), L5 (login has no CSRF token), L6 (a user can disable themselves), L7 (audit mask is a name pattern). Details: `qa-reports/admin/rewrite-review.md` and `foundation-fixes.md` in the Kiro workspace.
+- Not tested yet: publish then reload on a running server, the admin screens in a browser or on a phone, and `scripts/tests/a.mjs`.
+- More notes per part: `docs/parts/a.md`, `b1.md`, `b2a.md`, `b2b.md`, `c.md`, `d.md`.
