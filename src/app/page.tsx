@@ -18,6 +18,13 @@ import { DemoSection } from "@/components/home/demo-section";
 import { IntegrationsSection } from "@/components/home/integrations-section";
 import { FaqSection } from "@/components/home/faq-section";
 import { CtaSection } from "@/components/shared/cta-section";
+import type { Metadata } from "next";
+import { seoFor } from "@/lib/cms/seo";
+
+/** Home has no metadata of its own (the root layout supplies it). This only applies a saved SEO override. */
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/", {});
+}
 import { TRIAL_URL } from "@/components/home/cta-buttons";
 import { TransactionSection } from "@/components/home/transaction-section";
 

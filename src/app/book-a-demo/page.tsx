@@ -3,7 +3,13 @@ import "@/components/pages/book-a-demo.legacy.css";
 import { LegacyShell } from "@/components/legacy/legacy-shell";
 import { BookADemoContent } from "@/components/pages/book-a-demo-content";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/book-a-demo", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "Book a Personalised Demo",
   description:
     "Book a personalised demo of AI GreenTick. Discover how to manage WhatsApp customer conversations, launch campaigns, automate enquiries and unify your team inbox.",

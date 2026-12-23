@@ -12,6 +12,9 @@ export type FieldDef =
   | { name: string; type: "richtext"; label: string; min?: number; max?: number; help?: string }
   | { name: string; type: "image"; label: string; help?: string }
   | { name: string; type: "link"; label: string; help?: string }
+  | { name: string; type: "select"; label: string; options: { value: string; label: string }[]; help?: string }
+  | { name: string; type: "number"; label: string; min?: number; max?: number; integer?: boolean; help?: string }
+  | { name: string; type: "boolean"; label: string; help?: string }
   | { name: string; type: "list"; label: string; fields: FieldDef[]; max?: number; help?: string };
 
 export type SectionDef<T = unknown> = {
@@ -46,6 +49,18 @@ function fieldSchema(f: FieldDef): Schema<unknown> {
           : r;
       };
     }
+    case "select":
+      return v.oneOf(f.options.map((o) => o.value));
+    case "boolean":
+      return v.boolean();
+    case "number":
+      return (i, p) => {
+        if (typeof i !== "number" || !Number.isFinite(i)) return { ok: false, errors: [{ path: p, message: "Must be a number." }] };
+        if (f.integer && !Number.isInteger(i)) return { ok: false, errors: [{ path: p, message: "Must be a whole number." }] };
+        if (f.min !== undefined && i < f.min) return { ok: false, errors: [{ path: p, message: `At least ${f.min}.` }] };
+        if (f.max !== undefined && i > f.max) return { ok: false, errors: [{ path: p, message: `At most ${f.max}.` }] };
+        return { ok: true, value: i };
+      };
     case "list":
       return v.array(objectSchema(f.fields), { max: f.max ?? 50 });
   }

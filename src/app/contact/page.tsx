@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/forms/contact-form";
 import { BlockTitle, Container, PageHero, Section, SectionTitle, Surface } from "@/components/site";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/contact", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "Contact Us",
   description: "Talk to the AI GreenTick team about WhatsApp Business API, campaigns, shared inbox and AI chatbots.",
 };

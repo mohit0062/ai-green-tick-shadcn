@@ -4,7 +4,13 @@ import { FeaturedSlider } from "@/components/blog/featured-slider";
 import { Container, PageHero, Section, SectionTitle } from "@/components/site";
 import { FEATURED_POSTS, LATEST_POSTS } from "@/content/blog";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/blog", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "Blog",
   description: "News and insights on WhatsApp marketing, automation and SaaS growth from the AI GreenTick team.",
 };

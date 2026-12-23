@@ -25,7 +25,12 @@ export async function isDraftView(): Promise<boolean> {
  */
 export async function getSection<T>(key: string, defaults: T): Promise<T> {
   // A build must never create or write data/. Published content is read at run time (pages revalidate on publish).
-  if (process.env.NEXT_PHASE === "phase-production-build") return defaults;
+  // The cached no-op still records the `section:<key>` tag on the prerendered page, so publish/rollback (revalidateTag) refresh it.
+  // Its own cache key keeps this empty entry out of run-time reads.
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    await unstable_cache(async () => ({ v: null }), ["section-build", key], { tags: [sectionTag(key)] })();
+    return defaults;
+  }
   try {
     if (await isDraftView()) {
       const r = await getStore().getSection(key);

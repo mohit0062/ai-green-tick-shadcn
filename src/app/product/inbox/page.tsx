@@ -3,7 +3,13 @@ import "@/components/product/inbox.legacy.css";
 import { LegacyShell } from "@/components/legacy/legacy-shell";
 import { InboxContent } from "@/components/product/inbox-content";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/product/inbox", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "WhatsApp Shared Inbox for Teams",
   description:
     "Manage every customer WhatsApp conversation in one shared team workspace with smart routing, internal notes, and SLA tracking.",

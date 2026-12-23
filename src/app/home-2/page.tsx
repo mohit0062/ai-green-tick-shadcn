@@ -3,7 +3,13 @@ import "@/components/pages/home-2.legacy.css";
 import { LegacyShell } from "@/components/legacy/legacy-shell";
 import { Home2Content } from "@/components/pages/home-2-content";
 
-export const metadata: Metadata = {
+import { seoFor } from "@/lib/cms/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoFor("/home-2", DEFAULT_META);
+}
+
+const DEFAULT_META: Metadata = {
   title: "Platform Overview",
   description:
     "Explore the complete AI GreenTick WhatsApp Business & FinTech communication suite.",

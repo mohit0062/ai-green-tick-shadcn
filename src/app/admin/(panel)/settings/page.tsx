@@ -1,5 +1,8 @@
-import { Placeholder } from "@/components/admin/placeholder";
+import { requirePageSession } from "@/lib/server/page";
+import { getSettingsAdmin } from "@/lib/server/site-content";
+import { SiteSettingsEditor } from "@/components/admin/site-settings-editor";
 
-export default function Page() {
-  return <Placeholder navKey="settings" />;
+export default async function Page() {
+  await requirePageSession("settings.read");
+  return <SiteSettingsEditor initial={JSON.parse(JSON.stringify(getSettingsAdmin()))} />;
 }
