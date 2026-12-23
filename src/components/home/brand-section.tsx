@@ -20,11 +20,9 @@ const rowOne: Logo[] = [
   { file: "goibibo.svg", w: 110, h: 38, name: "Goibibo", color: "#2276E3" },
   { file: "grras.svg", w: 60, h: 50, name: "GRRAS", color: "#1F2937" },
   { file: "krutik.png", w: 120, h: 40, name: "Krutik", color: "#1F2937" },
-  { file: "chaayos.png", w: 110, h: 26, name: "Chaayos", color: "#5B7F2B" },
 ];
 
 const rowTwo: Logo[] = [
-  { slug: "figma", name: "Figma", color: "#F24E1E" },
   { file: "kfc.svg", w: 80, h: 28, name: "KFC", color: "#F40027" },
   { slug: "zendesk", name: "Zendesk", color: "#03363D" },
   { file: "oyo.svg", w: 90, h: 31, name: "OYO", color: "#EE2E24" },
@@ -34,6 +32,7 @@ const rowTwo: Logo[] = [
   { name: "LNB", color: "#1F2937" },
   { file: "ap2v.png", w: 110, h: 38, name: "AP2V", color: "#1F2937" },
   { file: "yatra.svg", w: 90, h: 38, name: "Yatra", color: "#EA2330" },
+  { file: "chaayos.png", w: 110, h: 26, name: "Chaayos", color: "#5B7F2B" },
   { file: "gip.png", w: 156, h: 29, name: "Global IT Providers (GIP)", color: "#1F2937" },
 ];
 
