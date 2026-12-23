@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { errText, useAdmin, useApi, useMessage } from "@/components/admin/client";
+import { When } from "@/components/admin/when";
 
 type Row = { id: number; name: string; createdAt: string; dbBytes: number; uploadFiles: number; uploadBytes: number; preRestore: boolean; filesPresent: boolean };
 
@@ -88,7 +89,7 @@ export function BackupsManager({ initial }: { initial: Row[] }) {
                 <td>
                   <code>{b.name}</code> {b.preRestore && <span className="adm-badge gray">before restore</span>} {!b.filesPresent && <span className="adm-badge gray">files missing</span>}
                 </td>
-                <td>{new Date(b.createdAt).toLocaleString()}</td>
+                <td><When iso={b.createdAt} /></td>
                 <td>{kb(b.dbBytes)}</td>
                 <td>
                   {b.uploadFiles} files, {kb(b.uploadBytes)}

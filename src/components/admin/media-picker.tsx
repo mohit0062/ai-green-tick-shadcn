@@ -63,9 +63,9 @@ export function MediaPicker({ onPick, onClose }: { onPick: (path: string) => voi
 
   return (
     <div className="mda-overlay" onClick={onClose}>
-      <div className="mda-dialog adm" role="dialog" aria-modal="true" aria-label="Choose an image" onClick={(e) => e.stopPropagation()}>
+      <div className="mda-dialog adm" role="dialog" aria-modal="true" aria-label="Choose a picture" onClick={(e) => e.stopPropagation()}>
         <div className="mda-head">
-          <h2 style={{ margin: 0 }}>Choose an image</h2>
+          <h2 style={{ margin: 0 }}>Choose a picture</h2>
           <button type="button" className="sec" onClick={onClose}>
             Close
           </button>
@@ -73,10 +73,10 @@ export function MediaPicker({ onPick, onClose }: { onPick: (path: string) => voi
         {m.el}
         <div className="mda-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === "uploaded"} onClick={() => setTab("uploaded")}>
-            Uploaded
+            My uploads
           </button>
           <button type="button" role="tab" aria-selected={tab === "site"} onClick={() => setTab("site")}>
-            Site images
+            Pictures already on the site
           </button>
         </div>
         {tab === "uploaded" && (
@@ -90,7 +90,7 @@ export function MediaPicker({ onPick, onClose }: { onPick: (path: string) => voi
             {uploaded === null ? (
               <p>Loading...</p>
             ) : uploaded.length === 0 ? (
-              <p>No uploaded images yet.</p>
+              <p>You have not uploaded a picture yet. Use the button above to add one.</p>
             ) : (
               <div className="mda-grid" style={{ marginTop: 12 }}>
                 {uploaded.map((x) => (
@@ -98,6 +98,7 @@ export function MediaPicker({ onPick, onClose }: { onPick: (path: string) => voi
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={x.url} alt={x.alt} loading="lazy" style={{ width: "100%", height: 100, objectFit: "contain" }} />
                     <small>{x.originalName || x.id}</small>
+                    <strong style={{ color: "var(--adm-green)", fontSize: 13 }}>Use this picture</strong>
                   </button>
                 ))}
               </div>
@@ -107,7 +108,7 @@ export function MediaPicker({ onPick, onClose }: { onPick: (path: string) => voi
         {tab === "site" && (
           <>
             <label htmlFor="mda-q">Search by file name</label>
-            <input id="mda-q" type="text" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input id="mda-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
             {site === null ? (
               <p>Loading...</p>
             ) : (

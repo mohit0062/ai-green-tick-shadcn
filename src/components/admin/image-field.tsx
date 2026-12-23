@@ -16,11 +16,11 @@ export function ImageField({ id, label, value, onChange, help }: { id: string; l
       <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} />
       <div className="mda-field-row">
         <button type="button" className="sec" onClick={() => setOpen(true)}>
-          Choose image
+          Choose a picture
         </button>
         {value && (
           <button type="button" className="sec" onClick={() => onChange("")}>
-            Clear
+            Remove picture
           </button>
         )}
       </div>
@@ -30,7 +30,7 @@ export function ImageField({ id, label, value, onChange, help }: { id: string; l
           <img src={value} alt="" />
         </div>
       )}
-      {help && <small style={{ color: "#6b7280" }}>{help}</small>}
+      {help && <small>{help}</small>}
       {open && (
         <MediaPicker
           onClose={() => setOpen(false)}

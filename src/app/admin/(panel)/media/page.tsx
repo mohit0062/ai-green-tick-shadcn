@@ -6,10 +6,5 @@ export default async function MediaPage() {
   const s = await requirePageSession("media.read");
   const items = listMedia().map((m) => ({ ...m, usedBy: mediaUsage(m) }));
   const p = s.user.permissions;
-  return (
-    <>
-      <h1>Media</h1>
-      <MediaLibrary items={items} canUpload={p.has("media.upload")} canDelete={p.has("media.delete")} />
-    </>
-  );
+  return <MediaLibrary items={items} canUpload={p.has("media.upload")} canDelete={p.has("media.delete")} />;
 }

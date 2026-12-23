@@ -22,7 +22,7 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
     if (r.ok) {
       setData(r.data);
       m.ok("Saved. The site shows it now.");
-    } else m.err(errText(r));
+    } else m.err(`Not saved. ${errText(r)} Check the fields and try again.`);
   }
 
   async function reset() {
@@ -39,8 +39,12 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
 
   return (
     <>
-      <h1>Settings</h1>
-      <p>The sign-up URL feeds the header and footer buttons. The other values are stored for the pages and the WhatsApp button (see the part notes).</p>
+      <div className="adm-head">
+        <div>
+          <h1>Site settings</h1>
+          <p>Contact details and links used across the whole website. Changes go live as soon as you save.</p>
+        </div>
+      </div>
       {m.el}
       <div className="adm-card">
         {SETTING_KEYS.map((k) => (
@@ -51,7 +55,7 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
             ) : (
               <input id={`set-${k}`} value={f[k]} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
             )}
-            {SETTING_LABELS[k].help && <small style={{ color: "#6b7280" }}>{SETTING_LABELS[k].help}</small>}
+            {SETTING_LABELS[k].help && <small>{SETTING_LABELS[k].help}</small>}
           </div>
         ))}
         {canEdit && (
@@ -60,7 +64,7 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
               Save settings
             </button>
             <button type="button" className="sec" disabled={busy || !data.custom.length} onClick={reset}>
-              Reset to built-in
+              Go back to the built-in values
             </button>
           </div>
         )}

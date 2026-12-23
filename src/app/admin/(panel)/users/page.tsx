@@ -8,7 +8,7 @@ export default async function UsersPage() {
   const roles = listRoles().map((r) => ({ id: r.id, name: r.name }));
   return (
     <>
-      <h1>Users</h1>
+      <h1>People</h1>
       <UsersManager users={listUsers()} roles={roles} canManage={s.user.permissions.has("users.manage")} meId={s.user.id} />
     </>
   );

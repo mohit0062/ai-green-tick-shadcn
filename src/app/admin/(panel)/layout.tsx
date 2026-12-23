@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/shell";
 import { ADMIN_NAV } from "@/lib/admin/nav";
 import { currentSession, csrfFor } from "@/lib/server/auth";
+import { countUnread } from "@/lib/server/forms/store";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const p = session.user.permissions;
   const nav = ADMIN_NAV.filter((n) => !n.permission || p.has(n.permission));
   return (
-    <AdminShell nav={nav} csrf={csrfFor(session)} permissions={[...p]} name={session.user.name} role={session.user.roleName}>
+    <AdminShell nav={nav} csrf={csrfFor(session)} permissions={[...p]} name={session.user.name} role={session.user.roleName} unread={p.has("forms.read") ? countUnread() : 0}>
       {children}
     </AdminShell>
   );

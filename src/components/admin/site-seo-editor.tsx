@@ -81,8 +81,12 @@ export function SiteSeoEditor({ pages, overrides }: { pages: SeoPage[]; override
   const [ov, setOv] = useState(overrides);
   return (
     <>
-      <h1>SEO</h1>
-      <p>Title, description, canonical and share image for each public page.</p>
+      <div className="adm-head">
+        <div>
+          <h1>Search appearance</h1>
+          <p>How each page looks in Google results and when it is shared: title, description and picture.</p>
+        </div>
+      </div>
       {pages.map((p) => (
         <Row
           key={p.key}

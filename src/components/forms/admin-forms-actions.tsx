@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { errText, useApi, useMessage } from "@/components/admin/client";
 
-const STATUS_LABEL: Record<string, string> = { new: "New", read: "Read", handled: "Handled", spam: "Spam" };
+const STATUS_LABEL: Record<string, string> = { new: "New", read: "Read", handled: "Replied", spam: "Spam" };
 
 /** Status change and delete for one submission. Only rendered for people who hold forms.manage. */
 export function FormsActions({ id, status }: { id: number; status: string }) {
@@ -15,7 +15,7 @@ export function FormsActions({ id, status }: { id: number; status: string }) {
     const r = await api(`/api/admin/forms/${id}`, "PATCH", { status: next });
     if (r.ok) {
       setValue(next);
-      m.ok("Status saved.");
+      m.ok(`Marked as ${STATUS_LABEL[next] ?? next}.`);
     } else m.err(errText(r));
   }
 
@@ -29,7 +29,7 @@ export function FormsActions({ id, status }: { id: number; status: string }) {
   return (
     <div className="adm-card">
       {m.el}
-      <label htmlFor="fs-status">Status</label>
+      <label htmlFor="fs-status" style={{ marginTop: 0 }}>Mark this message as</label>
       <select id="fs-status" value={value} onChange={(e) => change(e.target.value)}>
         {Object.entries(STATUS_LABEL).map(([k, l]) => (
           <option key={k} value={k}>
@@ -38,8 +38,8 @@ export function FormsActions({ id, status }: { id: number; status: string }) {
         ))}
       </select>
       <div className="adm-row">
-        <button className="sec" onClick={remove}>
-          Delete submission
+        <button className="danger" onClick={remove}>
+          Delete this message
         </button>
       </div>
     </div>

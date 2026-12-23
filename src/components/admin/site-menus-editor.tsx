@@ -57,7 +57,7 @@ function MenuEditor({ initial, canEdit }: { initial: Loaded; canEdit: boolean })
           <input id={`${data.name}-${i}-l`} value={it.label} disabled={!canEdit} onChange={(e) => setItem(i, { label: e.target.value })} />
           <label htmlFor={`${data.name}-${i}-h`}>Link</label>
           <input id={`${data.name}-${i}-h`} value={it.href} disabled={!canEdit} onChange={(e) => setItem(i, { href: e.target.value })} />
-          <small style={{ color: "#6b7280" }}>With sub-links below, this link is not used (use #). https, http, mailto, tel, /path or #anchor.</small>
+          <small >If this item has sub-links, this link is not used: type # here. Otherwise start with https://, or write a page such as /pricing.</small>
           {(it.children ?? []).map((c, k) => (
             <div className="adm-list-item" key={k}>
               <label htmlFor={`${data.name}-${i}-${k}-l`}>Sub-link title</label>
@@ -127,8 +127,12 @@ function MenuEditor({ initial, canEdit }: { initial: Loaded; canEdit: boolean })
 export function SiteMenusEditor({ header, footer, canEdit }: { header: Loaded; footer: Loaded; canEdit: boolean }) {
   return (
     <>
-      <h1>Menus</h1>
-      <p>Changes go live when you save. Icons, descriptions and the banner of a dropdown stay as built in.</p>
+      <div className="adm-head">
+        <div>
+          <h1>Menus</h1>
+          <p>The links in the top bar and the footer. Changes go live when you save. Icons, descriptions and the banner of a dropdown stay as they are.</p>
+        </div>
+      </div>
       <MenuEditor initial={header} canEdit={canEdit} />
       <MenuEditor initial={footer} canEdit={canEdit} />
     </>

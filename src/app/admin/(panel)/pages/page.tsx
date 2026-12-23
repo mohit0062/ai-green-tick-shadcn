@@ -10,38 +10,44 @@ export default async function PagesList() {
   const canSeo = s.user.permissions.has("seo.manage");
   return (
     <>
-      <h1>Pages</h1>
-      <div className="adm-card adm-scroll">
-        <table className="adm-table">
-          <thead>
-            <tr>
-              <th>Page</th>
-              <th>Address</th>
-              <th>Editable sections</th>
-              <th>SEO</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SEO_PAGES.map((p) => {
-              const n = SECTIONS.filter((x) => x.key.startsWith(p.key + ".")).length;
-              return (
-                <tr key={p.key}>
-                  <td>{p.label}</td>
-                  <td>
-                    <a href={p.path} target="_blank" rel="noopener noreferrer">
-                      {p.path}
-                    </a>
-                  </td>
-                  <td>{n ? <Link href="/admin/content">{n} (see Content)</Link> : "none yet"}</td>
-                  <td>
-                    {seo[p.path] ? <span className="adm-badge">customised</span> : <span className="adm-badge gray">built-in</span>}{" "}
-                    {canSeo && <Link href="/admin/seo">Edit</Link>}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="adm-head">
+        <div>
+          <h1>Pages</h1>
+          <p>Every page of your website, and what you can change on it.</p>
+        </div>
+      </div>
+      <div className="adm-list">
+        {SEO_PAGES.map((p, i) => {
+          const n = SECTIONS.filter((x) => x.key.startsWith(p.key.replace(/-/g, "") + ".") || x.key.startsWith(p.key + ".")).length;
+          return (
+            <div className="adm-li" key={p.key} style={i === 0 ? { borderTop: 0 } : undefined}>
+              <div className="adm-li-main">
+                {p.label}
+                <small>
+                  <a href={p.path} target="_blank" rel="noopener noreferrer">
+                    {p.path}
+                    <span className="adm-sr"> (opens the live page in a new tab)</span>
+                  </a>
+                </small>
+              </div>
+              <div className="adm-li-side">
+                {seo[p.path] ? <span className="adm-badge">Search text changed</span> : <span className="adm-badge gray">Search text built-in</span>}
+                {canSeo && (
+                  <Link className="adm-btn sec" href="/admin/seo">
+                    Search appearance
+                  </Link>
+                )}
+                {n ? (
+                  <Link className="adm-btn sec" href="/admin/content">
+                    {n === 1 ? "1 section" : `${n} sections`}
+                  </Link>
+                ) : (
+                  <small>No editable text yet</small>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </>
   );

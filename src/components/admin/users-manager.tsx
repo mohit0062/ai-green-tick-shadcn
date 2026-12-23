@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { errText, useApi, useMessage } from "./client";
+import { When } from "./when";
 
 type User = { id: number; email: string; name: string; roleId: number; roleName: string; disabled: boolean; lastLoginAt: string | null };
 type Role = { id: number; name: string };
@@ -65,7 +66,7 @@ export function UsersManager({ users, roles, canManage, meId }: { users: User[];
                   )}
                 </td>
                 <td>{u.disabled ? <span className="adm-badge gray">disabled</span> : <span className="adm-badge">active</span>}</td>
-                <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "never"}</td>
+                <td>{u.lastLoginAt ? <When iso={u.lastLoginAt} /> : "Never"}</td>
                 {canManage && (
                   <td>
                     <div className="adm-row" style={{ marginTop: 0 }}>

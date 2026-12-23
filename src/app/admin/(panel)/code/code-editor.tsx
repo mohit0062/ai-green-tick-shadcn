@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { errText, useApi, useMessage } from "@/components/admin/client";
+import { When } from "@/components/admin/when";
 
 type Syntax = { ok: boolean; errors: { line: number; col: number; message: string }[] };
 type Version = { id: number; kind: string; createdAt: string; authorEmail: string | null; sha256: string };
@@ -114,7 +115,7 @@ export function CodeEditor({ files }: { files: string[] }) {
                 <tr key={x.id}>
                   <td>#{x.id}</td>
                   <td>{x.kind}</td>
-                  <td>{new Date(x.createdAt).toLocaleString()}</td>
+                  <td><When iso={x.createdAt} /></td>
                   <td>{x.authorEmail ?? "-"}</td>
                   <td>
                     <button className="sec" onClick={() => rollback(x.id)}>
