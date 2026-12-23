@@ -1,4 +1,6 @@
 import { Contact, MessageCircle, UserRound } from "lucide-react";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_CHALLENGE_DEFAULTS } from "@/cms/sections/home-challenge";
 
 /* Section 04: The challenge. Keeps id="solution" so /#solution still lands. */
 const Frame = ({ children }: { children: React.ReactNode }) => (
@@ -22,8 +24,6 @@ const Phone = ({ lines, dim }: { lines: number; dim?: boolean }) => (
 
 const problems = [
   {
-    title: "One Number. Too Many Conversations.",
-    text: "When multiple employees handle chats across different devices, conversations become difficult to manage and follow up.",
     visual: (
       <Frame>
         <div className="gt-ch-phones">
@@ -35,8 +35,6 @@ const problems = [
     ),
   },
   {
-    title: "Campaigns Without Conversation Management.",
-    text: "Sending a promotional message is only the beginning. Businesses also need a way to manage the responses and enquiries that follow.",
     visual: (
       <Frame>
         <div className="gt-ch-lbl r">Campaign</div>
@@ -49,8 +47,6 @@ const problems = [
     ),
   },
   {
-    title: "The Same Questions, Every Day.",
-    text: "Your team spends valuable time answering repetitive questions about prices, products, services and availability.",
     visual: (
       <Frame>
         <span className="gt-ch-bar s" />
@@ -61,8 +57,6 @@ const problems = [
     ),
   },
   {
-    title: "Customer Information Everywhere.",
-    text: "When contacts, conversations and customer details are disconnected, it becomes harder to understand and serve each customer.",
     visual: (
       <Frame>
         <div className="gt-ch-pieces">
@@ -81,34 +75,31 @@ const problems = [
   },
 ];
 
-export function SolutionSection() {
+export async function SolutionSection() {
+  const c = await getSection("home.challenge", HOME_CHALLENGE_DEFAULTS);
   return (
     <section className="gt-ch" id="solution">
       <div className="gt-ch-dots" aria-hidden="true" />
       <div className="gt-ch-head">
         <p className="gt-ch-eyebrow">
           <span className="gt-ch-deco" />
-          THE CHALLENGE
+          {c.eyebrow}
           <span className="gt-ch-deco" />
         </p>
-        <h2 className="gt-ch-title">Your Customers Are on WhatsApp. Is Your Business Ready for Every Conversation?</h2>
-        <p className="gt-ch-lead">
-          Customers use WhatsApp to discover products, ask questions, compare options and make purchase decisions. But managing all those conversations manually can quickly become difficult as your business grows.
-        </p>
+        <h2 className="gt-ch-title">{c.title}</h2>
+        <p className="gt-ch-lead">{c.lead}</p>
       </div>
       <div className="gt-ch-grid">
-        {problems.map((p, i) => (
-          <article className="gt-ch-col" key={p.title}>
+        {c.problems.map((p, i) => (
+          <article className="gt-ch-col" key={i}>
             <p className="gt-ch-label">PROBLEM {i + 1}</p>
             <h3 className="gt-ch-h3">{p.title}</h3>
             <p className="gt-ch-text">{p.text}</p>
-            {p.visual}
+            {problems[i]?.visual}
           </article>
         ))}
       </div>
-      <p className="gt-ch-close">
-        AI GreenTick brings campaigns, conversations, chatbots and customer management together in one WhatsApp Business platform.
-      </p>
+      <p className="gt-ch-close">{c.closing}</p>
       <div className="gt-ch-dots" aria-hidden="true" />
     </section>
   );

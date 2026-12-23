@@ -1,4 +1,6 @@
 import { ArrowRightLeft, RefreshCw, UserCheck, type LucideIcon } from "lucide-react";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_INTEGRATIONS_DEFAULTS } from "@/cms/sections/home-integrations";
 
 /*
  * Section 13 — Integrations. Hub diagram copied from the user's reference:
@@ -42,15 +44,13 @@ const LINKS = [
   "M1030 383 H998 L936 290 H893",
 ];
 
-const features: { label: string; icon: LucideIcon }[] = [
-  { label: "Real time sync", icon: RefreshCw },
-  { label: "Map all customer and team data", icon: UserCheck },
-  { label: "Choose sync direction", icon: ArrowRightLeft },
-];
+/* Icons follow the position of each label (text comes from the CMS section "home.integrations"). */
+const features: { icon: LucideIcon }[] = [{ icon: RefreshCw }, { icon: UserCheck }, { icon: ArrowRightLeft }];
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
-export function IntegrationsSection() {
+export async function IntegrationsSection() {
+  const c = await getSection("home.integrations", HOME_INTEGRATIONS_DEFAULTS);
   return (
     <section className="gt-int pt-125" id="integrations">
       <div className="container mxw-1330">
@@ -88,15 +88,13 @@ export function IntegrationsSection() {
           </div>
         </div>
 
-        <h2 className="gt-int-title">
-          Connect WhatsApp to the Tools Your Business Uses.
-        </h2>
+        <h2 className="gt-int-title">{c.title}</h2>
 
         <ul className="gt-int-feats">
-          {features.map((f) => {
-            const Icon = f.icon;
+          {c.features.map((f, i) => {
+            const Icon = features[i % features.length].icon;
             return (
-              <li key={f.label}>
+              <li key={i}>
                 <Icon aria-hidden="true" />
                 {f.label}
               </li>
