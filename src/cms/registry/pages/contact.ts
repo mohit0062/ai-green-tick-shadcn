@@ -1,4 +1,6 @@
 import type { SectionDef } from "@/lib/cms/schema";
+import { contactDetails } from "../../sections/contact-details";
+import { contactHero } from "../../sections/contact-hero";
 
-/** Sections of /contact. Keys: contact.<section>. Do not wire contact.form (part A owns it). */
-export const CONTACT_SECTIONS: SectionDef<any>[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Sections of /contact (not the form, which belongs to part A). Keys: contact.<section>. */
+export const CONTACT_SECTIONS: SectionDef<any>[] = [contactHero, contactDetails]; // eslint-disable-line @typescript-eslint/no-explicit-any

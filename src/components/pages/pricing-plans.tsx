@@ -1,24 +1,22 @@
 import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
+import { getSection } from "@/lib/cms/get-section";
+import { PRICING_PLANS_DEFAULTS } from "@/cms/sections/pricing-plans";
 
-export function PricingPlans() {
+export async function PricingPlans() {
+  const c = await getSection("pricing.plans", PRICING_PLANS_DEFAULTS);
   return (
     <div className="fs-pricing-wrapper">
       <div className="sec-title text-center mb-65 plr-20">
         {" "}
         <h2 className="title wow fadeInUp" data-wow-delay="0ms" data-wow-duration="600ms">
-          Choose the Right Plan for Your Business
+          {c.title}
         </h2>{" "}
-        <p>
-          Whether you&apos;re a growing business or managing communication at scale, find a plan that works for your
-          requirements.
-        </p>{" "}
+        <p>{c.text}</p>{" "}
       </div>
       <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
         <div className="fs-pricing-wrap">
           <PricingPlanGrid />
-          <p className="pricing-reference-note text-center">
-            Prices exclude GST and WhatsApp messaging charges.
-          </p>{" "}
+          <p className="pricing-reference-note text-center">{c.note}</p>{" "}
         </div>
         <div className="xb-section-shape">
           <div className="shape shape--1">

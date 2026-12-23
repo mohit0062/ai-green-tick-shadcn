@@ -1,67 +1,30 @@
 // Generated from sastik-frontend/book-a-demo.html — markup ported to JSX with shadcn components.
+// Text, links and icons come from the CMS sections bookademo.* (src/cms/sections/bookademo-*.ts); with an empty DB the defaults equal the original.
+// The form (DemoBookingForm) belongs to part A and is not a CMS section.
 import { CtaSection } from "@/components/shared/cta-section";
 import { Button } from "@/components/ui/button";
-import { LegacyCard, LegacyInput } from "@/components/legacy/legacy-ui";
-import { type FaqItem } from "@/components/legacy/legacy-faq";
+import { LegacyCard } from "@/components/legacy/legacy-ui";
 import { FaqSection } from "@/components/home/faq-section";
-import { NiceSelect } from "@/components/legacy/nice-select";
 import { DemoBookingForm } from "./demo-booking-form";
+import { getSection } from "@/lib/cms/get-section";
+import { BOOKADEMO_HERO_DEFAULTS } from "@/cms/sections/bookademo-hero";
+import { BOOKADEMO_FEATURES_DEFAULTS } from "@/cms/sections/bookademo-features";
+import { BOOKADEMO_GOALS_DEFAULTS } from "@/cms/sections/bookademo-goals";
+import { BOOKADEMO_MIGRATION_DEFAULTS } from "@/cms/sections/bookademo-migration";
+import { BOOKADEMO_WHY_DEFAULTS } from "@/cms/sections/bookademo-why";
+import { BOOKADEMO_FAQ_DEFAULTS } from "@/cms/sections/bookademo-faq";
+import { BOOKADEMO_CTA_DEFAULTS } from "@/cms/sections/bookademo-cta";
 
-const ACCORDION_1: FaqItem[] = [
-  {
-    q: "How long does the demo take?",
-    a: (
-      <>
-        <p>Our team will coordinate the demo duration and schedule with you.</p>
-      </>
-    ),
-  },
-  {
-    q: "Is the product demo free?",
-    a: (
-      <>
-        <p>Yes. You can request a product demonstration without purchasing a subscription.</p>
-      </>
-    ),
-  },
-  {
-    q: "Do I need an existing WhatsApp Business API account?",
-    a: (
-      <>
-        <p>No. You can explore AI GreenTick even if you haven&apos;t set up WhatsApp Business API yet.</p>
-      </>
-    ),
-  },
-  {
-    q: "Can you help us migrate from another provider?",
-    a: (
-      <>
-        <p>Yes. Our team can assist with migration, subject to WhatsApp and Meta requirements.</p>
-      </>
-    ),
-  },
-  {
-    q: "Can the demo be customised for my business?",
-    a: (
-      <>
-        <p>
-          Yes. Share your business requirements in the form so our team can focus the walkthrough on the capabilities
-          most relevant to you.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "What happens after I submit the form?",
-    a: (
-      <>
-        <p>Our team will contact you to coordinate a suitable demo time.</p>
-      </>
-    ),
-  },
-];
-
-export function BookADemoContent() {
+export async function BookADemoContent() {
+  const [hero, features, goals, migration, why, faq, cta] = await Promise.all([
+    getSection("bookademo.hero", BOOKADEMO_HERO_DEFAULTS),
+    getSection("bookademo.features", BOOKADEMO_FEATURES_DEFAULTS),
+    getSection("bookademo.goals", BOOKADEMO_GOALS_DEFAULTS),
+    getSection("bookademo.migration", BOOKADEMO_MIGRATION_DEFAULTS),
+    getSection("bookademo.why", BOOKADEMO_WHY_DEFAULTS),
+    getSection("bookademo.faq", BOOKADEMO_FAQ_DEFAULTS),
+    getSection("bookademo.cta", BOOKADEMO_CTA_DEFAULTS),
+  ]);
   return (
     <div id="book-a-demo-page" className="demo-page">
       <section className="demo-hero">
@@ -71,41 +34,22 @@ export function BookADemoContent() {
               <div className="demo-hero-copy">
                 {" "}
                 <span className="demo-pill-badge">
-                  <i className="fa-brands fa-whatsapp" aria-hidden="true"></i> Personalised Product Walkthrough
+                  <i className="fa-brands fa-whatsapp" aria-hidden="true"></i> {hero.badge}
                 </span>{" "}
-                <h1>See What Smarter WhatsApp Communication Looks Like.</h1>{" "}
-                <p className="demo-hero-lead">
-                  A personalised walkthrough of AI GreenTick, built around your business.
-                </p>{" "}
-                <p>
-                  Discover how you can manage customer conversations, launch WhatsApp campaigns, automate enquiries and
-                  bring your customer communication into one organised platform.
-                </p>{" "}
-                <p>
-                  Whether you&apos;re exploring WhatsApp Business API for the first time or looking to move from another
-                  provider, our team will help you understand how AI GreenTick fits your business.
-                </p>{" "}
-                <p className="demo-hero-cta-line">Book your personalised demo today.</p>
+                <h1>{hero.title}</h1> <p className="demo-hero-lead">{hero.lead}</p> <p>{hero.paragraph1}</p>{" "}
+                <p>{hero.paragraph2}</p> <p className="demo-hero-cta-line">{hero.ctaLine}</p>
                 <div className="demo-hero-highlights">
-                  <div className="demo-hero-highlight">
-                    <i className="fa-solid fa-circle-check" aria-hidden="true"></i> Free Product Walkthrough
-                  </div>
-                  <div className="demo-hero-highlight">
-                    <i className="fa-solid fa-circle-check" aria-hidden="true"></i> Tailored to Your Goals
-                  </div>
-                  <div className="demo-hero-highlight">
-                    <i className="fa-solid fa-circle-check" aria-hidden="true"></i> API &amp; Migration Guidance
-                  </div>
-                  <div className="demo-hero-highlight">
-                    <i className="fa-solid fa-circle-check" aria-hidden="true"></i> No Setup Assistance Fee
-                  </div>{" "}
+                  {hero.highlights.map((h, i) => (
+                    <div key={i} className="demo-hero-highlight">
+                      <i className="fa-solid fa-circle-check" aria-hidden="true"></i> {h.text}
+                    </div>
+                  ))}{" "}
                 </div>{" "}
               </div>
               <div id="demo-form" className="demo-form-card">
                 <div className="demo-form-header">
                   {" "}
-                  <h2>Let&apos;s Understand Your Business</h2>{" "}
-                  <p>Get in touch with our team to schedule your personalised product walkthrough.</p>{" "}
+                  <h2>{hero.formTitle}</h2> <p>{hero.formText}</p>{" "}
                 </div>
                 <DemoBookingForm />{" "}
               </div>{" "}
@@ -118,61 +62,18 @@ export function BookADemoContent() {
           <div className="plr-20">
             <div className="demo-section-header">
               {" "}
-              <h2>What Will You See in Your AI GreenTick Demo?</h2>{" "}
-              <p>A practical walkthrough of the tools that help businesses manage their WhatsApp communication.</p>{" "}
+              <h2>{features.title}</h2> <p>{features.text}</p>{" "}
             </div>
             <div className="demo-bento-grid">
-              <LegacyCard className="demo-bento-card">
-                {" "}
-                <span className="demo-icon-box">
-                  <i className="fa-brands fa-whatsapp" aria-hidden="true"></i>
-                </span>{" "}
-                <h3>WhatsApp Business API</h3>{" "}
-                <p>Understand account setup, number connection, verification and migration support.</p>
-              </LegacyCard>
-              <LegacyCard className="demo-bento-card">
-                {" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-bullhorn" aria-hidden="true"></i>
-                </span>{" "}
-                <h3>Campaigns &amp; Broadcasts</h3>{" "}
-                <p>Explore how to organise customer lists, create campaigns and communicate with your audience.</p>
-              </LegacyCard>
-              <LegacyCard className="demo-bento-card">
-                {" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-inbox" aria-hidden="true"></i>
-                </span>{" "}
-                <h3>Shared Team Inbox</h3>{" "}
-                <p>See how your team can manage customer conversations from one workspace.</p>
-              </LegacyCard>
-              <LegacyCard className="demo-bento-card">
-                {" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-robot" aria-hidden="true"></i>
-                </span>{" "}
-                <h3>Chatbot &amp; Automation</h3>{" "}
-                <p>
-                  Discover visual flow building, conditional automation, AI-generated responses and human-agent
-                  handover.
-                </p>
-              </LegacyCard>
-              <LegacyCard className="demo-bento-card">
-                {" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-address-book" aria-hidden="true"></i>
-                </span>{" "}
-                <h3>Contacts &amp; Customer Management</h3>{" "}
-                <p>Explore how contact information, tags and customer data can support organised communication.</p>
-              </LegacyCard>
-              <LegacyCard className="demo-bento-card">
-                {" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-chart-line" aria-hidden="true"></i>
-                </span>{" "}
-                <h3>Integrations &amp; Analytics</h3>{" "}
-                <p>Understand how connected tools and reporting can fit into your business workflows.</p>
-              </LegacyCard>{" "}
+              {features.cards.map((c, i) => (
+                <LegacyCard key={i} className="demo-bento-card">
+                  {" "}
+                  <span className="demo-icon-box">
+                    <i className={c.icon} aria-hidden="true"></i>
+                  </span>{" "}
+                  <h3>{c.title}</h3> <p>{c.text}</p>
+                </LegacyCard>
+              ))}{" "}
             </div>{" "}
           </div>{" "}
         </div>{" "}
@@ -182,44 +83,18 @@ export function BookADemoContent() {
           <div className="plr-20">
             <div className="demo-section-header">
               {" "}
-              <h2>A Demo That Starts With Your Business Goals.</h2>{" "}
-              <p>
-                Every business uses WhatsApp differently. Your demo should reflect what you&apos;re actually trying to
-                solve.
-              </p>{" "}
+              <h2>{goals.title}</h2> <p>{goals.text}</p>{" "}
             </div>
             <div className="demo-goals-grid">
-              <LegacyCard className="demo-goal-card">
-                {" "}
-                <h3>For Marketing Teams</h3> <p>Explore campaigns, broadcasts and customer engagement workflows.</p>{" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                </span>
-              </LegacyCard>
-              <LegacyCard className="demo-goal-card">
-                {" "}
-                <h3>For Sales Teams</h3>{" "}
-                <p>See how automated conversations and organised customer interactions can support lead management.</p>{" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-handshake" aria-hidden="true"></i>
-                </span>
-              </LegacyCard>
-              <LegacyCard className="demo-goal-card">
-                {" "}
-                <h3>For Customer Support Teams</h3>{" "}
-                <p>Discover shared inbox management, chatbot automation and human handover.</p>{" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-headset" aria-hidden="true"></i>
-                </span>
-              </LegacyCard>
-              <LegacyCard className="demo-goal-card">
-                {" "}
-                <h3>For Business Owners</h3>{" "}
-                <p>Get an overview of how AI GreenTick brings your WhatsApp communication tools together.</p>{" "}
-                <span className="demo-icon-box">
-                  <i className="fa-solid fa-building" aria-hidden="true"></i>
-                </span>
-              </LegacyCard>{" "}
+              {goals.cards.map((c, i) => (
+                <LegacyCard key={i} className="demo-goal-card">
+                  {" "}
+                  <h3>{c.title}</h3> <p>{c.text}</p>{" "}
+                  <span className="demo-icon-box">
+                    <i className={c.icon} aria-hidden="true"></i>
+                  </span>
+                </LegacyCard>
+              ))}{" "}
             </div>{" "}
           </div>{" "}
         </div>{" "}
@@ -230,12 +105,8 @@ export function BookADemoContent() {
             <div className="demo-migration-box">
               <div className="demo-migration-copy">
                 {" "}
-                <h2>Already Using Another WhatsApp API Provider?</h2>{" "}
-                <p className="demo-migration-lead">You don&apos;t necessarily need to start from scratch.</p>{" "}
-                <p>
-                  If you&apos;re considering switching providers, our team can walk you through the migration process,
-                  number requirements and onboarding steps, subject to WhatsApp and Meta requirements.
-                </p>{" "}
+                <h2>{migration.title}</h2> <p className="demo-migration-lead">{migration.lead}</p>{" "}
+                <p>{migration.text}</p>{" "}
               </div>
               <div className="demo-migration-action">
                 {" "}
@@ -244,9 +115,9 @@ export function BookADemoContent() {
                   size="fintech"
                   className="shrink gap-0 thm-btn fintech-btn"
                   nativeButton={false}
-                  render={<a href="#demo-form" />}
+                  render={<a href={migration.buttonHref} />}
                 >
-                  Talk to Our Team
+                  {migration.buttonLabel}
                 </Button>{" "}
               </div>{" "}
             </div>{" "}
@@ -258,62 +129,29 @@ export function BookADemoContent() {
           <div className="plr-20">
             <div className="demo-section-header">
               {" "}
-              <h2>Why Explore AI GreenTick?</h2>{" "}
+              <h2>{why.title}</h2>{" "}
             </div>
             <div className="demo-why-grid">
-              <div className="demo-why-item">
-                {" "}
-                <span className="demo-why-check">
-                  <i className="fa-solid fa-check" aria-hidden="true"></i>
-                </span>{" "}
-                <p>One platform for WhatsApp communication and engagement.</p>{" "}
-              </div>
-              <div className="demo-why-item">
-                {" "}
-                <span className="demo-why-check">
-                  <i className="fa-solid fa-check" aria-hidden="true"></i>
-                </span>{" "}
-                <p>Visual chatbot and workflow builder.</p>{" "}
-              </div>
-              <div className="demo-why-item">
-                {" "}
-                <span className="demo-why-check">
-                  <i className="fa-solid fa-check" aria-hidden="true"></i>
-                </span>{" "}
-                <p>AI-generated customer responses.</p>{" "}
-              </div>
-              <div className="demo-why-item">
-                {" "}
-                <span className="demo-why-check">
-                  <i className="fa-solid fa-check" aria-hidden="true"></i>
-                </span>{" "}
-                <p>Campaigns and broadcast management.</p>{" "}
-              </div>
-              <div className="demo-why-item">
-                {" "}
-                <span className="demo-why-check">
-                  <i className="fa-solid fa-check" aria-hidden="true"></i>
-                </span>{" "}
-                <p>Shared team inbox for customer conversations.</p>{" "}
-              </div>
-              <div className="demo-why-item">
-                {" "}
-                <span className="demo-why-check">
-                  <i className="fa-solid fa-check" aria-hidden="true"></i>
-                </span>{" "}
-                <p>Assistance with onboarding and migration, without a separate setup assistance fee.</p>{" "}
-              </div>{" "}
+              {why.items.map((it, i) => (
+                <div key={i} className="demo-why-item">
+                  {" "}
+                  <span className="demo-why-check">
+                    <i className="fa-solid fa-check" aria-hidden="true"></i>
+                  </span>{" "}
+                  <p>{it.text}</p>{" "}
+                </div>
+              ))}{" "}
             </div>{" "}
           </div>{" "}
         </div>{" "}
       </section>
-      <FaqSection items={ACCORDION_1} />
+      <FaqSection items={faq.items.map((it) => ({ q: it.q, a: <p>{it.a}</p> }))} />
       <CtaSection
         id="book-cta"
-        title="Ready to See AI GreenTick in Action?"
-        paragraphs={["Discover a smarter way to manage customer conversations, automate communication and grow your business on WhatsApp."]}
-        primary={{ label: "Book Your Personalised Demo", href: "#demo-form" }}
-        secondary={{ label: "Start Free Trial", href: "https://ai-greentick-dashboard-one.vercel.app/signup" }}
+        title={cta.title}
+        paragraphs={cta.paragraphs.map((p) => p.text)}
+        primary={{ label: cta.primaryLabel, href: cta.primaryHref }}
+        secondary={{ label: cta.secondaryLabel, href: cta.secondaryHref }}
       />{" "}
     </div>
   );
