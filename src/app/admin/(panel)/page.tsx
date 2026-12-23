@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePageSession } from "@/lib/server/page";
-import { ADMIN_NAV } from "@/lib/admin/nav";
 import { listSectionsAdmin } from "@/lib/server/content";
+import { countUnread } from "@/lib/server/forms/store";
 
 export default async function Dashboard() {
   const s = await requirePageSession();
@@ -25,10 +25,14 @@ export default async function Dashboard() {
           </p>
         </div>
       )}
-      <div className="adm-card">
-        <h2 style={{ marginTop: 0 }}>Coming next</h2>
-        <p>{ADMIN_NAV.filter((n) => n.status === "planned").map((n) => n.label).join(", ")}.</p>
-      </div>
+      {can("forms.read") && (
+        <div className="adm-card">
+          <h2 style={{ marginTop: 0 }}>Form data</h2>
+          <p>
+            {countUnread()} unread. Nobody is notified by email: leads wait here until someone opens the inbox. <Link href="/admin/forms">Open the inbox</Link>
+          </p>
+        </div>
+      )}
     </>
   );
 }
