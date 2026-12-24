@@ -21,6 +21,6 @@ export const PATCH = route<{ alt: string }, { id: string }>(
 );
 
 export const DELETE = route<undefined, { id: string }>({ permission: "media.delete" }, async ({ params, user, ip }) => {
-  deleteMedia(user!, ip, okId(params.id));
+  await deleteMedia(user!, ip, okId(params.id));
   return { deleted: true };
 });
