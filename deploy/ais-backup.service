@@ -1,0 +1,12 @@
+[Unit]
+Description=AI GreenTick daily backup (database + uploads)
+
+[Service]
+Type=oneshot
+User=ais
+Group=ais
+ExecStart=/usr/local/bin/ais-backup
+Environment=DATA_DIR=/var/lib/ais
+Environment=KEEP_DAYS=14
+Nice=10
+IOSchedulingClass=idle
