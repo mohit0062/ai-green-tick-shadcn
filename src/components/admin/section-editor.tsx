@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, EyeIcon, MonitorIcon, PlusIcon, SaveIcon, SendIcon, SmartphoneIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CircleCheckIcon, EllipsisIcon, XIcon, EyeIcon, MonitorIcon, PlusIcon, SaveIcon, SendIcon, SmartphoneIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { errText, useAdmin, useApi } from "./client";
 import type { FieldDef } from "@/lib/cms/schema";
 import { ImageField } from "./image-field";
@@ -168,6 +168,12 @@ function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; o
   );
 }
 
+const GROUP_HELP: Record<string, string> = {
+  "Words and settings": "The titles and text of this section.",
+  Pictures: "Choose a picture from your library. Upload new ones on the Pictures screen.",
+  "Buttons and links": "Where a button or link takes the visitor.",
+};
+
 /** Folds the flat field list into a few plain-word groups. The order of the first field in each group is kept. */
 function groupFields(fields: FieldDef[]) {
   const groups: { title: string; fields: FieldDef[] }[] = [];
@@ -218,6 +224,30 @@ export function SectionEditor({ initial, previewPath = "/" }: { initial: Data; p
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  // Leaving through a link of the admin (menu, breadcrumb) with unsaved changes asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || e.defaultPrevented) return;
+      if (!window.confirm("You have changes that are not saved. Leave this page anyway?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [dirty]);
+
+  // A short pop-up in plain words after Save, Publish or a problem.
+  const [toast, setToast] = useState<Note>(null);
+  useEffect(() => {
+    if (!note) return;
+    setToast(note);
+    const t = setTimeout(() => setToast(null), note.kind === "err" ? 9000 : 4000);
+    return () => clearTimeout(t);
+  }, [note]);
 
   const fail = (what: string, r: Parameters<typeof errText>[0]) => setNote({ kind: "err", text: `${what} ${errText(r)} Check the fields and try again.` });
 
@@ -353,6 +383,7 @@ export function SectionEditor({ initial, previewPath = "/" }: { initial: Data; p
                         {list !== null ? ` (${list})` : ""}
                       </AccordionTrigger>
                       <AccordionContent className="pb-4">
+                        {GROUP_HELP[g.title] && <p className="m-0 mb-4 text-sm text-muted-foreground">{GROUP_HELP[g.title]}</p>}
                         <FieldGroup>
                           {g.fields.map((f) => (
                             <FieldInput key={f.name} id={`f-${f.name}`} f={f} value={form[f.name]} onChange={(v) => setForm({ ...form, [f.name]: v })} />
@@ -460,6 +491,21 @@ export function SectionEditor({ initial, previewPath = "/" }: { initial: Data; p
           </div>
         </div>
       </div>
+
+      {toast && (
+        <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-50 flex justify-center sm:left-auto sm:justify-end">
+          <div
+            role={toast.kind === "err" ? "alert" : "status"}
+            className={`pointer-events-auto flex max-w-md items-start gap-2 rounded-lg border bg-background px-4 py-3 text-sm text-foreground shadow-lg ${toast.kind === "err" ? "border-destructive" : "border-primary"}`}
+          >
+            {toast.kind === "err" ? <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" /> : <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-primary" />}
+            <span className="min-w-0">{toast.text}</span>
+            <button type="button" aria-label="Close message" onClick={() => setToast(null)} className="-my-2 -mr-3 ml-1 flex size-11 shrink-0 items-center justify-center rounded-md bg-transparent text-muted-foreground hover:text-foreground">
+              <XIcon className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="adm-publishbar flex flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-3 shadow-[0_-4px_16px_rgb(15_23_42/0.05)] md:px-6">
         <div className="flex min-w-0 items-center gap-2" role={note?.kind === "err" ? "alert" : "status"}>

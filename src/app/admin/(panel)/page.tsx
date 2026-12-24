@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightIcon, DatabaseBackupIcon, FileTextIcon, FilesIcon, ImagePlusIcon, InboxIcon, Link2Icon, MessageSquareIcon, PencilLineIcon } from "lucide-react";
+import { ArrowRightIcon, DatabaseBackupIcon, FilesIcon, MessageSquareIcon, PencilLineIcon } from "lucide-react";
 import { requirePageSession } from "@/lib/server/page";
 import { listSectionsAdmin } from "@/lib/server/content";
 import { countUnread } from "@/lib/server/forms/store";
@@ -63,16 +63,9 @@ export default async function Dashboard() {
     },
   ].filter(Boolean) as { key: string; label: string; value: React.ReactNode; note: string; icon: typeof FilesIcon; href: string; link: string }[];
 
-  const tiles = [
-    can("content.read") && { href: "/admin/content", icon: FileTextIcon, title: "Change page words", text: "Home, pricing, about and more." },
-    can("forms.read") && { href: "/admin/forms", icon: InboxIcon, title: "Read messages", text: "New leads from your forms.", count: unread },
-    can("media.read") && { href: "/admin/media", icon: ImagePlusIcon, title: "Add a picture", text: "Upload once, use anywhere." },
-    can("menus.manage") && { href: "/admin/menus", icon: Link2Icon, title: "Edit menus", text: "Top bar and footer links." },
-  ].filter(Boolean) as { href: string; icon: typeof FileTextIcon; title: string; text: string; count?: number }[];
-
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={`Hi ${s.user.name}`} description="This is your home screen. See what needs you, then pick a job." />
+      <PageHeader title={`Hi ${s.user.name}`} description="This is your dashboard. See what needs you, then pick a page to edit." />
 
       {stats.length > 0 && (
         <section aria-label="At a glance" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -127,36 +120,6 @@ export default async function Dashboard() {
                   </Button>
                 </CardFooter>
               </Card>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {tiles.length > 0 && (
-        <section aria-labelledby="jobs" className="flex flex-col gap-3">
-          <h2 id="jobs" className="m-0 font-heading text-base font-semibold text-foreground">
-            What do you want to do?
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {tiles.map((t, i) => (
-              <Link key={t.href} href={t.href} className="group rounded-xl no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Card className={i === 0 ? "h-full bg-primary text-primary-foreground transition-colors group-hover:bg-primary/90" : "h-full transition-colors group-hover:bg-muted"}>
-                  <CardHeader>
-                    <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                      <t.icon className="size-4" />
-                    </span>
-                    <CardTitle className={i === 0 ? "text-primary-foreground" : "text-foreground"}>{t.title}</CardTitle>
-                    <CardDescription className={i === 0 ? "text-primary-foreground/80" : undefined}>{t.text}</CardDescription>
-                    {t.count ? (
-                      <CardAction>
-                        <Badge variant="secondary" className="bg-accent text-accent-foreground">
-                          {t.count} new
-                        </Badge>
-                      </CardAction>
-                    ) : null}
-                  </CardHeader>
-                </Card>
-              </Link>
             ))}
           </div>
         </section>

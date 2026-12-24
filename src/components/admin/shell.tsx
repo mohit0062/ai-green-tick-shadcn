@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, type ComponentType, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   CalendarCheckIcon,
+  ChevronDownIcon,
   ChevronsUpDownIcon,
   CodeIcon,
   HomeIcon,
@@ -13,7 +14,6 @@ import {
   TagIcon,
   DatabaseBackupIcon,
   FileTextIcon,
-  FilesIcon,
   HistoryIcon,
   ImageIcon,
   LayoutDashboardIcon,
@@ -52,24 +52,24 @@ import {
 type Icon = ComponentType<{ "data-icon"?: string; className?: string }>;
 
 /** Plain-word menu in groups. Keys match src/lib/admin/nav.ts. A group or item the role may not use is not shown. */
-const GROUPS: { id: string; label: string | null; items: { key: string; label: string; icon: Icon }[] }[] = [
-  { id: "home", label: null, items: [{ key: "dashboard", label: "Home", icon: LayoutDashboardIcon }] },
-  {
-    id: "website",
-    label: "Website",
-    items: [
-      { key: "content", label: "All page text", icon: FileTextIcon },
-      { key: "menus", label: "Menus", icon: Link2Icon },
-      { key: "seo", label: "Search appearance", icon: SearchIcon },
-      { key: "pages", label: "Pages", icon: FilesIcon },
-    ],
-  },
+const GROUPS: { id: string; label: string | null; collapsible?: boolean; items: { key: string; label: string; icon: Icon }[] }[] = [
+  { id: "home", label: null, items: [{ key: "dashboard", label: "Dashboard", icon: LayoutDashboardIcon }] },
+  { id: "website", label: "Website pages", items: [] },
   {
     id: "inbox",
-    label: "Inbox and files",
+    label: "Inbox",
     items: [
       { key: "forms", label: "Messages", icon: MessageSquareIcon },
       { key: "media", label: "Pictures", icon: ImageIcon },
+    ],
+  },
+  {
+    id: "site",
+    label: "Site",
+    items: [
+      { key: "menus", label: "Menus", icon: Link2Icon },
+      { key: "seo", label: "Search appearance", icon: SearchIcon },
+      { key: "settings", label: "Site settings", icon: SettingsIcon },
     ],
   },
   {
@@ -78,16 +78,17 @@ const GROUPS: { id: string; label: string | null; items: { key: string; label: s
     items: [
       { key: "users", label: "People", icon: UsersIcon },
       { key: "roles", label: "Roles", icon: ShieldCheckIcon },
-      { key: "audit", label: "Change history", icon: HistoryIcon },
     ],
   },
   {
-    id: "settings",
-    label: "Settings",
+    id: "advanced",
+    label: "Advanced",
+    collapsible: true,
     items: [
-      { key: "settings", label: "Site settings", icon: SettingsIcon },
       { key: "backups", label: "Backups", icon: DatabaseBackupIcon },
-      { key: "code", label: "Code editor (advanced)", icon: CodeIcon },
+      { key: "code", label: "Code editor", icon: CodeIcon },
+      { key: "audit", label: "Change history", icon: HistoryIcon },
+      { key: "content", label: "All page text", icon: FileTextIcon },
     ],
   },
 ];
@@ -96,6 +97,50 @@ const PAGE_ICONS: Record<string, Icon> = { home: HomeIcon, about: InfoIcon, pric
 
 function isOn(path: string, href: string) {
   return href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/");
+}
+
+function NavGroup({ g, path, activePage, unread }: { g: ResolvedGroup; path: string; activePage?: string; unread: number }) {
+  const active = (i: ResolvedGroup["items"][number]) => isOn(path, i.href) && !(i.key === "content" && activePage);
+  const hasActive = g.items.some(active);
+  const [open, setOpen] = useState(false);
+  const shown = !g.collapsible || open || hasActive;
+  return (
+    <SidebarGroup>
+      {g.label &&
+        (g.collapsible ? (
+          <button
+            type="button"
+            data-slot="sidebar-group-toggle"
+            aria-expanded={shown}
+            onClick={() => setOpen(!open)}
+            className="flex min-h-11 w-full items-center justify-between rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring group-data-[state=collapsed]/sidebar:hidden"
+          >
+            {g.label}
+            <ChevronDownIcon className={"size-4 transition-transform " + (shown ? "rotate-180" : "")} />
+          </button>
+        ) : (
+          <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
+        ))}
+      {shown && (
+        <SidebarMenu>
+          {g.items.map((i) => (
+            <SidebarMenuItem key={i.key}>
+              <SidebarMenuButton isActive={active(i)} title={i.label} render={<Link href={i.href} aria-current={active(i) ? "page" : undefined} />}>
+                <i.icon data-icon="inline-start" />
+                <span>{i.label}</span>
+                {i.key === "forms" && unread > 0 && (
+                  <SidebarMenuBadge>
+                    {unread}
+                    <span className="sr-only"> new</span>
+                  </SidebarMenuBadge>
+                )}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      )}
+    </SidebarGroup>
+  );
 }
 
 function AppSidebar({ groups, pages, activePage, path, unread, name, role }: { groups: ResolvedGroup[]; pages: PageSummary[]; activePage?: string; path: string; unread: number; name: string; role: string }) {
@@ -115,52 +160,35 @@ function AppSidebar({ groups, pages, activePage, path, unread, name, role }: { g
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        {groups.map((g) => (
-          <Fragment key={g.id}>
-          {g.id === "website" && pages.length > 0 && (
-            <SidebarGroup>
-              <SidebarGroupLabel>Website pages</SidebarGroupLabel>
-              <SidebarMenu>
-                {pages.map((p) => {
-                  const Icon = PAGE_ICONS[p.slug] ?? FileTextIcon;
-                  const on = activePage === p.slug;
-                  return (
-                    <SidebarMenuItem key={p.slug}>
-                      <SidebarMenuButton isActive={on} title={p.name} render={<Link href={`/admin/content?page=${p.slug}`} aria-current={on ? "page" : undefined} />}>
-                        <Icon data-icon="inline-start" />
-                        <span>{p.name}</span>
-                        <SidebarMenuBadge>
-                          {p.sections}
-                          <span className="sr-only"> sections</span>
-                        </SidebarMenuBadge>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroup>
-          )}
-          <SidebarGroup>
-            {g.label && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
-            <SidebarMenu>
-              {g.items.map((i) => (
-                <SidebarMenuItem key={i.key}>
-                  <SidebarMenuButton isActive={isOn(path, i.href) && !(i.key === "content" && activePage)} title={i.label} render={<Link href={i.href} aria-current={isOn(path, i.href) && !(i.key === "content" && activePage) ? "page" : undefined} />}>
-                    <i.icon data-icon="inline-start" />
-                    <span>{i.label}</span>
-                    {i.key === "forms" && unread > 0 && (
-                      <SidebarMenuBadge>
-                        {unread}
-                        <span className="sr-only"> new</span>
-                      </SidebarMenuBadge>
-                    )}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-          </Fragment>
-        ))}
+        {groups.map((g) =>
+          g.id === "website" ? (
+            pages.length > 0 && (
+              <SidebarGroup key={g.id}>
+                <SidebarGroupLabel>Website pages</SidebarGroupLabel>
+                <SidebarMenu>
+                  {pages.map((p) => {
+                    const Icon = PAGE_ICONS[p.slug] ?? FileTextIcon;
+                    const on = activePage === p.slug;
+                    return (
+                      <SidebarMenuItem key={p.slug}>
+                        <SidebarMenuButton isActive={on} title={p.name} render={<Link href={`/admin/content?page=${p.slug}`} aria-current={on ? "page" : undefined} />}>
+                          <Icon data-icon="inline-start" />
+                          <span>{p.name}</span>
+                          <SidebarMenuBadge>
+                            {p.sections}
+                            <span className="sr-only"> sections</span>
+                          </SidebarMenuBadge>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroup>
+            )
+          ) : (
+            <NavGroup key={g.id} g={g} path={path} activePage={activePage} unread={unread} />
+          ),
+        )}
       </SidebarContent>
       <SidebarFooter>
         <p className="m-0 px-2 py-1 text-xs text-muted-foreground group-data-[state=collapsed]/sidebar:hidden">
@@ -213,7 +241,7 @@ function AccountMenu({ name, role }: { name: string; role: string }) {
   );
 }
 
-type ResolvedGroup = { id: string; label: string | null; items: { key: string; label: string; icon: Icon; href: string }[] };
+type ResolvedGroup = { id: string; label: string | null; collapsible?: boolean; items: { key: string; label: string; icon: Icon; href: string }[] };
 
 function Inner({
   groups,
@@ -262,7 +290,7 @@ function Inner({
                 {sub ? (
                   <BreadcrumbLink render={<Link href={current!.href} />}>{current?.label}</BreadcrumbLink>
                 ) : (
-                  <BreadcrumbPage>{openPage?.name ?? current?.label ?? "Admin"}</BreadcrumbPage>
+                  <BreadcrumbPage>{openPage?.name ?? current?.label ?? (path.startsWith("/admin/pages") ? "All website pages" : "Admin")}</BreadcrumbPage>
                 )}
               </BreadcrumbItem>
               {sub && (
@@ -308,7 +336,7 @@ export function AdminShell({
   const groups: ResolvedGroup[] = GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((i) => allowed.has(i.key)).map((i) => ({ ...i, href: allowed.get(i.key)!.href })),
-  })).filter((g) => g.items.length);
+  })).filter((g) => g.items.length || g.id === "website");
   return (
     <AdminProvider csrf={csrf} permissions={permissions}>
       <SidebarProvider>

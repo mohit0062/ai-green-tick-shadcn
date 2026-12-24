@@ -19,7 +19,7 @@ export default async function PagesList() {
     changed: Boolean(seo[p.path]),
   }));
   const link = (p: (typeof rows)[number]) => (
-    <a href={p.path} target="_blank" rel="noopener noreferrer" className="text-muted-foreground">
+    <a href={p.path} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-muted-foreground md:min-h-0">
       {p.path}
       <span className="sr-only"> (opens the live page in a new tab)</span>
     </a>

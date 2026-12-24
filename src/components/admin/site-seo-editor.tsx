@@ -6,13 +6,19 @@ import { ImageField } from "./image-field";
 import { PageHeader } from "./page-header";
 import type { SeoPage } from "@/lib/cms/seo-pages";
 import type { SeoOverride } from "@/lib/cms/site-content";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 type Overrides = Record<string, SeoOverride>;
 
 function Row({ page, initial, onSaved }: { page: SeoPage; initial: SeoOverride | null; onSaved: (path: string, o: SeoOverride | null) => void }) {
   const api = useApi();
   const m = useMessage();
-  const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: initial?.title ?? "", description: initial?.description ?? "", canonical: initial?.canonical ?? "", ogImage: initial?.ogImage ?? "" });
   const [busy, setBusy] = useState(false);
   const id = `seo-${page.key}`;
@@ -28,40 +34,49 @@ function Row({ page, initial, onSaved }: { page: SeoPage; initial: SeoOverride |
   }
 
   return (
-    <div className="adm-card">
-      <h2 style={{ marginTop: 0 }}>
-        {page.label} <small>({page.path})</small> {initial ? <span className="adm-badge">customised</span> : <span className="adm-badge gray">built-in</span>}
-      </h2>
-      <p>
-        <small>
-          Built-in title: {page.title}
-          <br />
-          Built-in description: {page.description}
-        </small>
-      </p>
-      <button type="button" className="sec" onClick={() => setOpen(!open)}>
-        {open ? "Close" : "Edit"}
-      </button>
-      {open && (
-        <div>
+    <AccordionItem value={page.key}>
+      <AccordionTrigger className="min-h-11 py-2 text-sm hover:no-underline">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-medium text-foreground">{page.label}</span>
+          <span className="text-xs font-normal text-muted-foreground">{page.path}</span>
+          {initial ? <Badge>Changed by you</Badge> : <Badge variant="secondary">Built-in</Badge>}
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="pb-4">
+        <FieldGroup className="gap-4">
           {m.el}
-          <label htmlFor={`${id}-t`}>Title (max 120)</label>
-          <input id={`${id}-t`} value={f.title} placeholder={page.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-          <label htmlFor={`${id}-d`}>Description (max 320)</label>
-          <textarea id={`${id}-d`} value={f.description} placeholder={page.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-          <label htmlFor={`${id}-c`}>Canonical URL</label>
-          <input id={`${id}-c`} value={f.canonical} placeholder="https://... or /path. Empty = none." onChange={(e) => setF({ ...f, canonical: e.target.value })} />
-          <ImageField id={`${id}-o`} label="Share image (Open Graph)" value={f.ogImage} onChange={(v) => setF({ ...f, ogImage: v })} help="1200x630 works best. Empty = none." />
-          <p>
-            <small>An empty field keeps the built-in value. Saving all four empty removes the override.</small>
-          </p>
-          <div className="adm-row">
-            <button disabled={busy} onClick={() => save(f)}>
+          <div className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+            <p className="m-0">
+              <span className="font-medium text-foreground">Built-in title:</span> {page.title}
+            </p>
+            <p className="m-0 mt-1">
+              <span className="font-medium text-foreground">Built-in description:</span> {page.description}
+            </p>
+          </div>
+          <Field>
+            <FieldLabel htmlFor={`${id}-t`}>Title</FieldLabel>
+            <Input id={`${id}-t`} className="h-9" value={f.title} placeholder={page.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+            <FieldDescription>The big blue line in Google. Up to 120 letters.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${id}-d`}>Description</FieldLabel>
+            <Textarea id={`${id}-d`} value={f.description} placeholder={page.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+            <FieldDescription>The short text under the title. Up to 320 letters.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${id}-c`}>Main web address (canonical)</FieldLabel>
+            <Input id={`${id}-c`} className="h-9" value={f.canonical} placeholder="https://... or /path" onChange={(e) => setF({ ...f, canonical: e.target.value })} />
+            <FieldDescription>Only change this if you know why. Empty means none.</FieldDescription>
+          </Field>
+          <ImageField id={`${id}-o`} label="Share picture" value={f.ogImage} onChange={(v) => setF({ ...f, ogImage: v })} help="Shown when the page is shared. 1200x630 works best. Empty means none." />
+          <p className="m-0 text-sm text-muted-foreground">An empty field keeps the built-in value. If you save all four empty, your change is removed.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" disabled={busy} onClick={() => save(f)}>
               Save
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="sec"
+              variant="outline"
               disabled={busy || !initial}
               onClick={() => {
                 const empty = { title: "", description: "", canonical: "", ogImage: "" };
@@ -70,32 +85,42 @@ function Row({ page, initial, onSaved }: { page: SeoPage; initial: SeoOverride |
               }}
             >
               Reset to built-in
-            </button>
+            </Button>
           </div>
-        </div>
-      )}
-    </div>
+        </FieldGroup>
+      </AccordionContent>
+    </AccordionItem>
   );
 }
 
 export function SiteSeoEditor({ pages, overrides }: { pages: SeoPage[]; overrides: Overrides }) {
   const [ov, setOv] = useState(overrides);
   return (
-    <>
+    <div className="flex flex-col gap-6 [&>div:first-child]:mb-0">
       <PageHeader title="Search appearance" description="How each page looks in Google results and when it is shared: title, description and picture." />
-      {pages.map((p) => (
-        <Row
-          key={p.key}
-          page={p}
-          initial={ov[p.path] ?? null}
-          onSaved={(path, o) => {
-            const next = { ...ov };
-            if (o) next[path] = o;
-            else delete next[path];
-            setOv(next);
-          }}
-        />
-      ))}
-    </>
+      <Card>
+        <CardHeader>
+          <CardTitle>Your pages</CardTitle>
+          <CardDescription>{pages.length} pages. Tap a page to change how it shows in search.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Accordion className="rounded-lg border px-3">
+            {pages.map((p) => (
+              <Row
+                key={p.key}
+                page={p}
+                initial={ov[p.path] ?? null}
+                onSaved={(path, o) => {
+                  const next = { ...ov };
+                  if (o) next[path] = o;
+                  else delete next[path];
+                  setOv(next);
+                }}
+              />
+            ))}
+          </Accordion>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

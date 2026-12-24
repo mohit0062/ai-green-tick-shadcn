@@ -118,7 +118,7 @@ export function MediaLibrary({ items: first, canUpload, canDelete }: { items: Li
             {shown.map((i) => (
               <Card key={i.id} size="sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={i.url} alt={alts[i.id] ?? ""} loading="lazy" className="h-36 w-full bg-muted object-contain" />
+                <img src={i.url} alt={alts[i.id] ?? ""} loading="lazy" className="h-44 w-full bg-muted object-contain" />
                 <CardHeader>
                   <CardTitle className="wrap-anywhere">{i.originalName || i.id}</CardTitle>
                   <CardDescription>
@@ -126,7 +126,13 @@ export function MediaLibrary({ items: first, canUpload, canDelete }: { items: Li
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
-                  {i.usedBy.length > 0 ? <Badge className="h-auto w-fit whitespace-normal">In use: {i.usedBy.join(", ")}</Badge> : <span className="text-xs text-muted-foreground">Not used anywhere yet.</span>}
+                  {i.usedBy.length > 0 ? (
+                    <Badge className="h-auto w-fit whitespace-normal">Used on: {i.usedBy.join(", ")}</Badge>
+                  ) : (
+                    <Badge variant="secondary" className="w-fit">
+                      Not used yet
+                    </Badge>
+                  )}
                   <Field>
                     <FieldLabel htmlFor={`alt-${i.id}`}>Picture description</FieldLabel>
                     <Input id={`alt-${i.id}`} type="text" className="h-9" maxLength={200} value={alts[i.id] ?? ""} disabled={!canUpload} onChange={(e) => setAlts((a) => ({ ...a, [i.id]: e.target.value }))} />

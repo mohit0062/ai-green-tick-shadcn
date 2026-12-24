@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { errText, useApi, useMessage } from "./client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 type Role = { id: number; key: string; name: string; description: string; builtin: boolean; permissions: string[]; userCount: number };
 type Perm = { key: string; description: string; group: string };
@@ -32,79 +39,122 @@ export function RolesManager({ roles, permissions, canManage }: { roles: Role[];
 
   const groups = [...new Set(permissions.map((p) => p.group))];
   return (
-    <>
+    <div className="flex flex-col gap-6">
       {m.el}
       {canManage && (
-        <div className="adm-card">
-          <label htmlFor="cp">Your password (needed for changes)</label>
-          <input id="cp" type="password" autoComplete="current-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Confirm it is you</CardTitle>
+            <CardDescription>Type your own password once. It is needed to add, change or delete a role.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Field className="max-w-sm">
+              <FieldLabel htmlFor="cp">Your password</FieldLabel>
+              <Input id="cp" type="password" className="h-9" autoComplete="current-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </Field>
+          </CardContent>
+        </Card>
       )}
-      {roles.map((r) => (
-        <div className="adm-card" key={r.id}>
-          <h3>
-            {r.name} {r.builtin && <span className="adm-badge gray">built-in</span>}
-          </h3>
-          <p>
-            {r.description} ({r.userCount} user{r.userCount === 1 ? "" : "s"})
-          </p>
-          <p>
-            <small>{r.key === "super_admin" ? "All permissions, including ones added later." : r.permissions.join(", ") || "No permissions."}</small>
-          </p>
-          {canManage && !r.builtin && (
-            <div className="adm-row">
-              <button className="sec" onClick={() => setEditing({ id: r.id, name: r.name, description: r.description, permissions: r.permissions })}>
-                Edit
-              </button>
-              <button className="danger" onClick={() => remove(r.id)}>
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
-      ))}
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {roles.map((r) => (
+          <Card key={r.id}>
+            <CardHeader>
+              <CardTitle>{r.name}</CardTitle>
+              <CardDescription>
+                {r.description} ({r.userCount} {r.userCount === 1 ? "person" : "people"})
+              </CardDescription>
+              {r.builtin && (
+                <CardAction>
+                  <Badge variant="secondary">Built-in</Badge>
+                </CardAction>
+              )}
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              {r.key === "super_admin" ? "Can do everything, including things added later." : r.permissions.length ? `Can do ${r.permissions.length} things.` : "Can do nothing yet."}
+              {r.key !== "super_admin" && r.permissions.length > 0 && (
+                <details className="mt-2">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-foreground">See the list</summary>
+                  <p className="m-0 break-words">{r.permissions.join(", ")}</p>
+                </details>
+              )}
+            </CardContent>
+            {canManage && !r.builtin && (
+              <CardFooter className="flex-wrap gap-2 bg-transparent">
+                <Button variant="outline" onClick={() => setEditing({ id: r.id, name: r.name, description: r.description, permissions: r.permissions })}>
+                  Edit
+                </Button>
+                <Button variant="destructive" onClick={() => remove(r.id)}>
+                  <Trash2Icon data-icon="inline-start" />
+                  Delete
+                </Button>
+              </CardFooter>
+            )}
+          </Card>
+        ))}
+      </div>
+
       {canManage && !editing && (
-        <button onClick={() => setEditing({ id: null, name: "", description: "", permissions: [] })}>New custom role</button>
-      )}
-      {editing && (
-        <div className="adm-card">
-          <h2 style={{ marginTop: 0 }}>{editing.id ? "Edit role" : "New role"}</h2>
-          <label htmlFor="r-name">Name</label>
-          <input id="r-name" type="text" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-          <label htmlFor="r-desc">Description</label>
-          <input id="r-desc" type="text" value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
-          {groups.map((g) => (
-            <fieldset key={g} style={{ border: "1px solid #e5e7eb", borderRadius: 8, marginTop: 12 }}>
-              <legend>{g}</legend>
-              {permissions
-                .filter((p) => p.group === g)
-                .map((p) => (
-                  <label key={p.key} style={{ fontWeight: 400, display: "flex", gap: 8, alignItems: "flex-start" }}>
-                    <input
-                      type="checkbox"
-                      checked={editing.permissions.includes(p.key)}
-                      onChange={(e) =>
-                        setEditing({
-                          ...editing,
-                          permissions: e.target.checked ? [...editing.permissions, p.key] : editing.permissions.filter((x) => x !== p.key),
-                        })
-                      }
-                    />
-                    <span>
-                      <code>{p.key}</code> {p.description}
-                    </span>
-                  </label>
-                ))}
-            </fieldset>
-          ))}
-          <div className="adm-row">
-            <button onClick={save}>Save role</button>
-            <button className="sec" onClick={() => setEditing(null)}>
-              Cancel
-            </button>
-          </div>
+        <div>
+          <Button onClick={() => setEditing({ id: null, name: "", description: "", permissions: [] })}>
+            <PlusIcon data-icon="inline-start" />
+            New custom role
+          </Button>
         </div>
       )}
-    </>
+
+      {editing && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{editing.id ? "Edit role" : "New role"}</CardTitle>
+            <CardDescription>Tick only what this role needs.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="r-name">Name</FieldLabel>
+                <Input id="r-name" type="text" className="h-9" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="r-desc">Short description</FieldLabel>
+                <Input id="r-desc" type="text" className="h-9" value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+                <FieldDescription>One line that tells people what this role is for.</FieldDescription>
+              </Field>
+              {groups.map((g) => (
+                <FieldSet key={g}>
+                  <FieldLegend className="capitalize">{g}</FieldLegend>
+                  {permissions
+                    .filter((p) => p.group === g)
+                    .map((p) => (
+                      <label key={p.key} className="flex min-h-11 items-start gap-3 text-sm text-foreground">
+                        <Checkbox
+                          className="mt-0.5"
+                          checked={editing.permissions.includes(p.key)}
+                          onCheckedChange={(on) =>
+                            setEditing({
+                              ...editing,
+                              permissions: on ? [...editing.permissions, p.key] : editing.permissions.filter((x) => x !== p.key),
+                            })
+                          }
+                        />
+                        <span className="min-w-0">
+                          {p.description}
+                          <span className="block break-words text-xs text-muted-foreground">{p.key}</span>
+                        </span>
+                      </label>
+                    ))}
+                </FieldSet>
+              ))}
+            </FieldGroup>
+          </CardContent>
+          <CardFooter className="flex-wrap gap-2">
+            <Button onClick={save}>Save role</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+          </CardFooter>
+        </Card>
+      )}
+    </div>
   );
 }
