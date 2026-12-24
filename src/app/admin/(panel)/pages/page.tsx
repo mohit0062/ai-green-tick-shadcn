@@ -32,7 +32,7 @@ export default async function PagesList() {
         </Button>
       )}
       {p.n ? (
-        <Button nativeButton={false} variant="outline" className={full ? "w-full" : undefined} render={<Link href="/admin/content" />}>
+        <Button nativeButton={false} variant="outline" className={full ? "w-full" : undefined} render={<Link href={`/admin/content?page=${p.key}`} />}>
           {p.n === 1 ? "1 section" : `${p.n} sections`}
         </Button>
       ) : (
