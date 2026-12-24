@@ -292,7 +292,7 @@ t("custom role without content.edit -> 403", r.status === 403);
 r = await s.req(`/api/admin/roles/${rid}`, { method: "DELETE", body: { confirmPassword: sup.pw } });
 t("role in use cannot be deleted -> 409", r.status === 409);
 // ---- users.manage alone cannot raise anyone (G8) and cannot disable itself (G10)
-r = await s.req("/api/admin/roles", { method: "POST", body: { name: "Users Only", description: "d", permissions: ["users.manage", "content.read"], confirmPassword: sup.pw } });
+r = await s.req("/api/admin/roles", { method: "POST", body: { name: "Users Only", description: "d", permissions: ["users.manage", "content.read", "forms.read", "campaigns.read"], confirmPassword: sup.pw } });
 t("super admin creates 'Users Only' role", r.status === 200, r.text.slice(0, 200));
 const uo = await mkUser("users_only", "uo");
 const uc = new Client();

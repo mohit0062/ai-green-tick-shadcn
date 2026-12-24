@@ -15,16 +15,16 @@ const t = (n, c) => {
 // Needs DATABASE_URL pointing at a FRESH throwaway database with `prisma migrate deploy` applied (it writes one audit row that can never be deleted).
 const db = openSyncDb();
 const migs = db.prepare("SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY migration_name").all();
-t("all 3 Prisma migrations applied", migs.length === 3 && migs.every((m) => m.finished_at) && migs[0].migration_name.endsWith("_init"));
-t("permissions seeded (24)", db.prepare("SELECT COUNT(*) n FROM permissions").get().n === 24);
+t("all 4 Prisma migrations applied", migs.length === 4 && migs.every((m) => m.finished_at) && migs[0].migration_name.endsWith("_init"));
+t("permissions seeded (27)", db.prepare("SELECT COUNT(*) n FROM permissions").get().n === 27);
 t("built-in roles seeded", db.prepare("SELECT COUNT(*) n FROM roles WHERE builtin = true").get().n === 3);
 t("role id counter is past the seeded ids", db.prepare("INSERT INTO roles (key, name) VALUES ('zz_unit', 'zz') RETURNING id").get().id === 4);
 db.prepare("DELETE FROM roles WHERE key = 'zz_unit'").run();
 const perms = (role) =>
   db.prepare("SELECT COUNT(*) n FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = ?").get(role).n;
-t("viewer has exactly 1 permission", perms("viewer") === 1);
+t("viewer has exactly 3 permissions (content, leads and campaigns read)", perms("viewer") === 3);
 t("editor has no users/roles permissions", db.prepare("SELECT COUNT(*) n FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.key='editor' AND (rp.permission LIKE 'users.%' OR rp.permission LIKE 'roles.%')").get().n === 0);
-t("viewer has no write permission", db.prepare("SELECT COUNT(*) n FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.key='viewer' AND rp.permission != 'content.read'").get().n === 0);
+t("viewer has no write permission", db.prepare("SELECT COUNT(*) n FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.key='viewer' AND rp.permission NOT IN ('content.read', 'forms.read', 'campaigns.read')").get().n === 0);
 db.prepare("INSERT INTO audit_log (action, summary) VALUES ('x','y')").run();
 let blocked = 0;
 for (const sql of ["UPDATE audit_log SET summary='z'", "DELETE FROM audit_log", "TRUNCATE audit_log"]) {

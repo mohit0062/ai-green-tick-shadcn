@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { DownloadIcon, InboxIcon, SearchIcon } from "lucide-react";
 import { requirePageSession } from "@/lib/server/page";
-import { countUnread, listSubmissions } from "@/lib/server/forms/store";
-import { FORM_KEYS, STATUSES } from "@/lib/server/forms/schemas";
+import { assignableUsers, countUnread, leadCampaigns, listSubmissions, type SubmissionRow } from "@/lib/server/forms/store";
+import { FORM_KEYS, STAGE_LABEL, STATUSES, type FormStatus } from "@/lib/server/forms/schemas";
+import { dayLabel, inr } from "@/lib/admin/money";
 import { When } from "@/components/admin/when";
+import { NativeSelect } from "@/components/admin/native-select";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,46 +17,54 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const PAGE = 50;
 const FORM_LABEL: Record<string, string> = { contact: "Contact", demo: "Book a demo" };
-// "handled" is the stored value. People see "Replied".
-const STATUS_LABEL: Record<string, string> = { new: "New", read: "Read", handled: "Replied", spam: "Spam" };
 
-type Q = { form?: string; status?: string; before?: string; q?: string };
+type Q = { form?: string; status?: string; owner?: string; campaign?: string; from?: string; to?: string; before?: string; q?: string };
+const KEYS = ["form", "status", "owner", "campaign", "from", "to", "q", "before"] as const;
 
 function href(q: Q) {
   const p = new URLSearchParams();
-  if (q.form) p.set("form", q.form);
-  if (q.status) p.set("status", q.status);
-  if (q.q) p.set("q", q.q);
-  if (q.before) p.set("before", q.before);
+  for (const k of KEYS) if (q[k]) p.set(k, q[k]!);
   const s = p.toString();
   return `/admin/forms${s ? "?" + s : ""}`;
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const label = STATUS_LABEL[status] ?? status;
+function StageBadge({ status }: { status: string }) {
+  const label = STAGE_LABEL[status as FormStatus] ?? status;
   if (status === "new") return <Badge>{label}</Badge>;
-  if (status === "spam") return <Badge variant="destructive">{label}</Badge>;
+  if (status === "spam" || status === "lost") return <Badge variant="destructive">{label}</Badge>;
   return <Badge variant="secondary">{label}</Badge>;
+}
+
+/** True when the follow-up day has passed and the lead is still open. */
+const overdue = (r: SubmissionRow) => !!r.follow_up_on && r.follow_up_on < new Date().toISOString().slice(0, 10) && !["won", "lost", "spam"].includes(r.status);
+
+function Follow({ r }: { r: SubmissionRow }) {
+  if (!r.follow_up_on) return <span className="text-muted-foreground">-</span>;
+  return (
+    <span className="whitespace-nowrap">
+      {dayLabel(r.follow_up_on)} {overdue(r) && <Badge variant="destructive">Late</Badge>}
+    </span>
+  );
 }
 
 export default async function FormsPage({ searchParams }: { searchParams: Promise<Q> }) {
   const s = await requirePageSession("forms.read");
   const q = await searchParams;
-  const term = (q.q ?? "").trim().toLowerCase().slice(0, 100);
-  // shortcut: a search looks through the newest 1000 messages only. Move it into the SQL query if the inbox grows past that.
-  const fetched = await listSubmissions({ form: q.form, status: q.status, before: Number(q.before) || undefined, limit: term ? 1000 : PAGE });
-  const rows = term ? fetched.filter((r) => `${r.name} ${r.email} ${r.phone}`.toLowerCase().includes(term)) : fetched;
-  const unread = await countUnread();
+  const [rows, unread, users, campaigns] = await Promise.all([
+    listSubmissions({ ...q, before: Number(q.before) || undefined, limit: PAGE }),
+    countUnread(),
+    assignableUsers(),
+    leadCampaigns(),
+  ]);
   const exp = new URLSearchParams();
-  if (q.form) exp.set("form", q.form);
-  if (q.status) exp.set("status", q.status);
-  const filtered = Boolean(q.form || q.status || term);
+  for (const k of KEYS) if (k !== "before" && q[k]) exp.set(k, q[k]!);
+  const filtered = Boolean(q.form || q.status || q.owner || q.campaign || q.from || q.to || q.q);
 
   return (
     <>
       <PageHeader
-        title="Messages"
-        description={`From your Contact and Book a demo forms. ${unread ? `${unread} ${unread === 1 ? "is" : "are"} new.` : "Nothing new."} No email is sent when a message arrives, so check here.`}
+        title="Leads"
+        description={`People who filled in your Contact or Book a demo form. ${unread ? `${unread} ${unread === 1 ? "is" : "are"} new.` : "Nothing new."} Move each lead through the stages, give it an owner, and note what it is worth.`}
         actions={
           s.user.permissions.has("forms.export") ? (
             <Button nativeButton={false} variant="outline" render={<a href={`/api/admin/forms/export${exp.toString() ? "?" + exp.toString() : ""}`} />}>
@@ -67,49 +77,92 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
 
       <Card>
         <CardHeader>
-          <CardTitle>Inbox</CardTitle>
-          <CardDescription>Newest first. Use the filters to find a message.</CardDescription>
+          <CardTitle>All leads</CardTitle>
+          <CardDescription>Newest first. Use the filters to find a lead. The spreadsheet follows the same filters.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3">
-            <form role="search" action="/admin/forms" method="get" className="flex flex-wrap items-center gap-2">
-              {q.form && <input type="hidden" name="form" value={q.form} />}
-              {q.status && <input type="hidden" name="status" value={q.status} />}
-              <div className="relative min-w-0 flex-1 basis-60 sm:max-w-sm">
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <label htmlFor="msg-q" className="sr-only">
-                  Search by name, email or phone
-                </label>
-                <Input id="msg-q" type="search" name="q" className="h-9 pl-8" defaultValue={q.q ?? ""} placeholder="Search name, email or phone" maxLength={100} />
-              </div>
-              <Button type="submit" variant="outline">
-                Search
-              </Button>
-            </form>
-            <div className="flex flex-wrap items-center gap-3">
-              <ToggleGroup aria-label="Show messages with this status">
-                <ToggleGroupItem pressed={!q.status} render={<Link href={href({ form: q.form, q: q.q })} />}>
-                  All
-                </ToggleGroupItem>
-                {STATUSES.map((st) => (
-                  <ToggleGroupItem key={st} pressed={q.status === st} render={<Link href={href({ form: q.form, status: st, q: q.q })} />}>
-                    {STATUS_LABEL[st]}
-                    {st === "new" && unread > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-foreground">{unread}</span>}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <ToggleGroup aria-label="Show messages from this form">
-                <ToggleGroupItem pressed={!q.form} render={<Link href={href({ status: q.status, q: q.q })} />}>
-                  All forms
-                </ToggleGroupItem>
-                {FORM_KEYS.map((f) => (
-                  <ToggleGroupItem key={f} pressed={q.form === f} render={<Link href={href({ form: f, status: q.status, q: q.q })} />}>
-                    {FORM_LABEL[f]}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+          <form role="search" action="/admin/forms" method="get" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative h-9 self-end sm:col-span-2">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <label htmlFor="ld-q" className="sr-only">
+                Search by name, email or phone
+              </label>
+              <Input id="ld-q" type="search" name="q" className="h-9 pl-8" defaultValue={q.q ?? ""} placeholder="Search name, email or phone" maxLength={100} />
             </div>
-          </div>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Stage
+              <NativeSelect name="status" defaultValue={q.status ?? ""}>
+                <option value="">All stages</option>
+                {STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {STAGE_LABEL[st]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Owner
+              <NativeSelect name="owner" defaultValue={q.owner ?? ""}>
+                <option value="">Anyone</option>
+                <option value="none">Nobody yet</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Campaign
+              <NativeSelect name="campaign" defaultValue={q.campaign ?? ""}>
+                <option value="">All campaigns</option>
+                <option value="none">No campaign</option>
+                {campaigns.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Form
+              <NativeSelect name="form" defaultValue={q.form ?? ""}>
+                <option value="">All forms</option>
+                {FORM_KEYS.map((f) => (
+                  <option key={f} value={f}>
+                    {FORM_LABEL[f]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              From day
+              <Input type="date" name="from" className="h-8" defaultValue={q.from ?? ""} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              To day
+              <Input type="date" name="to" className="h-8" defaultValue={q.to ?? ""} />
+            </label>
+            <div className="flex items-end gap-2">
+              <Button type="submit">Show</Button>
+              {filtered && (
+                <Button nativeButton={false} variant="outline" render={<Link href="/admin/forms" />}>
+                  Clear
+                </Button>
+              )}
+            </div>
+          </form>
+          <ToggleGroup aria-label="Quick stage filter">
+            <ToggleGroupItem pressed={!q.status} render={<Link href={href({ ...q, status: undefined, before: undefined })} />}>
+              All
+            </ToggleGroupItem>
+            {STATUSES.map((st) => (
+              <ToggleGroupItem key={st} pressed={q.status === st} render={<Link href={href({ ...q, status: st, before: undefined })} />}>
+                {STAGE_LABEL[st]}
+                {st === "new" && unread > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-foreground">{unread}</span>}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
 
           {rows.length === 0 ? (
             <Empty>
@@ -117,13 +170,13 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
                 <EmptyMedia variant="icon">
                   <InboxIcon />
                 </EmptyMedia>
-                <EmptyTitle>{filtered ? "No messages match." : "No messages yet."}</EmptyTitle>
-                <EmptyDescription>{filtered ? "Try another filter, or clear the search." : "When someone fills in your Contact or Book a demo form, the message shows up here."}</EmptyDescription>
+                <EmptyTitle>{filtered ? "No leads match." : "No leads yet."}</EmptyTitle>
+                <EmptyDescription>{filtered ? "Try other filters, or clear them." : "When someone fills in your Contact or Book a demo form, the lead shows up here."}</EmptyDescription>
               </EmptyHeader>
               {filtered && (
                 <EmptyContent>
                   <Button nativeButton={false} variant="outline" render={<Link href="/admin/forms" />}>
-                    Show all messages
+                    Show all leads
                   </Button>
                 </EmptyContent>
               )}
@@ -134,9 +187,12 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Status</TableHead>
+                      <TableHead>Stage</TableHead>
                       <TableHead>From</TableHead>
-                      <TableHead>Form</TableHead>
+                      <TableHead>Campaign</TableHead>
+                      <TableHead>Owner</TableHead>
+                      <TableHead>Follow up</TableHead>
+                      <TableHead className="text-right">Value</TableHead>
                       <TableHead>When</TableHead>
                       <TableHead className="text-right">
                         <span className="sr-only">Open</span>
@@ -147,13 +203,23 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
                     {rows.map((r) => (
                       <TableRow key={r.id} data-state={r.status === "new" ? "selected" : undefined}>
                         <TableCell>
-                          <StatusBadge status={r.status} />
+                          <StageBadge status={r.status} />
                         </TableCell>
                         <TableCell>
                           <span className="block font-medium text-foreground">{r.name}</span>
-                          <span className="block text-xs text-muted-foreground">{r.email}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {r.email} · {FORM_LABEL[r.form] ?? r.form}
+                          </span>
                         </TableCell>
-                        <TableCell>{FORM_LABEL[r.form] ?? r.form}</TableCell>
+                        <TableCell className="text-xs">
+                          <span className="block text-foreground">{r.campaign || "-"}</span>
+                          <span className="block text-muted-foreground">{r.source}</span>
+                        </TableCell>
+                        <TableCell>{r.owner_name ?? <span className="text-muted-foreground">Nobody yet</span>}</TableCell>
+                        <TableCell>
+                          <Follow r={r} />
+                        </TableCell>
+                        <TableCell className="text-right whitespace-nowrap">{r.deal_value != null ? inr(r.deal_value) : <span className="text-muted-foreground">-</span>}</TableCell>
                         <TableCell className="whitespace-nowrap">
                           <When iso={r.created_at} />
                         </TableCell>
@@ -175,13 +241,25 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
                         <CardTitle className="wrap-anywhere">{r.name}</CardTitle>
                         <CardDescription className="wrap-anywhere">{r.email}</CardDescription>
                         <CardAction>
-                          <StatusBadge status={r.status} />
+                          <StageBadge status={r.status} />
                         </CardAction>
                       </CardHeader>
                       <CardContent className="flex flex-col gap-3">
                         <p className="m-0 text-xs text-muted-foreground">
                           {FORM_LABEL[r.form] ?? r.form}. <When iso={r.created_at} />
                         </p>
+                        <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                          <dt className="text-muted-foreground">Owner</dt>
+                          <dd className="m-0">{r.owner_name ?? "Nobody yet"}</dd>
+                          <dt className="text-muted-foreground">Campaign</dt>
+                          <dd className="m-0 wrap-anywhere">{r.campaign || "-"}</dd>
+                          <dt className="text-muted-foreground">Follow up</dt>
+                          <dd className="m-0">
+                            <Follow r={r} />
+                          </dd>
+                          <dt className="text-muted-foreground">Value</dt>
+                          <dd className="m-0">{r.deal_value != null ? inr(r.deal_value) : "-"}</dd>
+                        </dl>
                         <Button nativeButton={false} variant={r.status === "new" ? "default" : "outline"} className="w-full" render={<Link href={`/admin/forms/${r.id}`} />}>
                           {r.status === "new" ? "Read" : "Open"}
                         </Button>
@@ -192,10 +270,10 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
               </ul>
             </>
           )}
-          {!term && rows.length === PAGE && (
+          {rows.length === PAGE && (
             <div>
-              <Button nativeButton={false} variant="outline" render={<Link href={href({ form: q.form, status: q.status, before: String(rows[rows.length - 1].id) })} />}>
-                Show older messages
+              <Button nativeButton={false} variant="outline" render={<Link href={href({ ...q, before: String(rows[rows.length - 1].id) })} />}>
+                Show older leads
               </Button>
             </div>
           )}

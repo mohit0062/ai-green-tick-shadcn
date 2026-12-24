@@ -17,7 +17,7 @@ Branch `admin-pg`. The admin used SQLite (`node:sqlite`, `data/app.db`). It now 
 
 ## Schema
 
-`prisma/schema.prisma` models all 18 SQLite tables plus `schema_migrations` kept as history, plus `mail_outbox` (migration `20261224000003_mail_outbox`, lead email queue; see `docs/ADMIN.md` section 6). 20 models.
+`prisma/schema.prisma` models all 18 SQLite tables plus `schema_migrations` kept as history, plus `mail_outbox` (migration `20261224000003_mail_outbox`, lead email queue; see `docs/ADMIN.md` section 6). 22 models (`ad_spend`, `click_events` from migration `20261224000004_leads`, which also adds lead columns to `form_submissions`).
 
 The connection pool sets `TimeZone=UTC` on each connection: the Prisma pg adapter sends dates without a zone, so without it a server in another zone stores app-written times shifted against SQL `now()`. Note: any rows copied into a non-UTC test server before this fix carry that shift.
 

@@ -131,8 +131,21 @@ model form_submissions {
   updated_at  DateTime? @db.Timestamptz(3)
   updated_by  Int?
   mail_status String    @default("none")
+  // Lead management. `status` is the stage: new, contacted, demo_booked, won, lost, spam.
+  assigned_to  Int?
+  notes        String    @default("")
+  follow_up_on DateTime? @db.Date
+  /** Deal value in whole rupees. */
+  deal_value   Int?
+  /** Campaign and source copied from the visit that brought the lead (see src/lib/server/leads/attribution.ts). Empty = none. */
+  campaign     String    @default("")
+  source       String    @default("")
+  first_touch  Json?
+  last_touch   Json?
 
   @@index([form, id(sort: Desc)], map: "form_submissions_list")
+  @@index([campaign, source], map: "form_submissions_campaign")
+  @@index([assigned_to], map: "form_submissions_owner")
   @@index([status, id(sort: Desc)], map: "form_submissions_status")
   @@index([dedupe_key, created_at], map: "form_submissions_dedupe")
 }
@@ -259,6 +272,32 @@ model mail_outbox {
   sent_at         DateTime? @db.Timestamptz(3)
 
   @@index([status, next_attempt_at], map: "mail_outbox_due")
+}
+
+// Ad spend entered by hand: one amount per campaign, source and month (month = first day of that month). Whole rupees.
+model ad_spend {
+  id         Int      @id @default(autoincrement())
+  campaign   String
+  source     String   @default("")
+  month      DateTime @db.Date
+  amount     Int
+  updated_at DateTime @default(now()) @db.Timestamptz(3)
+  updated_by Int?
+
+  @@unique([campaign, source, month], name: "ad_spend_key", map: "ad_spend_key")
+}
+
+// One row per click on a tracked button or link. No IP, no user agent, no visitor id is stored.
+model click_events {
+  id       Int      @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz(3)
+  kind     String
+  page     String
+  campaign String   @default("")
+  source   String   @default("")
+
+  @@index([at], map: "click_events_at")
+  @@index([campaign, source], map: "click_events_campaign")
 }
 
 // Kept for history: the 7 file names the SQLite runner had applied. Prisma Migrate uses _prisma_migrations from now on.

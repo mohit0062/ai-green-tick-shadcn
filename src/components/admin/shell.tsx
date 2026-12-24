@@ -78,7 +78,8 @@ const GROUPS: { id: string; label: string | null; collapsible?: boolean; items: 
     id: "inbox",
     label: "Inbox",
     items: [
-      { key: "forms", label: "Messages", icon: MessageSquareIcon },
+      { key: "forms", label: "Leads", icon: MessageSquareIcon },
+      { key: "campaigns", label: "Campaigns", icon: MegaphoneIcon },
       { key: "media", label: "Pictures", icon: ImageIcon },
     ],
   },
@@ -310,7 +311,7 @@ function Inner({
   const current = all.filter((i) => isOn(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   // Editing a section is full width (form and live page side by side), so the page needs no side margins.
   const wide = /^\/admin\/content\/[^/]+/.test(path) || !!editing;
-  const sub = path.startsWith("/admin/forms/") ? "Message" : editing ? null : wide ? "Edit section" : null;
+  const sub = path.startsWith("/admin/forms/") ? "Lead" : editing ? null : wide ? "Edit section" : null;
 
   return (
     <>

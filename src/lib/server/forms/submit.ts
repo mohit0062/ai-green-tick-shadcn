@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { processOutbox } from "../outbox";
+import { attributionFromCookies } from "../leads/attribution";
 import { checkToken } from "./guard";
 import { saveSubmission } from "./store";
 import type { FormKey } from "./schemas";
@@ -22,10 +23,11 @@ async function flushOutbox(): Promise<void> {
  * 4. Try to send the queue after the response (never blocks or loses the lead; retries run from the outbox worker).
  * No audit row is written here: one per public post would let a script flood the audit log. The submission row is the record.
  */
-export async function submit(form: FormKey, body: Record<string, unknown>): Promise<{ received: true }> {
+export async function submit(form: FormKey, body: Record<string, unknown>, cookieHeader?: string | null): Promise<{ received: true }> {
   if (typeof body.hp === "string" && body.hp !== "") return { received: true };
   checkToken(form, String(body.ft));
-  await saveSubmission(form, body);
+  // The campaign cookies come from the visitor's browser, so they are cut and checked before they are stored.
+  await saveSubmission(form, body, attributionFromCookies(cookieHeader));
   try {
     after(flushOutbox);
   } catch {

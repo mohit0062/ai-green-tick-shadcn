@@ -2,8 +2,11 @@ import { v, type Schema } from "@/lib/validate";
 
 export const FORM_KEYS = ["contact", "demo"] as const;
 export type FormKey = (typeof FORM_KEYS)[number];
-export const STATUSES = ["new", "read", "handled", "spam"] as const;
+/** The lead stages, in the order a lead moves through them. Stored in form_submissions.status. */
+export const STATUSES = ["new", "contacted", "demo_booked", "won", "lost", "spam"] as const;
 export type FormStatus = (typeof STATUSES)[number];
+/** Plain words for each stage. */
+export const STAGE_LABEL: Record<FormStatus, string> = { new: "New", contacted: "Contacted", demo_booked: "Demo booked", won: "Won", lost: "Lost", spam: "Spam" };
 
 export const COUNTRIES = ["India", "USA", "UK", "Japan"] as const;
 export const INDUSTRIES = [

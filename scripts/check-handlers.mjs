@@ -17,6 +17,9 @@ let count = 0;
       if (p === path.join(root, "health", "route.ts")) continue;
       // /api/internal/revalidate checks the ADMIN_SECRET itself (called only by the app at start-up).
       if (p === path.join(root, "internal", "revalidate", "route.ts")) continue;
+      // /api/track/click is public and does its own origin check, size limit and rate limit with a hashed key (the route() wrapper
+      // would store the raw visitor address in its counter). Covered by scripts/tests/leads.mjs.
+      if (p === path.join(root, "track", "click", "route.ts")) continue;
       const src = fs.readFileSync(p, "utf8");
       const exported = [...src.matchAll(/export\s+(?:const|async function|function)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g)];
       for (const m of exported) {
