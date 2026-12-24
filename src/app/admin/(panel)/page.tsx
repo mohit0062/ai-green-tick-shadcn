@@ -4,6 +4,7 @@ import { requirePageSession } from "@/lib/server/page";
 import { listSectionsAdmin } from "@/lib/server/content";
 import { countUnread } from "@/lib/server/forms/store";
 import { listBackups } from "@/lib/server/backup/service";
+import { summarizePages } from "@/lib/admin/pages";
 import { When } from "@/components/admin/when";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,8 @@ export default async function Dashboard() {
   const isSuper = can("backups.manage") && s.user.roleKey === "super_admin";
   const sections = can("content.read") ? await listSectionsAdmin() : [];
   const drafts = sections.filter((x) => x.hasDraft);
-  const pageCount = new Set(sections.map((x) => x.page)).size;
+  const pages = summarizePages(sections);
+  const pageCount = pages.length;
   const unread = can("forms.read") ? countUnread() : 0;
   const lastBackup = isSuper ? listBackups().find((b) => !b.preRestore) : undefined;
 
@@ -94,6 +96,39 @@ export default async function Dashboard() {
               </CardFooter>
             </Card>
           ))}
+        </section>
+      )}
+
+      {pages.length > 0 && (
+        <section aria-labelledby="your-pages" className="flex flex-col gap-3">
+          <h2 id="your-pages" className="m-0 font-heading text-base font-semibold text-foreground">
+            Your website pages
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {pages.map((p) => (
+              <Card key={p.slug}>
+                <CardHeader>
+                  <CardTitle>{p.name}</CardTitle>
+                  <CardDescription>{p.sections === 1 ? "1 section" : `${p.sections} sections`}</CardDescription>
+                  {p.drafts > 0 && (
+                    <CardAction>
+                      <Badge variant="outline">{p.drafts === 1 ? "1 draft" : `${p.drafts} drafts`}</Badge>
+                    </CardAction>
+                  )}
+                </CardHeader>
+                <CardContent className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  <span>{p.drafts === 0 ? "No drafts waiting" : `${p.drafts} ${p.drafts === 1 ? "draft" : "drafts"} waiting to go live`}</span>
+                  <span>{p.lastPublished ? <>Last published <When iso={p.lastPublished} /></> : "Nothing published yet"}</span>
+                </CardContent>
+                <CardFooter className="bg-transparent pt-0">
+                  <Button nativeButton={false} className="w-full sm:w-auto" render={<Link href={`/admin/content?page=${p.slug}`} />}>
+                    Edit this page
+                    <ArrowRightIcon data-icon="inline-end" />
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
         </section>
       )}
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FileTextIcon, SearchIcon } from "lucide-react";
 import { When } from "./when";
+import { pageSlug } from "@/lib/admin/pages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,8 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type Row = { key: string; label: string; page: string; hasDraft: boolean; published: boolean; publishedAt: string | null };
 
-/** "Book a Demo" -> "book-a-demo", "Product: Chatbot" -> "product-chatbot" (same ids as the SEO page keys). */
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slug = pageSlug;
 
 function StatusBadge({ r }: { r: Row }) {
   if (r.hasDraft) return <Badge variant="outline">Draft</Badge>;

@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, type ComponentType, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Fragment, useEffect, type ComponentType, type ReactNode } from "react";
 import {
+  CalendarCheckIcon,
   ChevronsUpDownIcon,
   CodeIcon,
+  HomeIcon,
+  InfoIcon,
+  PhoneIcon,
+  TagIcon,
   DatabaseBackupIcon,
   FileTextIcon,
   FilesIcon,
@@ -22,6 +27,7 @@ import {
 } from "lucide-react";
 import { AdminProvider, useApi } from "./client";
 import type { AdminNavItem } from "@/lib/admin/nav";
+import type { PageSummary } from "@/lib/admin/pages";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -52,7 +58,7 @@ const GROUPS: { id: string; label: string | null; items: { key: string; label: s
     id: "website",
     label: "Website",
     items: [
-      { key: "content", label: "Page text", icon: FileTextIcon },
+      { key: "content", label: "All page text", icon: FileTextIcon },
       { key: "menus", label: "Menus", icon: Link2Icon },
       { key: "seo", label: "Search appearance", icon: SearchIcon },
       { key: "pages", label: "Pages", icon: FilesIcon },
@@ -86,11 +92,13 @@ const GROUPS: { id: string; label: string | null; items: { key: string; label: s
   },
 ];
 
+const PAGE_ICONS: Record<string, Icon> = { home: HomeIcon, about: InfoIcon, pricing: TagIcon, contact: PhoneIcon, "book-a-demo": CalendarCheckIcon };
+
 function isOn(path: string, href: string) {
   return href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/");
 }
 
-function AppSidebar({ groups, path, unread, name, role }: { groups: ResolvedGroup[]; path: string; unread: number; name: string; role: string }) {
+function AppSidebar({ groups, pages, activePage, path, unread, name, role }: { groups: ResolvedGroup[]; pages: PageSummary[]; activePage?: string; path: string; unread: number; name: string; role: string }) {
   const { state: desktopState, isMobile } = useSidebar();
   const state = isMobile ? "expanded" : desktopState;
   return (
@@ -108,12 +116,36 @@ function AppSidebar({ groups, path, unread, name, role }: { groups: ResolvedGrou
       </SidebarHeader>
       <SidebarContent>
         {groups.map((g) => (
-          <SidebarGroup key={g.id}>
+          <Fragment key={g.id}>
+          {g.id === "website" && pages.length > 0 && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Website pages</SidebarGroupLabel>
+              <SidebarMenu>
+                {pages.map((p) => {
+                  const Icon = PAGE_ICONS[p.slug] ?? FileTextIcon;
+                  const on = activePage === p.slug;
+                  return (
+                    <SidebarMenuItem key={p.slug}>
+                      <SidebarMenuButton isActive={on} title={p.name} render={<Link href={`/admin/content?page=${p.slug}`} aria-current={on ? "page" : undefined} />}>
+                        <Icon data-icon="inline-start" />
+                        <span>{p.name}</span>
+                        <SidebarMenuBadge>
+                          {p.sections}
+                          <span className="sr-only"> sections</span>
+                        </SidebarMenuBadge>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          )}
+          <SidebarGroup>
             {g.label && <SidebarGroupLabel>{g.label}</SidebarGroupLabel>}
             <SidebarMenu>
               {g.items.map((i) => (
                 <SidebarMenuItem key={i.key}>
-                  <SidebarMenuButton isActive={isOn(path, i.href)} title={i.label} render={<Link href={i.href} aria-current={isOn(path, i.href) ? "page" : undefined} />}>
+                  <SidebarMenuButton isActive={isOn(path, i.href) && !(i.key === "content" && activePage)} title={i.label} render={<Link href={i.href} aria-current={isOn(path, i.href) && !(i.key === "content" && activePage) ? "page" : undefined} />}>
                     <i.icon data-icon="inline-start" />
                     <span>{i.label}</span>
                     {i.key === "forms" && unread > 0 && (
@@ -127,6 +159,7 @@ function AppSidebar({ groups, path, unread, name, role }: { groups: ResolvedGrou
               ))}
             </SidebarMenu>
           </SidebarGroup>
+          </Fragment>
         ))}
       </SidebarContent>
       <SidebarFooter>
@@ -184,18 +217,22 @@ type ResolvedGroup = { id: string; label: string | null; items: { key: string; l
 
 function Inner({
   groups,
+  pages,
   unread,
   name,
   role,
   children,
 }: {
   groups: ResolvedGroup[];
+  pages: PageSummary[];
   unread: number;
   name: string;
   role: string;
   children: ReactNode;
 }) {
   const path = usePathname();
+  const q = useSearchParams().get("page");
+  const openPage = path === "/admin/content" ? pages.find((p) => p.slug === q) : undefined;
   const { setOpenMobile } = useSidebar();
   // Close the phone menu after a page is picked.
   useEffect(() => setOpenMobile(false), [path, setOpenMobile]);
@@ -208,16 +245,16 @@ function Inner({
 
   return (
     <>
-      <AppSidebar groups={groups} path={path} unread={unread} name={name} role={role} />
+      <AppSidebar groups={groups} pages={pages} activePage={openPage?.slug} path={path} unread={unread} name={name} role={role} />
       <SidebarInset>
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 md:px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mx-1 h-5 self-center" />
           <Breadcrumb className="min-w-0">
             <BreadcrumbList className="flex-nowrap">
-              {current?.group.label && (
+              {(openPage || current?.group.label) && (
                 <>
-                  <BreadcrumbItem className="hidden sm:inline-flex">{current.group.label}</BreadcrumbItem>
+                  <BreadcrumbItem className="hidden sm:inline-flex">{openPage ? "Website pages" : current?.group.label}</BreadcrumbItem>
                   <BreadcrumbSeparator className="hidden sm:block" />
                 </>
               )}
@@ -225,7 +262,7 @@ function Inner({
                 {sub ? (
                   <BreadcrumbLink render={<Link href={current!.href} />}>{current?.label}</BreadcrumbLink>
                 ) : (
-                  <BreadcrumbPage>{current?.label ?? "Admin"}</BreadcrumbPage>
+                  <BreadcrumbPage>{openPage?.name ?? current?.label ?? "Admin"}</BreadcrumbPage>
                 )}
               </BreadcrumbItem>
               {sub && (
@@ -250,6 +287,7 @@ function Inner({
 
 export function AdminShell({
   nav,
+  pages = [],
   csrf,
   permissions,
   name,
@@ -258,6 +296,7 @@ export function AdminShell({
   children,
 }: {
   nav: AdminNavItem[];
+  pages?: PageSummary[];
   csrf: string;
   permissions: string[];
   name: string;
@@ -273,7 +312,7 @@ export function AdminShell({
   return (
     <AdminProvider csrf={csrf} permissions={permissions}>
       <SidebarProvider>
-        <Inner groups={groups} unread={unread} name={name} role={role}>
+        <Inner groups={groups} pages={pages} unread={unread} name={name} role={role}>
           {children}
         </Inner>
       </SidebarProvider>

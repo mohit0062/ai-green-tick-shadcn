@@ -3,6 +3,8 @@ import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AdminShell } from "@/components/admin/shell";
 import { ADMIN_NAV } from "@/lib/admin/nav";
+import { summarizePages } from "@/lib/admin/pages";
+import { listSectionsAdmin } from "@/lib/server/content";
 import { currentSession, csrfFor } from "@/lib/server/auth";
 import { countUnread } from "@/lib/server/forms/store";
 
@@ -26,8 +28,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (!session) redirect("/admin/login");
   const p = session.user.permissions;
   const nav = ADMIN_NAV.filter((n) => !n.permission || p.has(n.permission));
+  const pages = p.has("content.read") ? summarizePages(await listSectionsAdmin()) : [];
   return (
-    <AdminShell nav={nav} csrf={csrfFor(session)} permissions={[...p]} name={session.user.name} role={session.user.roleName} unread={p.has("forms.read") ? countUnread() : 0}>
+    <AdminShell nav={nav} pages={pages} csrf={csrfFor(session)} permissions={[...p]} name={session.user.name} role={session.user.roleName} unread={p.has("forms.read") ? countUnread() : 0}>
       {children}
     </AdminShell>
   );
