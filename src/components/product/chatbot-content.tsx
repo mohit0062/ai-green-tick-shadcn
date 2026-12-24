@@ -1,225 +1,110 @@
 // Generated from sastik-frontend/product/chatbot/index.html — markup ported to JSX with shadcn components.
+// All text and pictures come from the CMS sections chatbot.* (defaults = the original page).
 import { CtaSection } from "@/components/shared/cta-section";
 import { ScrollReveal } from "@/components/product/motion/scroll-reveal";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { LegacyCard } from "@/components/legacy/legacy-ui";
-import { LegacyFaq, type FaqItem } from "@/components/legacy/legacy-faq";
+import { LegacyFaq } from "@/components/legacy/legacy-faq";
 import { ProductHero } from "@/components/site";
 import { BuilderSection, ResponsesSection, TriggersSection, UseCasesSection } from "./chatbot/sections";
+import type { ProductCtaData, ProductFaqData, ProductHeroData } from "@/cms/sections/product-shared";
+import type {
+  ChatbotBuilder,
+  ChatbotEcosystem,
+  ChatbotResponses,
+  ChatbotTriggers,
+  ChatbotUseCases,
+  ChatbotWorkspace,
+} from "@/cms/sections/product-chatbot";
 
-const FAQS: FaqItem[] = [
-  {
-    q: "Can I build a WhatsApp chatbot without coding?",
-    a: (
-      <>
-        <p>
-          Yes. AI GreenTick provides a drag-and-drop visual Flow Builder and predefined blocks to create automated
-          chatbot workflows without manually coding each interaction.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "Does AI GreenTick support AI-generated chatbot responses?",
-    a: (
-      <>
-        <p>
-          Yes. AI GreenTick combines AI-generated responses with structured chatbot automation to support more flexible
-          customer conversations.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "Can I create different conversation paths?",
-    a: (
-      <>
-        <p>Yes. You can configure different conversation paths based on customer responses and defined conditions.</p>
-      </>
-    ),
-  },
-  {
-    q: "Which WhatsApp message formats does the chatbot support?",
-    a: (
-      <>
-        <p>
-          The chatbot supports text, images, videos, documents, interactive buttons, list menus and user-input
-          questions.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "How can I trigger a WhatsApp chatbot?",
-    a: (
-      <>
-        <p>
-          You can initiate automated journeys through keyword-based triggers, default replies to incoming messages and
-          campaign-based triggers.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "Can the chatbot hand a conversation over to a human agent?",
-    a: (
-      <>
-        <p>
-          Yes. When a customer requests human assistance or an enquiry requires personal attention, the chatbot can hand
-          over the conversation to your team.
-        </p>
-      </>
-    ),
-  },
-];
+export type ChatbotData = {
+  hero: ProductHeroData;
+  workspace: ChatbotWorkspace;
+  builder: ChatbotBuilder;
+  responses: ChatbotResponses;
+  triggers: ChatbotTriggers;
+  useCases: ChatbotUseCases;
+  ecosystem: ChatbotEcosystem;
+  faq: ProductFaqData;
+  cta: ProductCtaData;
+};
 
-export function ChatbotContent() {
+const ECOSYSTEM_ICONS = ["fa-solid fa-plug", "fa-solid fa-bullhorn", "fa-solid fa-inbox", "fa-solid fa-address-book", "fa-solid fa-link"];
+
+export function ChatbotContent({ d }: { d: ChatbotData }) {
+  const { hero, workspace, ecosystem, cta } = d;
   return (
     <div id="api-product" className="chatbot-page">
       <ScrollReveal root="#api-product" />
       <ProductHero
-        photo="/assets/img/products/hero-chatbot.webp"
-        photoAlt="Skincare brand owner relaxing with chai while the chatbot replies"
-        image="/assets/img/dashboard/greentick-05-hero.webp"
-        imageAlt="AI GreenTick Chatbot Manager with chatbot tools and templates"
-        bubble="Hi! I can track your order, share prices or connect you to our team."
-        stat={{ icon: "fa-solid fa-robot", value: "24/7", label: "Instant bot replies" }}
-        highlight="AI automation"
-        eyebrow="WhatsApp Chatbot Builder"
-        title="WhatsApp chatbot builder & AI automation"
-        description="Create intelligent WhatsApp chatbots that automate enquiries, guide customers through interactive journeys and answer questions with AI-generated responses."
-        intro={[
-          "Build your workflows visually, personalise conversation paths and bring your team into the conversation whenever human assistance is needed.",
-        ]}
+        photo={hero.photo}
+        photoAlt={hero.photoAlt}
+        image={hero.image}
+        imageAlt={hero.imageAlt}
+        bubble={hero.bubble}
+        note={hero.note || undefined}
+        stat={hero.statValue ? { icon: "fa-solid fa-robot", value: hero.statValue, label: hero.statLabel } : undefined}
+        highlight={hero.highlight || undefined}
+        title={hero.title}
+        description={hero.description}
+        primary={hero.primary || undefined}
+        secondary={hero.secondary}
+        secondaryHref={hero.secondaryHref}
+        intro={hero.intro.map((p) => p.text)}
       />
       <section id="workspace" className="api-section api-soft">
         <div className="container mxw-1330">
           <div className="fs-api-wrapper plr-20 api-inner">
             <header className="api-intro">
-              <h2>Build, automate and hand over conversations</h2>
+              <h2>{workspace.title}</h2>
             </header>
             <div className="api-card-grid chatbot-grid">
-              <LegacyCard className="api-card">
-                <h3>Visual Flow Builder</h3>
-                <p>
-                  Create chatbot workflows using drag-and-drop functionality and predefined blocks. Design multi-step
-                  customer journeys without writing code.
-                </p>
-                <div className="api-media">
-                  <img src="/assets/img/feature/agency-chatbot.webp" alt="Visual chatbot builder" loading="lazy" />
-                </div>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <h3>Conditional Automation</h3>
-                <p>
-                  Build different conversation paths based on customer responses and configured conditions. Make every
-                  interaction more relevant to the customer&apos;s requirements.
-                </p>
-                <div className="api-media">
-                  <img src="/assets/img/feature/reference-bot.jpg" alt="Chatbot trigger options" loading="lazy" />
-                </div>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <h3>AI-Powered Responses</h3>
-                <p>
-                  Go beyond predefined replies. Use AI-generated responses to address customer questions and support
-                  more natural conversations.
-                </p>
-                <div className="api-media">
-                  <img
-                    src="/assets/img/feature/education-chatbot-detail.webp"
-                    alt="Chatbot interaction blocks"
-                    loading="lazy"
-                  />
-                </div>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <h3>Human Agent Handover</h3>
-                <p>
-                  Connect customers with your sales or support team when they request personal assistance or an enquiry
-                  requires human attention.
-                </p>
-                <div className="api-media">
-                  <img
-                    src="/assets/img/feature/agency-inbox.webp"
-                    alt="Shared Team Inbox assignment view"
-                    loading="lazy"
-                  />
-                </div>
-              </LegacyCard>{" "}
+              {workspace.items.map((c, i) => (
+                <LegacyCard key={i} className="api-card">
+                  <h3>{c.title}</h3>
+                  <p>{c.text}</p>
+                  <div className="api-media">
+                    <img src={c.image} alt={c.alt} loading="lazy" />
+                  </div>
+                </LegacyCard>
+              ))}
             </div>{" "}
           </div>{" "}
         </div>{" "}
       </section>
-      <BuilderSection />
-      <ResponsesSection />
-      <TriggersSection />
-      <UseCasesSection />
+      <BuilderSection d={d.builder} />
+      <ResponsesSection d={d.responses} />
+      <TriggersSection d={d.triggers} />
+      <UseCasesSection d={d.useCases} />
       <section id="ecosystem" className="api-section ">
         <div className="container mxw-1330">
           <div className="fs-api-wrapper plr-20 api-inner">
             <header className="api-intro">
-              <h2>Connect your chatbot to AI GreenTick</h2>
-              <p>
-                AI GreenTick brings customer acquisition, automated interactions and human conversations together
-                through one connected WhatsApp platform.
-              </p>
+              <h2>{ecosystem.title}</h2>
+              <p>{ecosystem.text}</p>
             </header>
             <div className="api-card-grid">
-              <LegacyCard className="api-card">
-                <span className="api-icon">
-                  <i className="fa-solid fa-plug" aria-hidden="true"></i>
-                </span>
-                <h3>
-                  <Link href="/product/whatsapp-api">WhatsApp Business API</Link>
-                </h3>
-                <p>Connect your business number and establish your WhatsApp communication infrastructure.</p>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <span className="api-icon">
-                  <i className="fa-solid fa-bullhorn" aria-hidden="true"></i>
-                </span>
-                <h3>
-                  <Link href="/product/campaigns">Campaigns &amp; Broadcasts</Link>
-                </h3>
-                <p>Launch marketing campaigns and engage customers through WhatsApp.</p>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <span className="api-icon">
-                  <i className="fa-solid fa-inbox" aria-hidden="true"></i>
-                </span>
-                <h3>
-                  <Link href="/product/inbox">Shared Team Inbox</Link>
-                </h3>
-                <p>Manage conversations that require human assistance.</p>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <span className="api-icon">
-                  <i className="fa-solid fa-address-book" aria-hidden="true"></i>
-                </span>
-                <h3>
-                  <Link href="/#feature">Contacts &amp; CRM</Link>
-                </h3>
-                <p>Organise customer records, tags and attributes.</p>
-              </LegacyCard>
-              <LegacyCard className="api-card">
-                <span className="api-icon">
-                  <i className="fa-solid fa-link" aria-hidden="true"></i>
-                </span>
-                <h3>
-                  <Link href="/#integrations">Integrations</Link>
-                </h3>
-                <p>Connect supported external business applications.</p>
-              </LegacyCard>{" "}
+              {ecosystem.items.map((c, i) => (
+                <LegacyCard key={i} className="api-card">
+                  <span className="api-icon">
+                    <i className={ECOSYSTEM_ICONS[i % ECOSYSTEM_ICONS.length]} aria-hidden="true"></i>
+                  </span>
+                  <h3>{c.href ? <Link href={c.href}>{c.title}</Link> : c.title}</h3>
+                  <p>{c.text}</p>
+                </LegacyCard>
+              ))}
             </div>{" "}
           </div>{" "}
         </div>{" "}
       </section>
-      <LegacyFaq className="faq api-section" titleClassName="title" items={FAQS} />
+      <LegacyFaq className="faq api-section" titleClassName="title" items={d.faq.items.map((f) => ({ q: f.q, a: <p>{f.a}</p> }))} />
       <CtaSection
-        title="Build your WhatsApp chatbot"
-        paragraphs={["Automate enquiries, respond to customer questions and give your team more control over customer communication."]}
+        eyebrow={cta.eyebrow || undefined}
+        title={cta.title}
+        paragraphs={cta.paragraphs.map((p) => p.text)}
+        primary={{ label: cta.primaryLabel, href: cta.primaryHref }}
+        secondary={{ label: cta.secondaryLabel, href: cta.secondaryHref }}
+        note={cta.note || undefined}
       />{" "}
     </div>
   );
