@@ -186,7 +186,7 @@ async function main() {
 
   const viewer = new Client();
   await viewer.login(await mkUser("viewer", "viewer"));
-  t("viewer: list is 403", (await viewer.req("/api/admin/forms")).status === 403);
+  t("viewer: list is 200 (forms.read, read-only)", (await viewer.req("/api/admin/forms")).status === 200);
   t("viewer: export is 403", (await viewer.req("/api/admin/forms/export")).status === 403);
 
   const editor = new Client();
@@ -196,17 +196,18 @@ async function main() {
   t("list rows do not carry the dedupe key", !("dedupe_key" in list.json.data[0]));
   const id = list.json.data[0].id;
   t("editor: detail is 200", (await editor.req(`/api/admin/forms/${id}`)).status === 200);
-  t("editor: status change is 403", (await editor.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "read" } })).status === 403);
+  t("editor: stage change works (leads.edit)", (await editor.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "contacted" } })).status === 200);
+  t("viewer: stage change is 403", (await viewer.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "won" } })).status === 403);
   t("editor: delete is 403", (await editor.req(`/api/admin/forms/${id}`, { method: "DELETE" })).status === 403);
   t("editor: export is 403", (await editor.req("/api/admin/forms/export")).status === 403);
 
   const boss = new Client();
   await boss.login(await mkUser("super_admin", "boss"));
-  const patched = await boss.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "handled" } });
-  t("admin: status change works", patched.status === 200 && db.prepare("SELECT status FROM form_submissions WHERE id = ?").get(id).status === "handled", patched.text);
-  t("status change is audited", db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'forms.status'").get().n === 1);
+  const patched = await boss.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "won" } });
+  t("admin: status change works", patched.status === 200 && db.prepare("SELECT status FROM form_submissions WHERE id = ?").get(id).status === "won", patched.text);
+  t("status change is audited", db.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'leads.update'").get().n === 2);
   t("admin: a status outside the list is 400", (await boss.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "bogus" } })).status === 400);
-  t("admin: PATCH without the CSRF header is 403", (await boss.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "read" }, headers: { "x-csrf-token": "wrong" } })).status === 403);
+  t("admin: PATCH without the CSRF header is 403", (await boss.req(`/api/admin/forms/${id}`, { method: "PATCH", body: { status: "contacted" }, headers: { "x-csrf-token": "wrong" } })).status === 403);
 
   const csv = await boss.req("/api/admin/forms/export?form=contact");
   t("admin: export is a CSV download", csv.status === 200 && /text\/csv/.test(csv.headers.get("content-type")) && /attachment/.test(csv.headers.get("content-disposition")));
