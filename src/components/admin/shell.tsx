@@ -4,6 +4,17 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
+  BriefcaseIcon,
+  NewspaperIcon,
+  MessageCircleIcon,
+  MegaphoneIcon,
+  BotIcon,
+  InboxIcon,
+  ShoppingCartIcon,
+  GraduationCapIcon,
+  HeartPulseIcon,
+  UtensilsIcon,
+  BuildingIcon,
   CalendarCheckIcon,
   ChevronDownIcon,
   ChevronsUpDownIcon,
@@ -27,7 +38,7 @@ import {
 } from "lucide-react";
 import { AdminProvider, useApi } from "./client";
 import type { AdminNavItem } from "@/lib/admin/nav";
-import type { PageSummary } from "@/lib/admin/pages";
+import { groupPages, type PageSummary } from "@/lib/admin/pages";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -55,6 +66,14 @@ type Icon = ComponentType<{ "data-icon"?: string; className?: string }>;
 const GROUPS: { id: string; label: string | null; collapsible?: boolean; items: { key: string; label: string; icon: Icon }[] }[] = [
   { id: "home", label: null, items: [{ key: "dashboard", label: "Dashboard", icon: LayoutDashboardIcon }] },
   { id: "website", label: "Website pages", items: [] },
+  {
+    id: "posts",
+    label: "Blog",
+    items: [
+      { key: "blog", label: "Blog posts", icon: NewspaperIcon },
+      { key: "case-studies", label: "Case studies", icon: BriefcaseIcon },
+    ],
+  },
   {
     id: "inbox",
     label: "Inbox",
@@ -93,7 +112,23 @@ const GROUPS: { id: string; label: string | null; collapsible?: boolean; items: 
   },
 ];
 
-const PAGE_ICONS: Record<string, Icon> = { home: HomeIcon, about: InfoIcon, pricing: TagIcon, contact: PhoneIcon, "book-a-demo": CalendarCheckIcon };
+const PAGE_ICONS: Record<string, Icon> = {
+  home: HomeIcon,
+  about: InfoIcon,
+  pricing: TagIcon,
+  contact: PhoneIcon,
+  "book-a-demo": CalendarCheckIcon,
+  "whatsapp-api": MessageCircleIcon,
+  campaigns: MegaphoneIcon,
+  chatbot: BotIcon,
+  inbox: InboxIcon,
+  "e-commerce": ShoppingCartIcon,
+  education: GraduationCapIcon,
+  healthcare: HeartPulseIcon,
+  restaurants: UtensilsIcon,
+  agencies: BuildingIcon,
+  team: UsersIcon,
+};
 
 function isOn(path: string, href: string) {
   return href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/");
@@ -165,8 +200,11 @@ function AppSidebar({ groups, pages, activePage, path, unread, name, role }: { g
             pages.length > 0 && (
               <SidebarGroup key={g.id}>
                 <SidebarGroupLabel>Website pages</SidebarGroupLabel>
+                {groupPages(pages).map((pg) => (
+                <div key={pg.id} role="group" aria-label={pg.label} className="mb-1">
+                <p className="m-0 px-2 pt-1 text-[11px] font-medium uppercase tracking-wide text-sidebar-foreground/50 group-data-[state=collapsed]/sidebar:hidden">{pg.label}</p>
                 <SidebarMenu>
-                  {pages.map((p) => {
+                  {pg.pages.map((p) => {
                     const Icon = PAGE_ICONS[p.slug] ?? FileTextIcon;
                     const on = activePage === p.slug;
                     return (
@@ -183,6 +221,8 @@ function AppSidebar({ groups, pages, activePage, path, unread, name, role }: { g
                     );
                   })}
                 </SidebarMenu>
+                </div>
+                ))}
               </SidebarGroup>
             )
           ) : (

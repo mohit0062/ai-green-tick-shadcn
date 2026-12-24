@@ -4,7 +4,7 @@ import { requirePageSession } from "@/lib/server/page";
 import { listSectionsAdmin } from "@/lib/server/content";
 import { countUnread } from "@/lib/server/forms/store";
 import { listBackups } from "@/lib/server/backup/service";
-import { summarizePages } from "@/lib/admin/pages";
+import { groupPages, summarizePages } from "@/lib/admin/pages";
 import { When } from "@/components/admin/when";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -97,8 +97,11 @@ export default async function Dashboard() {
           <h2 id="your-pages" className="m-0 font-heading text-base font-semibold text-foreground">
             Your website pages
           </h2>
+          {groupPages(pages).map((pg) => (
+          <div key={pg.id} className="flex flex-col gap-2">
+          <h3 className="m-0 text-sm font-medium text-muted-foreground">{pg.label}</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {pages.map((p) => (
+            {pg.pages.map((p) => (
               <Card key={p.slug}>
                 <CardHeader>
                   <CardTitle>{p.name}</CardTitle>
@@ -122,6 +125,8 @@ export default async function Dashboard() {
               </Card>
             ))}
           </div>
+          </div>
+          ))}
         </section>
       )}
 

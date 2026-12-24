@@ -14,6 +14,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/admin", status: "live", owner: "foundation" },
   { key: "content", label: "Content", href: "/admin/content", permission: "content.read", status: "live", owner: "foundation" },
   { key: "pages", label: "Pages", href: "/admin/pages", permission: "content.read", status: "live", owner: "pages" },
+  { key: "blog", label: "Blog posts", href: "/admin/blog", permission: "content.read", status: "live", owner: "posts" },
+  { key: "case-studies", label: "Case studies", href: "/admin/case-studies", permission: "content.read", status: "live", owner: "posts" },
   { key: "menus", label: "Menus", href: "/admin/menus", permission: "menus.manage", status: "live", owner: "menus" },
   { key: "media", label: "Media", href: "/admin/media", permission: "media.read", status: "live", owner: "media" },
   { key: "seo", label: "SEO", href: "/admin/seo", permission: "seo.manage", status: "live", owner: "seo" },
