@@ -6,12 +6,13 @@ export const TRIAL_URL = "https://ai-greentick-dashboard-one.vercel.app/signup";
 
 /** Primary + secondary CTA pair (original `.thm-btn.fintech-btn` / `--white`). */
 export function CtaButtons({
+  trialHref = TRIAL_URL,
   className,
   demoHref = "/book-a-demo",
   primaryLabel = "Start free trial",
   demoLabel = "Book a demo",
   ...props
-}: React.ComponentProps<"div"> & { demoHref?: string; primaryLabel?: string; demoLabel?: string }) {
+}: React.ComponentProps<"div"> & { trialHref?: string; demoHref?: string; primaryLabel?: string; demoLabel?: string }) {
   return (
     <div className={className} {...props}>
       <Button
@@ -19,7 +20,7 @@ export function CtaButtons({
         size="fintech"
         className="fintech-btn"
         nativeButton={false}
-        render={<a href={TRIAL_URL} />}
+        render={<a href={trialHref} />}
       >
         {primaryLabel}
       </Button>

@@ -23,7 +23,16 @@ const nextConfig: NextConfig = {
       { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ];
+    // Public pages: basic set only. No full CSP yet (Next inline scripts need nonces).
+    const open = [
+      { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+    ];
     return [
+      { source: "/((?!admin|api/admin|api/preview).*)", headers: open },
       { source: "/admin/:path*", headers: secure },
       { source: "/api/admin/:path*", headers: secure },
       { source: "/api/preview", headers: secure },

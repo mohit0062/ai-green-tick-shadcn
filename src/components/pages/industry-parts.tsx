@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LegacyCard } from "@/components/legacy/legacy-ui";
 import { CtaSection } from "@/components/shared/cta-section";
+import { signupHref } from "@/lib/cms/signup";
 import type { CardsData, CtaData, FeaturesData, HeroData, InboxData } from "@/cms/sections/industry-fields";
 
 /** shortcut: icons and decorative shapes stay in code, by card position (extra cards the owner adds reuse them in a loop). */
@@ -28,7 +29,8 @@ export function Heading({ pill, title }: { pill?: string; title: string }) {
   );
 }
 
-export function HeroButtons({ d }: { d: Pick<HeroData, "primaryLabel" | "primaryHref" | "secondaryLabel" | "secondaryHref"> }) {
+export async function HeroButtons({ d }: { d: Pick<HeroData, "primaryLabel" | "primaryHref" | "secondaryLabel" | "secondaryHref"> }) {
+  const primaryHref = await signupHref(d.primaryHref);
   return (
     <div className="ed-actions">
       <Button
@@ -36,7 +38,7 @@ export function HeroButtons({ d }: { d: Pick<HeroData, "primaryLabel" | "primary
         size="fintech"
         className="shrink gap-0 thm-btn fintech-btn"
         nativeButton={false}
-        render={<Link href={d.primaryHref} />}
+        render={<Link href={primaryHref} />}
       >
         {d.primaryLabel} <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
       </Button>

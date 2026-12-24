@@ -1,6 +1,7 @@
 // Generated from sastik-frontend/pricing.html — markup ported to JSX with shadcn components.
 // Text, links and images come from the CMS sections pricing.* (src/cms/sections/pricing-*.ts); with an empty DB the defaults equal the original.
 import { CtaSection } from "@/components/shared/cta-section";
+import { signupHref } from "@/lib/cms/signup";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LegacyCard } from "@/components/legacy/legacy-ui";
@@ -24,7 +25,8 @@ export async function PricingContent() {
     getSection("pricing.cta", PRICING_CTA_DEFAULTS),
   ]);
   const external = (href: string) => /^(https?:|mailto:|tel:)/.test(href);
-  const heroPrimary = <a href={hero.primaryHref} />;
+  const heroPrimary = <a href={await signupHref(hero.primaryHref)} />;
+  const setupHref = await signupHref(setup.buttonHref);
   const heroSecondary = external(hero.secondaryHref) ? <a href={hero.secondaryHref} /> : <Link href={hero.secondaryHref} />;
   const customButton = external(custom.buttonHref) ? <a href={custom.buttonHref} /> : <Link href={custom.buttonHref} />;
   return (
@@ -226,7 +228,7 @@ export async function PricingContent() {
                 size="fintech"
                 className="shrink gap-0 thm-btn fintech-btn"
                 nativeButton={false}
-                render={<a href={setup.buttonHref} />}
+                render={<a href={setupHref} />}
               >
                 {setup.buttonLabel}
               </Button>{" "}

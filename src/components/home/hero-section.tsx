@@ -1,4 +1,5 @@
-import { CtaButtons } from "./cta-buttons";
+import { CtaButtons, TRIAL_URL } from "./cta-buttons";
+import { signupHref } from "@/lib/cms/signup";
 import { getSection } from "@/lib/cms/get-section";
 import { renderRich } from "@/lib/cms/rich";
 import { HOME_HERO_DEFAULTS } from "@/cms/sections/home-hero";
@@ -31,6 +32,7 @@ export async function HeroSection() {
               <CtaButtons
                 className="xb-hero-btn xb-item--btn ul_li justify-content-center xbFadeUpItem"
                 data-animation-delay="200ms"
+                trialHref={await signupHref(TRIAL_URL)}
                 primaryLabel={c.primaryLabel}
                 demoLabel={c.demoLabel}
               />
