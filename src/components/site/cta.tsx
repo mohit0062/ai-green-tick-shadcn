@@ -1,43 +1,14 @@
 import * as React from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { signupHref } from "@/lib/cms/signup";
+import { CtaLink, DEMO_URL, SIGNUP_URL } from "./cta-link";
 import { Container, Section } from "./layout";
 import { SectionHeading } from "./typography";
 
-export const SIGNUP_URL = "https://ai-greentick-dashboard-one.vercel.app/signup";
-export const DEMO_URL = "/book-a-demo";
-
-type CtaLinkProps = {
-  href: string;
-  children: React.ReactNode;
-  variant?: "fintech" | "fintechOutline" | "action" | "onDark";
-  size?: "fintech" | "cta";
-  icon?: string | false;
-  className?: string;
-};
-
-/** Button rendered as a link (internal → next/link, external → new tab). */
-export function CtaLink({ href, children, variant = "fintech", size = "cta", icon = "fa-solid fa-arrow-right", className }: CtaLinkProps) {
-  const external = /^https?:/.test(href);
-  return (
-    <Button
-      variant={variant}
-      size={size}
-      nativeButton={false}
-      className={className}
-      render={
-        external ? <a href={href} target="_blank" rel="noopener noreferrer" /> : <Link href={href} />
-      }
-    >
-      {children}
-      {icon && <i className={cn(icon, "text-[0.85em]")} aria-hidden />}
-    </Button>
-  );
-}
+export { CtaLink, DEMO_URL, SIGNUP_URL };
 
 /** Standard "Start free trial / Book a demo" pair. */
-export function CtaPair({
+export async function CtaPair({
   primary = "Start free trial",
   primaryHref = SIGNUP_URL,
   secondary = "Book a Demo",
@@ -54,7 +25,7 @@ export function CtaPair({
 }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-4", className)}>
-      <CtaLink href={primaryHref} variant={dark ? "action" : "fintech"}>
+      <CtaLink href={await signupHref(primaryHref)} variant={dark ? "action" : "fintech"}>
         {primary}
       </CtaLink>
       {secondary && (

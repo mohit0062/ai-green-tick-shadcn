@@ -1,5 +1,6 @@
 import { PricingPlanGrid } from "@/components/shared/pricing-plan-grid";
 import { LinkButton } from "./cta-buttons";
+import { signupHref, signupPlans } from "@/lib/cms/signup";
 import { getSection } from "@/lib/cms/get-section";
 import { HOME_PRICING_DEFAULTS } from "@/cms/sections/home-pricing";
 import { PRICING_CARDS_DEFAULTS } from "@/cms/sections/pricing-cards";
@@ -22,9 +23,9 @@ export async function PricingSection() {
             </div>
             <div className="fs-pricing-inner pos-rel z-1 plr-20 pb-130" style={{ backgroundColor: "#d1fae5" }}>
               <div className="fs-pricing-wrap">
-                <PricingPlanGrid plans={cards.plans} hideLimits />
+                <PricingPlanGrid plans={await signupPlans(cards.plans)} hideLimits />
                 <div className="gt-hp-cta">
-                  <LinkButton href={c.primaryHref}>{c.primaryLabel}</LinkButton>
+                  <LinkButton href={await signupHref(c.primaryHref)}>{c.primaryLabel}</LinkButton>
                   <LinkButton href={c.secondaryHref} variant="fintechOutline">
                     {c.secondaryLabel}
                   </LinkButton>

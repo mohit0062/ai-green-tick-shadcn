@@ -1,9 +1,10 @@
+import { signupHref } from "@/lib/cms/signup";
 import "./cta-section.css";
 
 type Cta = { label: string; href: string };
 
 /** One closing CTA banner, used at the bottom of every page. */
-export function CtaSection({
+export async function CtaSection({
   id = "get-started",
   eyebrow,
   title,
@@ -20,6 +21,7 @@ export function CtaSection({
   secondary?: Cta;
   note?: string;
 }) {
+  const primaryHref = await signupHref(primary.href);
   return (
     <section id={id} className="gt-cta">
       <div className="container mxw-1330">
@@ -30,7 +32,7 @@ export function CtaSection({
             <p key={p}>{p}</p>
           ))}
           <div className="gt-cta__actions">
-            <a className="gt-cta__btn gt-cta__btn--solid" href={primary.href}>
+            <a className="gt-cta__btn gt-cta__btn--solid" href={primaryHref}>
               {primary.label}
             </a>
             <a className="gt-cta__btn gt-cta__btn--ghost" href={secondary.href}>

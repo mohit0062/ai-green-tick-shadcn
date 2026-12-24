@@ -16,7 +16,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { CtaLink, DEMO_URL, SIGNUP_URL, SiteImage } from "@/components/site";
+import { CtaLink, DEMO_URL, SIGNUP_URL } from "@/components/site/cta-link";
+import { SiteImage } from "@/components/site/site-image";
 import {
   VISIBLE_NAV_GROUPS as NAV_GROUPS,
   NAV_LINKS,
