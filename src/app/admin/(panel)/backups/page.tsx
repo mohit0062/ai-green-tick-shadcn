@@ -9,7 +9,7 @@ export default async function BackupsPage() {
   const isSuper = s.user.roleKey === "super_admin";
   return (
     <>
-      <PageHeader title="Backups" description="A saved copy of your site content. Make one before big changes, and restore it if something goes wrong." />
+      <PageHeader title="Backups" description="A saved copy of your database and pictures. Make one before big changes. Restoring is done on the server." />
       {isSuper ? (
         <BackupsManager initial={await listBackups()} />
       ) : (

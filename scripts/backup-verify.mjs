@@ -4,10 +4,8 @@
 //   node scripts/backup-verify.mjs <name-or-folder> --compare-db <url>    also: row counts of that database must equal the manifest
 // <name> is a folder under BACKUP_DIR (same default as backup-pg.mjs). Exit code 0 only when every check passes.
 import fs from "node:fs";
-import path from "node:path";
 import { dataDir } from "../src/lib/server/core/paths.mjs";
-import { backupsDir } from "../src/lib/server/backup/core.mjs";
-import { diffCounts, redact, resolveBackup, rowCounts, verifyFiles } from "./lib/backup-lib.mjs";
+import { diffCounts, pgBackupRoot, redact, resolveBackup, rowCounts, verifyFiles } from "./lib/backup-lib.mjs";
 
 if (!process.env.DATABASE_URL && fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 const args = process.argv.slice(2);
@@ -19,7 +17,7 @@ const die = (m) => {
   process.exit(1);
 };
 if (!arg || (ci >= 0 && !compareUrl)) die("Usage: node scripts/backup-verify.mjs <name-or-folder> [--compare-db <postgresql-url>]");
-const root = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(path.dirname(backupsDir(dataDir())), "backups-pg");
+const root = pgBackupRoot(dataDir());
 
 try {
   const dir = resolveBackup(arg, root);

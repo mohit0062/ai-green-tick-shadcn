@@ -34,6 +34,7 @@ import {
   SearchIcon,
   SettingsIcon,
   ShieldCheckIcon,
+  UserRoundIcon,
   UsersIcon,
 } from "lucide-react";
 import { AdminProvider, useApi } from "./client";
@@ -266,6 +267,10 @@ function AccountMenu({ name, role }: { name: string; role: string }) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem render={<Link href="/admin/account" />}>
+            <UserRoundIcon />
+            My account
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={async () => {
               await api("/api/admin/auth/logout", "POST", {});
@@ -331,7 +336,7 @@ function Inner({
                 {sub ? (
                   <BreadcrumbLink render={<Link href={current!.href} />}>{current?.label}</BreadcrumbLink>
                 ) : (
-                  <BreadcrumbPage>{openPage?.name ?? current?.label ?? (path.startsWith("/admin/pages") ? "All website pages" : "Admin")}</BreadcrumbPage>
+                  <BreadcrumbPage>{openPage?.name ?? current?.label ?? (path.startsWith("/admin/pages") ? "All website pages" : path === "/admin/account" ? "My account" : "Admin")}</BreadcrumbPage>
                 )}
               </BreadcrumbItem>
               {sub && (
