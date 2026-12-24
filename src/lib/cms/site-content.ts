@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import { isSafeImage, isSafeLink, v, type Schema } from "../validate";
+import { ANALYTICS_KEYS, ANALYTICS_LABELS, adsPairError, analyticsDefaults, analyticsShape } from "./analytics";
 import { NAV_GROUPS, NAV_LINKS, NAV_ORDER, VISIBLE_NAV_GROUPS, type NavGroup } from "../../content/navigation";
 
 /* ---------------------------------- menus ---------------------------------- */
@@ -108,7 +109,7 @@ export function footerColumns(doc: MenuDoc | null): FooterColumn[] {
 
 /* --------------------------------- settings --------------------------------- */
 
-export const SETTING_KEYS = ["signupUrl", "whatsappNumber", "whatsappMessage", "contactEmail", "salesEmail", "phone", "address", "hours"] as const;
+export const SETTING_KEYS = ["signupUrl", "whatsappNumber", "whatsappMessage", "contactEmail", "salesEmail", "phone", "address", "hours", ...ANALYTICS_KEYS] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type Settings = Record<SettingKey, string>;
 
@@ -121,6 +122,7 @@ export const SETTING_LABELS: Record<SettingKey, { label: string; help: string; t
   phone: { label: "Phone", help: "Empty = not shown." },
   address: { label: "Address", help: "Empty = not shown.", textarea: true },
   hours: { label: "Opening hours", help: "Empty = not shown." },
+  ...ANALYTICS_LABELS,
 };
 
 /** Today's values. The WhatsApp number comes from the same env var the button reads today. */
@@ -134,6 +136,7 @@ export function defaultSettings(): Settings {
     phone: "",
     address: "",
     hours: "",
+    ...analyticsDefaults(),
   };
 }
 
@@ -146,7 +149,7 @@ const signupSchema: Schema<string> = (i, p) => {
   const r = v.string({ min: 1, max: 500 })(i, p);
   return r.ok && !/^https?:\/\//.test(r.value) && !r.value.startsWith("/") ? { ok: false, errors: [{ path: p, message: "Use an https:// URL or a /path." }] } : r.ok && !isSafeLink(r.value) ? { ok: false, errors: [{ path: p, message: "Not a safe link." }] } : r;
 };
-export const settingsSchema = v.object({
+const settingsObject = v.object({
   signupUrl: signupSchema,
   whatsappNumber: v.string({ max: 15, pattern: /^\d*$/ }),
   whatsappMessage: v.string({ max: 300 }),
@@ -155,7 +158,13 @@ export const settingsSchema = v.object({
   phone: v.string({ max: 40 }),
   address: v.string({ max: 300 }),
   hours: v.string({ max: 120 }),
+  ...analyticsShape,
 });
+export const settingsSchema: Schema<Settings> = (i, p) => {
+  const r = settingsObject(i, p);
+  const pair = r.ok ? adsPairError(r.value) : null;
+  return pair ? { ok: false, errors: [{ path: p ? `${p}.adsLabel` : "adsLabel", message: pair }] } : (r as ReturnType<typeof settingsObject>) as ReturnType<Schema<Settings>>;
+};
 
 /* ------------------------------------ SEO ------------------------------------ */
 

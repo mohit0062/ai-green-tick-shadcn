@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { trackEvent } from "@/lib/analytics/track";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -33,7 +34,10 @@ export function useFormSubmit(form: "contact" | "demo") {
         body: JSON.stringify({ ...fields, hp, ft: token || "none" }),
       });
       const j = await res.json().catch(() => null);
-      if (j?.ok) return { ok: true };
+      if (j?.ok) {
+        trackEvent("generate_lead", { form_name: form });
+        return { ok: true };
+      }
       const d = (j?.error?.details as { path: string; message: string }[] | undefined)?.map((x) => `${x.path}: ${x.message}`).join(" ");
       const message = j?.error?.message ? `${j.error.message}${d ? " " + d : ""}` : "We could not send your message. Please try again.";
       setError(message);

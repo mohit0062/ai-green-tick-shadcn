@@ -11,6 +11,10 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { ANALYTICS_KEYS, ANALYTICS_LABELS } from "@/lib/cms/analytics";
+
+const isAnalytics = (k: SettingKey) => (ANALYTICS_KEYS as readonly string[]).includes(k);
+
 type Loaded = { values: Settings; defaults: Settings; custom: SettingKey[] };
 
 export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
@@ -55,7 +59,7 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
         <CardContent>
           <FieldGroup>
             {m.el}
-            {SETTING_KEYS.map((k) => (
+            {SETTING_KEYS.filter((k) => !isAnalytics(k)).map((k) => (
               <Field key={k}>
                 <FieldLabel htmlFor={`set-${k}`}>{SETTING_LABELS[k].label}</FieldLabel>
                 {SETTING_LABELS[k].textarea ? (
@@ -64,6 +68,23 @@ export function SiteSettingsEditor({ initial }: { initial: Loaded }) {
                   <Input id={`set-${k}`} className="h-9" value={f[k]} disabled={!canEdit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
                 )}
                 {SETTING_LABELS[k].help && <FieldDescription>{SETTING_LABELS[k].help}</FieldDescription>}
+              </Field>
+            ))}
+          </FieldGroup>
+        </CardContent>
+        <CardHeader className="border-t pt-6">
+          <CardTitle>Analytics and tracking</CardTitle>
+          <CardDescription>
+            Each tool turns on only when its ID is filled in, and only for visitors who accept cookies. With all fields empty the site shows no cookie notice and loads nothing.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            {ANALYTICS_KEYS.map((k) => (
+              <Field key={k}>
+                <FieldLabel htmlFor={`set-${k}`}>{ANALYTICS_LABELS[k].label}</FieldLabel>
+                <Input id={`set-${k}`} className="h-9" value={f[k]} placeholder={ANALYTICS_LABELS[k].placeholder} disabled={!canEdit} autoComplete="off" onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+                <FieldDescription>{ANALYTICS_LABELS[k].help}</FieldDescription>
               </Field>
             ))}
           </FieldGroup>

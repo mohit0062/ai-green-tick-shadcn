@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
+import { JsonLd, nodeText } from "@/components/analytics/json-ld";
+import { faqPage } from "@/lib/cms/jsonld";
 import "./faq-section.css";
 
 const faqs = [
@@ -117,6 +119,7 @@ export function FaqSection({
 
   return (
     <section className="faq gt-faq pt-130" id="faq">
+      <JsonLd data={faqPage(list.map((f) => ({ q: f.q, a: nodeText(f.a).replace(/\s+/g, " ").trim() })))} />
       <div className="container mxw-1330">
         <div className="fs-faq-wrapper pos-rel plr-20">
           <div className="row mt-none-50">
