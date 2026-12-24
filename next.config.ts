@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Lets a check build use its own folder: NEXT_DIST_DIR=.next-check next build
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // The Docker image sets NEXT_STANDALONE=1 to get a small self-contained server (.next/standalone).
+  // Other paths (Oracle systemd, dev) keep the normal output.
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   // Next 16 blocks dev scripts from other origins. Without this, opening
   // http://127.0.0.1:3000 shows the page but React never starts (banner stays hidden).
   allowedDevOrigins: ["127.0.0.1"],
