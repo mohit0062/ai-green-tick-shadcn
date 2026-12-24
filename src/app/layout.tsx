@@ -9,6 +9,8 @@ import { DraftBanner } from "@/components/admin/draft-banner";
 import { getMenu, getSetting } from "@/lib/cms/settings";
 import { footerColumns, headerModel, type MenuDoc } from "@/lib/cms/site-content";
 import { SIGNUP_URL } from "@/components/site/cta";
+import { SiteExtras } from "@/components/analytics/site-extras";
+import { analyticsDefaults, cspFor } from "@/lib/cms/analytics";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,6 +44,8 @@ export const metadata: Metadata = {
   },
   description:
     "Convert everyday customer WhatsApp conversations into repeat sales through official API automation, shared inboxes, broadcast campaigns, and smart AI chatbots.",
+  // Each page points to its own address on the site URL; a page-level canonical (SEO screen) wins.
+  alternates: { canonical: "./" },
   icons: {
     icon: "/assets/img/favicon.svg",
   },
@@ -52,21 +56,35 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [headerDoc, footerDoc, signupUrl] = await Promise.all([
+  const a = analyticsDefaults();
+  const [headerDoc, footerDoc, signupUrl, gscCode, ga4Id, clarityId, metaPixelId, adsId] = await Promise.all([
     getMenu<MenuDoc | null>("header", null),
     getMenu<MenuDoc | null>("footer", null),
     getSetting("signupUrl", SIGNUP_URL),
+    getSetting("gscCode", a.gscCode),
+    getSetting("ga4Id", a.ga4Id),
+    getSetting("clarityId", a.clarityId),
+    getSetting("metaPixelId", a.metaPixelId),
+    getSetting("adsId", a.adsId),
   ]);
   const header = headerModel(headerDoc);
+  // Only the hosts of the tags that are set. No tag set: no policy at all, the site stays as it was.
+  const csp = cspFor({ ga4Id, clarityId, metaPixelId, adsId }, process.env.NODE_ENV !== "production");
   return (
     <html
       lang="en"
       className={`${inter.variable} ${sora.variable} ${playfair.variable} ${caveat.variable} h-full antialiased`}
     >
+      {(gscCode || csp) && (
+        <head>
+          {gscCode && <meta name="google-site-verification" content={gscCode} />}
+          {csp && <meta httpEquiv="Content-Security-Policy" content={csp} />}
+        </head>
+      )}
       <body className="min-h-full flex flex-col bg-background text-body">
         <TooltipProvider>
           <SiteShell header={<SiteHeader groups={header.groups} order={header.order} links={header.links} signupUrl={signupUrl} />}
-            footer={<SiteFooter columns={footerColumns(footerDoc)} signupUrl={signupUrl} />} floating={<WhatsAppButton />}>
+            footer={<SiteFooter columns={footerColumns(footerDoc)} signupUrl={signupUrl} />} floating={<><WhatsAppButton /><SiteExtras /></>}>
             {children}
           </SiteShell>
           <DraftBanner />

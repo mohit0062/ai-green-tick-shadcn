@@ -5,6 +5,9 @@ import { PostBody } from "@/components/blog/post-body";
 import { PostCard, postDate } from "@/components/blog/post-card";
 import { Badge } from "@/components/ui/badge";
 import { Container, PageHero, Section, SectionTitle } from "@/components/site";
+import { JsonLd } from "@/components/analytics/json-ld";
+import { siteUrl } from "@/lib/cms/analytics";
+import { article, breadcrumbs } from "@/lib/cms/jsonld";
 import { publicPost, publishedPosts } from "@/lib/server/posts";
 import { plainText, readingMinutes } from "@/lib/server/posts-schema";
 
@@ -31,8 +34,18 @@ export default async function BlogPostPage({ params }: Props) {
   const c = post.content;
   const more = (await publishedPosts("blog")).filter((p) => p.id !== post.id).slice(0, 2);
   const mins = readingMinutes(c.body);
+  const site = siteUrl();
+  const path = `/blog/${post.slug}`;
   return (
     <>
+      {!post.isDraft && (
+        <>
+          <JsonLd
+            data={article(site, { path, headline: c.seoTitle || c.title, description: c.seoDescription || (c.excerpt ? plainText(c.excerpt) : undefined), image: c.cover || undefined, author: c.author || undefined, published: post.publishedAt })}
+          />
+          <JsonLd data={breadcrumbs([{ name: "Home", url: site }, { name: "Blog", url: `${site}/blog` }, { name: c.title, url: `${site}${path}` }])} />
+        </>
+      )}
       <PageHero eyebrow={c.category || "Blog"} title={c.title} description={c.excerpt ? plainText(c.excerpt) : undefined} className="pb-10 lg:pb-14">
         <p className="m-0 flex flex-wrap items-center justify-center gap-x-3 text-sm text-subtle">
           {c.author && <span>by {c.author}</span>}

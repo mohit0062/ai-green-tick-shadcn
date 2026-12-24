@@ -4,6 +4,9 @@ import "@/components/pages/case-details.legacy.css";
 import { LegacyShell } from "@/components/legacy/legacy-shell";
 import { PostBody } from "@/components/blog/post-body";
 import { postDate } from "@/components/blog/post-card";
+import { JsonLd } from "@/components/analytics/json-ld";
+import { siteUrl } from "@/lib/cms/analytics";
+import { breadcrumbs } from "@/lib/cms/jsonld";
 import { publicPost, publishedPosts } from "@/lib/server/posts";
 import { plainText } from "@/lib/server/posts-schema";
 
@@ -36,9 +39,13 @@ export default async function CaseStudyPage({ params }: Props) {
     post.publishedAt && { title: "Published", value: postDate(post.publishedAt) },
   ].filter(Boolean) as { title: string; value: string }[];
 
+  const site = siteUrl();
   return (
     <LegacyShell scope="gt-pg-case-details" frame={false}>
       <div>
+        {!post.isDraft && (
+          <JsonLd data={breadcrumbs([{ name: "Home", url: site }, { name: "Case Studies", url: `${site}/case-studies` }, { name: c.title, url: `${site}/case-studies/${post.slug}` }])} />
+        )}
         <section className="breadcrumb case-breadcrumb pos-rel z-1 pb-65">
           <div className="container">
             <div className="row">
