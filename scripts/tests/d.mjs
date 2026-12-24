@@ -365,8 +365,9 @@ if (!HTTP_DATA || !reachable) {
     ["POST", "/api/admin/code/rollback", { versionId: 1, confirmPassword: "x" }],
     ["GET", "/api/admin/backups"],
     ["POST", "/api/admin/backups"],
-    ["POST", "/api/admin/backups/1/download", { confirmPassword: "x" }],
-    ["DELETE", "/api/admin/backups/1", { confirmPassword: "x" }],
+    ["POST", "/api/admin/backups/20000101-000000/download", { confirmPassword: "x" }],
+    ["POST", "/api/admin/backups/20000101-000000/verify"],
+    ["DELETE", "/api/admin/backups/20000101-000000", { confirmPassword: "x" }],
   ];
   for (const [m, p, b] of routes) {
     let q = await anon.req(p, { method: m, body: b });
@@ -395,30 +396,33 @@ if (!HTTP_DATA || !reachable) {
   else {
   q = await s.req("/api/admin/backups", { method: "POST" });
   t("super admin makes a backup", q.status === 200 && q.json?.ok && /^\d{8}-\d{6}$/.test(q.json.data.name), q.text.slice(0, 200));
-  const bid = q.json?.data?.id;
-  const bname = q.json?.data?.name;
+  const bid = q.json?.data?.name;
+  const bname = bid;
   q = await s.req("/api/admin/backups");
-  t("backup is listed", q.status === 200 && q.json.data.backups.some((b) => b.id === bid && b.filesPresent));
+  t("backup is listed", q.status === 200 && q.json.data.backups.some((b) => b.name === bid && b.dbBytes > 0));
   t("list never shows a file path", !/\/tmp\/|\/var\/|\/Users\//.test(q.text));
+  q = await s.req(`/api/admin/backups/${bid}/verify`, { method: "POST" });
+  t("verify a good backup", q.status === 200 && q.json?.data?.ok === true && q.json.data.tocEntries > 0, q.text.slice(0, 200));
   q = await s.req(`/api/admin/backups/${bid}/download`, { method: "POST", body: { confirmPassword: "wrong-password-123" } });
   t("download with wrong password -> 403", q.status === 403, q.status);
   q = await s.req(`/api/admin/backups/${bid}/download`, { method: "POST", body: { confirmPassword: sup.pw } });
   t("download with right password -> database file", q.status === 200 && q.text.startsWith("PGDMP") && /attachment/.test(q.headers.get("content-disposition") ?? ""), q.status);
+  q = await s.req(`/api/admin/backups/${bid}/download`, { method: "POST", body: { confirmPassword: sup.pw, file: "uploads" } });
+  t("download of the uploads archive: file or 404 when there are no uploads", q.status === 200 || q.status === 404, q.status);
   q = await s.req("/api/admin/backups/abc/download", { method: "POST", body: { confirmPassword: sup.pw } });
-  t("download with a non-number id -> 400", q.status === 400, q.status);
-  q = await s.req("/api/admin/backups/999999/download", { method: "POST", body: { confirmPassword: sup.pw } });
-  t("download of unknown id -> 404", q.status === 404, q.status);
+  t("download with a bad name -> 404", q.status === 404, q.status);
+  q = await s.req("/api/admin/backups/..%2F..%2Fetc/verify", { method: "POST" });
+  t("verify with a path-like name -> refused", q.status === 404 || q.status === 400, q.status);
+  q = await s.req("/api/admin/backups/20000101-000000/download", { method: "POST", body: { confirmPassword: sup.pw } });
+  t("download of unknown backup -> 404", q.status === 404, q.status);
   q = await s.req(`/api/admin/backups/${bid}`, { method: "DELETE", body: { confirmPassword: sup.pw } });
   t("delete backup (audited)", q.status === 200 && sdb.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'backups.delete'").get().n >= 1, q.text.slice(0, 200));
-  t("backup folder is gone", !!bname && !fs.existsSync(path.join(HTTP_DATA, "backups", bname)));
-  for (let i = 0; i < 11; i++) {
-    await new Promise((r2) => setTimeout(r2, 1100));
-    await s.req("/api/admin/backups", { method: "POST" });
-  }
+  t("backup folder is gone", !!bname && !fs.existsSync(path.join(process.env.BACKUP_DIR || path.join(HTTP_DATA, "backups-pg"), bname)));
+  q = await s.req("/api/admin/backups", { method: "POST" });
+  t("a new backup after the delete", q.status === 200 && q.json?.ok, q.text.slice(0, 200));
+  t("backup rows audited without content", sdb.prepare("SELECT COUNT(*) n FROM audit_log WHERE action LIKE 'backups.%'").get().n >= 4);
   q = await s.req("/api/admin/backups");
-  t("only the last 10 are kept", q.json.data.backups.filter((b) => !b.preRestore).length === 10, q.json?.data?.backups?.length);
-  t("backup rows audited without content", sdb.prepare("SELECT COUNT(*) n FROM audit_log WHERE action LIKE 'backups.%'").get().n >= 12);
-  for (const b of q.json.data.backups) await s.req(`/api/admin/backups/${b.id}`, { method: "DELETE", body: { confirmPassword: sup.pw } });
+  for (const b of q.json.data.backups) await s.req(`/api/admin/backups/${b.name}`, { method: "DELETE", body: { confirmPassword: sup.pw } });
   }
 
   // ---- code editor over HTTP

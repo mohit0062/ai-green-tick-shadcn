@@ -1,123 +1,101 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { getDb, iso } from "../db";
 import { audit } from "../audit";
 import { dataDir } from "../core/paths.mjs";
 import { confirmPassword, type SessionUser } from "../auth";
-import { HttpError, conflict, forbidden, notFound } from "../errors";
-import { DUMP_FILE, KEEP_LAST, NAME_RE, backupsDir, createBackupFiles, readMeta, removeBackupFiles, stamp } from "./core.mjs";
+import { conflict, forbidden, notFound } from "../errors";
+import { DUMP, NAME_RE, UPLOADS_TAR, createPgBackup, listPgBackupNames, pgBackupRoot, prunePgBackups, readManifest, verifyFiles } from "./pg.mjs";
 
-export type BackupRow = { id: number; name: string; createdAt: string; dbBytes: number; uploadFiles: number; uploadBytes: number; preRestore: boolean; filesPresent: boolean };
+/** One backup folder made by pg_dump + uploads tar (same format as `npm run backup`). The name is the id. */
+export type BackupRow = { name: string; createdAt: string; dbBytes: number; uploadsBytes: number | null; tables: number; rows: number; offsite: string | null };
+
+const root = () => pgBackupRoot(dataDir());
+const keepCount = () => {
+  const n = Number(process.env.BACKUP_RETENTION_COUNT);
+  return Number.isSafeInteger(n) && n >= 1 ? n : 14;
+};
 
 /** Super admin only. The permission is checked by route(); the role key is checked here, so a custom role cannot be given this. */
 export function assertBackupAccess(user: SessionUser): void {
   if (user.roleKey !== "super_admin") throw forbidden("Only a super admin can manage backups.");
 }
 
-/** Adds folders that exist on disk but not in the table (for example the pre-restore backup the CLI makes). */
-async function syncFromDisk(): Promise<void> {
-  const db = getDb();
-  const dir = backupsDir(dataDir());
-  let names: string[] = [];
-  try {
-    names = fs.readdirSync(dir);
-  } catch {
-    return;
-  }
-  for (const name of names) {
-    if (await db.backups.findUnique({ where: { name }, select: { id: true } })) continue;
-    const m = readMeta(dataDir(), name);
-    if (!m) continue;
-    const when = new Date(String(m.createdAt ?? ""));
-    await db.backups.createMany({
-      data: [
-        {
-          name,
-          created_at: Number.isNaN(when.getTime()) ? new Date() : when,
-          db_bytes: Number(m.dbBytes) || 0,
-          upload_files: Number(m.uploadFiles) || 0,
-          upload_bytes: Number(m.uploadBytes) || 0,
-        },
-      ],
-      skipDuplicates: true,
-    });
-  }
+function row(name: string): BackupRow | null {
+  const m = readManifest(root(), name);
+  if (!m) return null;
+  const counts = Object.values((m.rowCounts ?? {}) as Record<string, number>);
+  return {
+    name,
+    createdAt: String(m.createdAt),
+    dbBytes: Number(m.files?.[DUMP]?.bytes) || 0,
+    uploadsBytes: m.files?.[UPLOADS_TAR] ? Number(m.files[UPLOADS_TAR].bytes) || 0 : null,
+    tables: counts.length,
+    rows: counts.reduce((a, b) => a + b, 0),
+    offsite: m.offsite?.target ?? null,
+  };
 }
 
 export async function listBackups(): Promise<BackupRow[]> {
-  await syncFromDisk();
-  const rows = await getDb().backups.findMany({ orderBy: { id: "desc" } });
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    createdAt: iso(r.created_at)!,
-    dbBytes: r.db_bytes,
-    uploadFiles: r.upload_files,
-    uploadBytes: r.upload_bytes,
-    preRestore: r.name.endsWith("-pre-restore"),
-    filesPresent: readMeta(dataDir(), r.name) !== null,
-  }));
+  return listPgBackupNames(root())
+    .map(row)
+    .filter((r): r is BackupRow => r !== null);
 }
 
-async function rowById(id: number): Promise<{ id: number; name: string }> {
-  const r = await getDb().backups.findUnique({ where: { id }, select: { id: true, name: true } });
-  if (!r || !NAME_RE.test(r.name)) throw notFound("Backup not found.");
-  return r;
+function existing(name: string): string {
+  if (!NAME_RE.test(name) || !readManifest(root(), name)) throw notFound("Backup not found.");
+  return path.join(root(), name);
 }
 
 export async function createBackup(user: SessionUser, ip: string): Promise<BackupRow> {
-  const db = getDb();
-  const name = stamp();
-  let meta;
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set.");
+  let manifest;
   try {
-    meta = await createBackupFiles(dataDir(), name, user.id);
+    ({ manifest } = await createPgBackup({ url, dataDir: dataDir(), root: root() }));
   } catch (e) {
     if ((e as NodeJS.ErrnoException)?.code === "EEXIST") throw conflict("A backup was just made. Wait a second and try again.");
     throw e;
   }
-  const r = await db.backups.create({
-    data: { name, created_at: new Date(meta.createdAt), created_by: user.id, db_bytes: meta.dbBytes, upload_files: meta.uploadFiles, upload_bytes: meta.uploadBytes },
-    select: { id: true },
-  });
-  await audit({ user, ip, action: "backups.create", targetType: "backup", targetId: name, summary: `Backup ${name} created`, after: { name, uploadFiles: meta.uploadFiles } });
-  // Keep the last KEEP_LAST regular backups. Pre-restore backups are only removed by hand.
-  const old = await db.backups.findMany({ where: { NOT: { name: { endsWith: "-pre-restore" } } }, orderBy: { id: "desc" }, skip: KEEP_LAST, select: { id: true, name: true } });
-  for (const o of old) {
-    removeBackupFiles(dataDir(), o.name);
-    await db.backups.deleteMany({ where: { id: o.id } });
-    await audit({ user, ip, action: "backups.prune", targetType: "backup", targetId: o.name, summary: `Backup ${o.name} removed (keep last ${KEEP_LAST})` });
+  const name = String(manifest.name);
+  await audit({ user, ip, action: "backups.create", targetType: "backup", targetId: name, summary: `Backup ${name} created`, after: { name } });
+  for (const old of prunePgBackups(root(), keepCount(), 0)) {
+    await audit({ user, ip, action: "backups.prune", targetType: "backup", targetId: old, summary: `Backup ${old} removed (keep last ${keepCount()})` });
   }
-  return { id: r.id, name, createdAt: meta.createdAt, dbBytes: meta.dbBytes, uploadFiles: meta.uploadFiles, uploadBytes: meta.uploadBytes, preRestore: false, filesPresent: true };
+  return row(name)!;
 }
 
-/** The database dump of a backup, as a download. Step-up password required. Uploads stay in the backup folder on the server. */
-export async function downloadBackup(user: SessionUser, ip: string, id: number, password: string): Promise<Response> {
+/** Checks files against the manifest, reads the dump with pg_restore --list, lists the uploads archive. Changes nothing. */
+export async function verifyBackup(user: SessionUser, ip: string, name: string): Promise<{ ok: boolean; problems: string[]; tocEntries: number }> {
+  const v = await verifyFiles(existing(name));
+  await audit({ user, ip, action: "backups.verify", targetType: "backup", targetId: name, summary: `Backup ${name} checked: ${v.ok ? "ok" : "problems found"}` });
+  return { ok: v.ok, problems: v.problems, tocEntries: v.tocEntries };
+}
+
+/** One file of a backup as a download: the database dump or the uploads archive. Step-up password required. */
+export async function downloadBackup(user: SessionUser, ip: string, name: string, which: "db" | "uploads", password: string): Promise<Response> {
   await confirmPassword(user, password, ip);
-  const b = await rowById(id);
-  if (!readMeta(dataDir(), b.name)) throw notFound("The backup files are missing.");
-  const file = path.join(backupsDir(dataDir()), b.name, DUMP_FILE);
-  const data = fs.readFileSync(file);
-  await audit({ user, ip, action: "backups.download", targetType: "backup", targetId: b.name, summary: `Backup ${b.name} database downloaded` });
+  const dir = existing(name);
+  const file = which === "db" ? DUMP : UPLOADS_TAR;
+  const p = path.join(dir, file);
+  if (!fs.existsSync(p)) throw notFound("This backup has no uploads archive.");
+  const data = fs.readFileSync(p);
+  await audit({ user, ip, action: "backups.download", targetType: "backup", targetId: name, summary: `Backup ${name} ${which === "db" ? "database" : "uploads"} downloaded` });
   return new Response(new Uint8Array(data), {
     status: 200,
     headers: {
       "content-type": "application/octet-stream",
-      "content-disposition": `attachment; filename="ais-backup-${b.name}.dump"`,
+      "content-disposition": `attachment; filename="ais-backup-${name}-${file}"`,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
     },
   });
 }
 
-export async function deleteBackup(user: SessionUser, ip: string, id: number, password: string): Promise<void> {
+export async function deleteBackup(user: SessionUser, ip: string, name: string, password: string): Promise<void> {
   await confirmPassword(user, password, ip);
-  const b = await rowById(id);
-  try {
-    removeBackupFiles(dataDir(), b.name);
-  } catch (e) {
-    throw new HttpError(409, e instanceof Error ? e.message : "Could not delete the backup files.");
-  }
-  await getDb().backups.deleteMany({ where: { id: b.id } });
-  await audit({ user, ip, action: "backups.delete", targetType: "backup", targetId: b.name, summary: `Backup ${b.name} deleted` });
+  const dir = existing(name);
+  if (fs.lstatSync(dir).isSymbolicLink()) throw conflict("Refusing to delete a symlink.");
+  fs.rmSync(dir, { recursive: true });
+  await audit({ user, ip, action: "backups.delete", targetType: "backup", targetId: name, summary: `Backup ${name} deleted` });
 }

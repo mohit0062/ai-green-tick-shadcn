@@ -21,6 +21,7 @@ All handlers go through `route()` in `src/lib/server/http.ts`. `npm run admin:ch
 - scrypt hashes (`scrypt$N$r$p$salt$key`), kept. Phase 1 found them strong; Argon2id was not added (no gap found, and it would need a native package).
 - Limits in PostgreSQL: 5 wrong tries per email and address lock for 15 minutes; 30 per address; plus the public request limit. Failed sign-ins are audited, at most 200 per 15 minutes.
 - **Sign out on every device**: `POST /api/admin/auth/logout-all` ends all sessions of the caller.
+- **My account** screen (`/admin/account`, from the account menu) uses these two APIs.
 - **Change own password**: `POST /api/admin/auth/password` `{ currentPassword, newPassword }`. Checks the current one (rate limited), needs a strong new one that is different, then ends every session of the user. Audited.
 - A super admin's password reset, role change or disable of another user ends that user's sessions.
 
@@ -50,7 +51,6 @@ The Prisma pg adapter sends dates without a zone. The pool now sets `TimeZone=UT
 
 ## Open
 
-- No admin screen yet for "sign out everywhere" and "change my password" (API only; the design was not to be changed).
 - Login lockout per email and address: see `docs/ADMIN.md` section 12.
 - The public limit uses one shared address when `ADMIN_TRUST_PROXY` is not 1.
 

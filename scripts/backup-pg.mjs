@@ -14,8 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { dataDir } from "../src/lib/server/core/paths.mjs";
-import { backupsDir, stamp } from "../src/lib/server/backup/core.mjs";
-import { DUMP, MANIFEST, UPLOADS_TAR, redact, rowCounts, run, runPg, sha256File, verifyFiles } from "./lib/backup-lib.mjs";
+import { DUMP, UPLOADS_TAR, createPgBackup, pgBackupRoot, prunePgBackups } from "./lib/backup-lib.mjs";
 
 if (!process.env.DATABASE_URL && fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 const die = (m) => {
@@ -36,57 +35,23 @@ if (keepCount < 1) die("BACKUP_RETENTION_COUNT must be at least 1.");
 const offsite = process.env.BACKUP_OFFSITE_TARGET?.trim() || null;
 if (offsite && !/^(s3:\/\/[^\s]+|[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+:[^\s]+|\/[^\s]+|[a-z][a-z0-9+.-]*:\/\/[^\s]+)$/.test(offsite)) die("BACKUP_OFFSITE_TARGET does not look like a destination.");
 
-const root = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(path.dirname(backupsDir(dataDir())), "backups-pg");
-fs.mkdirSync(root, { recursive: true, mode: 0o700 });
-const name = stamp();
-const dir = path.join(root, name);
+const root = pgBackupRoot(dataDir());
+let name;
+let manifest;
 try {
-  fs.mkdirSync(dir, { mode: 0o700 }); // fails if a backup with this second exists: no overwrite
-} catch (e) {
-  die(e.code === "EEXIST" ? "A backup with this timestamp exists. Wait a second." : `Cannot create ${dir}: ${e.message}`);
-}
-
-try {
-  const counts = await rowCounts(url);
-  await runPg("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--file=${path.join(dir, DUMP)}`], url);
-  const files = { [DUMP]: null };
-  const up = path.join(dataDir(), "uploads");
-  if (fs.existsSync(up) && fs.lstatSync(up).isDirectory()) {
-    await run("tar", ["-czf", path.join(dir, UPLOADS_TAR), "-C", path.dirname(up), path.basename(up)]);
-    files[UPLOADS_TAR] = null;
-  }
-  for (const f of Object.keys(files)) {
-    fs.chmodSync(path.join(dir, f), 0o600);
-    files[f] = { bytes: fs.statSync(path.join(dir, f)).size, sha256: sha256File(path.join(dir, f)) };
-  }
-  const manifest = { name, createdAt: new Date().toISOString(), database: redact(url), rowCounts: counts, files, offsite: offsite ? { target: offsite, uploaded: false } : null };
-  fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify(manifest, null, 2), { mode: 0o600 });
-  const v = await verifyFiles(dir);
-  if (!v.ok) throw new Error(`Backup did not verify: ${v.problems.join("; ")}`);
+  ({ manifest } = await createPgBackup({ url, dataDir: dataDir(), root, offsite }));
+  name = manifest.name;
+  const files = manifest.files;
+  const counts = manifest.rowCounts;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   console.log(`Backup ${name}: ${Object.keys(counts).length} tables, ${total} rows, dump ${files[DUMP].bytes} bytes, uploads ${files[UPLOADS_TAR]?.bytes ?? "none"}.`);
-  console.log(`Folder: ${dir}`);
+  console.log(`Folder: ${path.join(root, name)}`);
   if (offsite) console.log(`Offsite target is set (${offsite}). Nothing was uploaded: copy the folder there yourself.`);
 } catch (e) {
-  fs.rmSync(dir, { recursive: true, force: true }); // a half-made backup is never left behind
-  die(`Backup failed: ${e instanceof Error ? e.message : "error"}`);
+  die(e.code === "EEXIST" ? "A backup with this timestamp exists. Wait a second." : `Backup failed: ${e instanceof Error ? e.message : "error"}`);
 }
 
 if (!process.argv.includes("--no-prune")) {
-  const all = fs
-    .readdirSync(root)
-    .filter((n) => /^\d{8}-\d{6}$/.test(n) && fs.existsSync(path.join(root, n, MANIFEST)))
-    .sort()
-    .reverse(); // newest first (the name is a UTC timestamp)
-  const cutoff = keepDays > 0 ? Date.now() - keepDays * 86_400_000 : 0;
-  const removed = [];
-  all.forEach((n, i) => {
-    if (i === 0) return; // the newest is never removed
-    const created = Date.parse(JSON.parse(fs.readFileSync(path.join(root, n, MANIFEST), "utf8")).createdAt);
-    if (i >= keepCount || (cutoff && created < cutoff)) {
-      fs.rmSync(path.join(root, n), { recursive: true });
-      removed.push(n);
-    }
-  });
+  const removed = prunePgBackups(root, keepCount, keepDays);
   if (removed.length) console.log(`Retention: removed ${removed.length} old backup(s): ${removed.join(", ")}`);
 }

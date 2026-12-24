@@ -65,7 +65,9 @@ To get a backup off the server, copy it out of the volume (for example `docker r
 
 ## Backups page in the admin
 
-The Backups page (super admin) still makes its own folders in `ADMIN_DATA_DIR/backups/` (dump plus a copy of uploads, last 10 kept). `scripts/restore-db.mjs` restores those. The scripts above are the ones to run from cron.
+The Backups page (super admin) makes, lists, checks, downloads and deletes the same backups as `npm run backup`: same folder (`BACKUP_DIR`, default `<ADMIN_DATA_DIR>/backups-pg`), same files, same retention count (`BACKUP_RETENTION_COUNT`, default 14). A backup made on the page can be restored with `npm run backup:restore`, and one made by cron shows up on the page. "Check" runs the same verification as `backup:verify` (checksums, `pg_restore --list`, uploads archive). Download and delete ask for your password. The page has no restore button; it shows the restore command. API: `/api/admin/backups`, `/api/admin/backups/<name>/{verify,download}`; the backup name is the id.
+
+`scripts/restore-db.mjs` and the `backups` table are from the older page format (`meta.json`, `uploads/` folder); the page no longer reads or writes them.
 
 ## Tested
 
