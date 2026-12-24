@@ -1,6 +1,10 @@
 // Generated from sastik-frontend/team.html — markup ported to JSX with shadcn components.
+// Text, photos and emails come from the CMS sections team.hero, team.members and team.contact.
+import type { TeamContact } from "@/cms/sections/team-contact";
+import type { TeamHero } from "@/cms/sections/team-hero";
+import type { TeamMembers } from "@/cms/sections/team-members";
 
-export function TeamContent() {
+export function TeamContent({ hero, members, contact }: { hero: TeamHero; members: TeamMembers; contact: TeamContact }) {
   return (
     <div>
       <section className="breadcrumb pos-rel z-1 pb-65">
@@ -10,10 +14,10 @@ export function TeamContent() {
               <div className="breadcrumb--wrap text-center">
                 {" "}
                 <h2 className="breadcrumb--title xbFadeUpItem" data-animation-delay="0ms">
-                  Experts Driving Growth
+                  {hero.title}
                 </h2>{" "}
                 <p className="breadcrumb--content xbFadeUpItem" data-animation-delay="100ms">
-                  A team that’s focused on your success
+                  {hero.description}
                 </p>{" "}
               </div>{" "}
             </div>{" "}
@@ -33,138 +37,24 @@ export function TeamContent() {
         <div className="container">
           <div className="xb-team-wrap">
             <div className="row mt-none-30">
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="0ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img01.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Michael</h2>{" "}
-                    <p className="xb-item--desig">Chief Technology Officer (CTO)</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
+              {members.members.map((m, i) => (
+                <div key={i} className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
+                  <div className="xb-team-item xbFadeUpItem" data-animation-delay={`${(i % 4) * 100}ms`}>
+                    <div className="xb-item--img">
+                      {" "}
+                      <img src={m.image} alt={members.alt} />{" "}
+                    </div>
+                    <div className="xb-item--holder">
+                      {" "}
+                      <h2 className="xb-item--name">{m.name}</h2> <p className="xb-item--desig">{m.role}</p>{" "}
+                      {/* TODO real URL: LinkedIn */}
+                      <span className="xb-item--link" role="img" aria-label="LinkedIn">
+                        <i className="fa-brands fa-linkedin-in"></i>
+                      </span>{" "}
+                    </div>{" "}
                   </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="100ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img02.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Liam</h2>{" "}
-                    <p className="xb-item--desig">Chief Technology Officer (CTO)</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="200ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img03.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Noah</h2> <p className="xb-item--desig">DevOps Engineer</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="300ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img04.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Robinson</h2>{" "}
-                    <p className="xb-item--desig">Senior Frontend Developer</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="0ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img05.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Turner</h2> <p className="xb-item--desig">Customer Success Manager</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="100ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img06.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Phillips</h2>{" "}
-                    <p className="xb-item--desig">Customer Experience Specialist</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="200ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/img07.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Reed</h2> <p className="xb-item--desig">UI/UX Designer</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>
-              <div className="col-xl-3 col-lg-4 col-md-6 col-sm-6 mt-30">
-                <div className="xb-team-item xbFadeUpItem" data-animation-delay="300ms">
-                  <div className="xb-item--img">
-                    {" "}
-                    <img src="/assets/img/team/team-img08.png" alt="AI GreenTick team member" />{" "}
-                  </div>
-                  <div className="xb-item--holder">
-                    {" "}
-                    <h2 className="xb-item--name">Emma </h2> <p className="xb-item--desig">Head of Product Design</p>{" "}
-                    {/* TODO real URL: LinkedIn */}
-                    <span className="xb-item--link" role="img" aria-label="LinkedIn">
-                      <i className="fa-brands fa-linkedin-in"></i>
-                    </span>{" "}
-                  </div>{" "}
-                </div>{" "}
-              </div>{" "}
+                </div>
+              ))}{" "}
             </div>{" "}
           </div>{" "}
         </div>{" "}
@@ -178,10 +68,10 @@ export function TeamContent() {
                   <div className="xb-contact-item team-contact-item xbFadeUpItem" data-animation-delay="100ms">
                     <div className="xb-icon ul_li">
                       {" "}
-                      <i className="fa-solid fa-envelope" aria-hidden="true"></i> Email Support{" "}
+                      <i className="fa-solid fa-envelope" aria-hidden="true"></i> {contact.supportLabel}{" "}
                     </div>{" "}
                     <h3 className="contact-method">
-                      <a href="mailto:contact@aigreentick.com">contact@aigreentick.com</a>
+                      <a href={`mailto:${contact.supportEmail}`}>{contact.supportEmail}</a>
                     </h3>{" "}
                   </div>{" "}
                 </div>
@@ -189,10 +79,10 @@ export function TeamContent() {
                   <div className="xb-contact-item team-contact-item xbFadeUpItem" data-animation-delay="200ms">
                     <div className="xb-icon ul_li">
                       {" "}
-                      <i className="fa-solid fa-headset" aria-hidden="true"></i> Sales Assistance{" "}
+                      <i className="fa-solid fa-headset" aria-hidden="true"></i> {contact.salesLabel}{" "}
                     </div>{" "}
                     <h3 className="contact-method">
-                      <a href="mailto:sales@aigreentick.com">sales@aigreentick.com</a>
+                      <a href={`mailto:${contact.salesEmail}`}>{contact.salesEmail}</a>
                     </h3>{" "}
                   </div>{" "}
                 </div>{" "}
