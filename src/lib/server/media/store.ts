@@ -2,7 +2,8 @@ import "server-only";
 import crypto from "node:crypto";
 import { findMediaUsage } from "./usage.mjs";
 import { audit } from "../audit";
-import { getDb, tx } from "../db";
+import type { Prisma } from "@prisma/client";
+import { getDb, iso, tx, type Db } from "../db";
 import { badRequest, conflict, notFound } from "../errors";
 import { getStorage } from "../storage";
 import type { SessionUser } from "../auth";
@@ -27,31 +28,19 @@ export type MediaRow = {
 };
 
 const NAME = /^([0-9a-f]{16})\.(png|jpg|webp|gif)$/;
-const COLS = "id, ext, mime, bytes, width, height, alt, original_name, created_at, created_email";
-
-type DbMedia = {
-  id: string;
-  ext: MediaRow["ext"];
-  mime: string;
-  bytes: number;
-  width: number;
-  height: number;
-  alt: string;
-  original_name: string;
-  created_at: string;
-  created_email: string | null;
-};
+const SELECT = { id: true, ext: true, mime: true, bytes: true, width: true, height: true, alt: true, original_name: true, created_at: true, created_email: true } as const;
+type DbMedia = Prisma.mediaGetPayload<{ select: typeof SELECT }>;
 
 const toRow = (r: DbMedia): MediaRow => ({
   id: r.id,
-  ext: r.ext,
+  ext: r.ext as MediaRow["ext"],
   mime: r.mime,
   bytes: r.bytes,
   width: r.width,
   height: r.height,
   alt: r.alt,
   originalName: r.original_name,
-  createdAt: r.created_at,
+  createdAt: iso(r.created_at)!,
   createdEmail: r.created_email,
   url: `/media/${r.id}.${r.ext}`,
 });
@@ -68,13 +57,13 @@ export function cleanDisplayName(raw: string): string {
   return base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 120);
 }
 
-export function listMedia(): MediaRow[] {
-  const rows = getDb().prepare(`SELECT ${COLS} FROM media ORDER BY created_at DESC, id DESC LIMIT 1000`).all() as unknown as DbMedia[];
+export async function listMedia(): Promise<MediaRow[]> {
+  const rows = await getDb().media.findMany({ orderBy: [{ created_at: "desc" }, { id: "desc" }], take: 1000, select: SELECT });
   return rows.map(toRow);
 }
 
-export function getMedia(id: string): MediaRow | null {
-  const r = getDb().prepare(`SELECT ${COLS} FROM media WHERE id = ?`).get(id) as unknown as DbMedia | undefined;
+export async function getMedia(id: string, db: Db = getDb()): Promise<MediaRow | null> {
+  const r = await db.media.findUnique({ where: { id }, select: SELECT });
   return r ? toRow(r) : null;
 }
 
@@ -91,42 +80,42 @@ export async function saveMedia(user: SessionUser, ip: string, original: Uint8Ar
   try {
     const sha = crypto.createHash("sha256").update(bytes).digest("hex");
     const name = cleanDisplayName(originalName);
-    tx((db) => {
-      db.prepare(
-        "INSERT INTO media (id, ext, mime, bytes, width, height, sha256, original_name, created_by, created_email) VALUES (?,?,?,?,?,?,?,?,?,?)",
-      ).run(id, kind.ext, kind.mime, bytes.byteLength, kind.width, kind.height, sha, name, user.id, user.email);
-      audit({ user, ip, action: "media.upload", targetType: "media", targetId: id, summary: `Uploaded image ${id}.${kind.ext} (${bytes.byteLength} bytes)`, after: { ext: kind.ext, width: kind.width, height: kind.height } }, db);
+    await tx(async (db) => {
+      await db.media.create({
+        data: { id, ext: kind.ext, mime: kind.mime, bytes: bytes.byteLength, width: kind.width, height: kind.height, sha256: sha, original_name: name, created_by: user.id, created_email: user.email },
+      });
+      await audit({ user, ip, action: "media.upload", targetType: "media", targetId: id, summary: `Uploaded image ${id}.${kind.ext} (${bytes.byteLength} bytes)`, after: { ext: kind.ext, width: kind.width, height: kind.height } }, db);
     });
   } catch (e) {
     await getStorage().delete(key);
     throw e;
   }
-  return getMedia(id)!;
+  return (await getMedia(id))!;
 }
 
-export function setAlt(user: SessionUser, ip: string, id: string, alt: string): MediaRow {
-  return tx((db) => {
-    const before = getMedia(id);
+export function setAlt(user: SessionUser, ip: string, id: string, alt: string): Promise<MediaRow> {
+  return tx(async (db) => {
+    const before = await getMedia(id, db);
     if (!before) throw notFound("Image not found.");
-    db.prepare("UPDATE media SET alt = ? WHERE id = ?").run(alt, id);
-    audit({ user, ip, action: "media.alt", targetType: "media", targetId: id, summary: "Changed alt text", before: { alt: before.alt }, after: { alt } }, db);
-    return getMedia(id)!;
+    await db.media.update({ where: { id }, data: { alt } });
+    await audit({ user, ip, action: "media.alt", targetType: "media", targetId: id, summary: "Changed alt text", before: { alt: before.alt }, after: { alt } }, db);
+    return (await getMedia(id, db))!;
   });
 }
 
 /** Where this image's URL is used: sections (draft or published), SEO share images, menus, settings. Old versions are not counted. */
-export function mediaUsage(m: { id: string; ext: string }): string[] {
-  return findMediaUsage(getDb(), `/media/${m.id}.${m.ext}`);
+export function mediaUsage(m: { id: string; ext: string }, db: Db = getDb()): Promise<string[]> {
+  return findMediaUsage(db, `/media/${m.id}.${m.ext}`);
 }
 
 export async function deleteMedia(user: SessionUser, ip: string, id: string): Promise<void> {
-  const key = tx((db) => {
-    const m = getMedia(id);
+  const key = await tx(async (db) => {
+    const m = await getMedia(id, db);
     if (!m) throw notFound("Image not found.");
-    const used = mediaUsage(m);
+    const used = await mediaUsage(m, db);
     if (used.length) throw conflict(`This image is used by: ${used.join(", ")}. Change those first.`);
-    db.prepare("DELETE FROM media WHERE id = ?").run(id);
-    audit({ user, ip, action: "media.delete", targetType: "media", targetId: id, summary: `Deleted image ${id}.${m.ext}`, before: { ext: m.ext, bytes: m.bytes } }, db);
+    await db.media.delete({ where: { id } });
+    await audit({ user, ip, action: "media.delete", targetType: "media", targetId: id, summary: `Deleted image ${id}.${m.ext}`, before: { ext: m.ext, bytes: m.bytes } }, db);
     return `${id}.${m.ext}`;
   });
   await getStorage().delete(key);

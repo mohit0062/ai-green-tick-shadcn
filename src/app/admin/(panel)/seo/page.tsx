@@ -5,5 +5,5 @@ import { SiteSeoEditor } from "@/components/admin/site-seo-editor";
 
 export default async function Page() {
   await requirePageSession("seo.manage");
-  return <SiteSeoEditor pages={SEO_PAGES} overrides={JSON.parse(JSON.stringify(listSeoAdmin()))} />;
+  return <SiteSeoEditor pages={SEO_PAGES} overrides={JSON.parse(JSON.stringify(await listSeoAdmin()))} />;
 }

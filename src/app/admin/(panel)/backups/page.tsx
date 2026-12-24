@@ -11,7 +11,7 @@ export default async function BackupsPage() {
     <>
       <PageHeader title="Backups" description="A saved copy of your site content. Make one before big changes, and restore it if something goes wrong." />
       {isSuper ? (
-        <BackupsManager initial={listBackups()} />
+        <BackupsManager initial={await listBackups()} />
       ) : (
         <Alert>
           <AlertDescription>Only a super admin can manage backups.</AlertDescription>

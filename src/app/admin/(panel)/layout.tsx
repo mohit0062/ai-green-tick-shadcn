@@ -29,8 +29,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const p = session.user.permissions;
   const nav = ADMIN_NAV.filter((n) => !n.permission || p.has(n.permission));
   const pages = p.has("content.read") ? summarizePages(await listSectionsAdmin()) : [];
+  const unread = p.has("forms.read") ? await countUnread() : 0;
   return (
-    <AdminShell nav={nav} pages={pages} csrf={csrfFor(session)} permissions={[...p]} name={session.user.name} role={session.user.roleName} unread={p.has("forms.read") ? countUnread() : 0}>
+    <AdminShell nav={nav} pages={pages} csrf={csrfFor(session)} permissions={[...p]} name={session.user.name} role={session.user.roleName} unread={unread}>
       {children}
     </AdminShell>
   );

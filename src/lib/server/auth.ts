@@ -1,8 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
-import type { DatabaseSync } from "node:sqlite";
-import { getDb, tx } from "./db";
+import { getDb, tx, type Db } from "./db";
 import { adminSecret, secureCookies } from "./env";
 import { audit } from "./audit";
 import { badRequest, forbidden, tooMany, unauthorized } from "./errors";
@@ -48,13 +47,13 @@ export function safeEqual(a: string, b: string): boolean {
 /** Token for state-changing requests. It is tied to the session, so it dies with it. */
 export const csrfFor = (s: Session): string => hmac("csrf:" + s.tokenHash);
 
-export function loadPermissions(db: DatabaseSync, roleId: number, roleKey: string): Set<string> {
+export async function loadPermissions(db: Db, roleId: number, roleKey: string): Promise<Set<string>> {
   // The super admin role always holds every permission, including ones added later.
-  const rows =
+  const keys =
     roleKey === "super_admin"
-      ? db.prepare("SELECT key AS p FROM permissions").all()
-      : db.prepare("SELECT permission AS p FROM role_permissions WHERE role_id = ?").all(roleId);
-  return new Set(rows.map((r) => String(r.p)));
+      ? (await db.permissions.findMany({ select: { key: true } })).map((r) => r.key)
+      : (await db.role_permissions.findMany({ where: { role_id: roleId }, select: { permission: true } })).map((r) => r.permission);
+  return new Set(keys);
 }
 
 /** The signed-in session for this request, or null. Throws if the database or ADMIN_SECRET is not available. */
@@ -63,89 +62,89 @@ export async function currentSession(): Promise<Session | null> {
   if (!token || token.length > 100) return null;
   const db = getDb();
   const tokenHash = hmac(token);
-  const row = db
-    .prepare(
-      `SELECT s.id AS sid, s.created_at, s.last_seen_at, s.expires_at, u.id, u.email, u.name, u.disabled, u.role_id, r.key AS role_key, r.name AS role_name
-       FROM sessions s JOIN users u ON u.id = s.user_id JOIN roles r ON r.id = u.role_id WHERE s.token_hash = ?`,
-    )
-    .get(tokenHash);
+  const row = await db.sessions.findUnique({ where: { token_hash: tokenHash }, include: { user: { include: { role: true } } } });
   if (!row) return null;
   const now = Date.now();
   const last = Number(row.last_seen_at);
-  if (row.disabled || now > Number(row.expires_at) || now - last > IDLE_MS) {
-    db.prepare("DELETE FROM sessions WHERE id = ?").run(Number(row.sid));
+  const u = row.user;
+  if (u.disabled || now > Number(row.expires_at) || now - last > IDLE_MS) {
+    await db.sessions.deleteMany({ where: { id: row.id } });
     return null;
   }
-  if (now - last > TOUCH_MS) db.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?").run(now, Number(row.sid));
-  const roleKey = String(row.role_key);
+  if (now - last > TOUCH_MS) await db.sessions.updateMany({ where: { id: row.id }, data: { last_seen_at: BigInt(now) } });
   return {
     tokenHash,
     user: {
-      id: Number(row.id),
-      email: String(row.email),
-      name: String(row.name),
-      roleId: Number(row.role_id),
-      roleKey,
-      roleName: String(row.role_name),
-      permissions: loadPermissions(db, Number(row.role_id), roleKey),
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      roleId: u.role_id,
+      roleKey: u.role.key,
+      roleName: u.role.name,
+      permissions: await loadPermissions(db, u.role_id, u.role.key),
     },
   };
 }
 
-export function revokeUserSessions(userId: number, db: DatabaseSync = getDb()): void {
-  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+export async function revokeUserSessions(userId: number, db: Db = getDb()): Promise<void> {
+  await db.sessions.deleteMany({ where: { user_id: userId } });
 }
 
 /**
  * Counts one attempt for `key` before the password is checked, so parallel guesses cannot all slip in before the first failure is saved.
  * Returns false when the key is locked or the attempt goes over `max`.
  */
-function hit(key: string, max: number): boolean {
-  return tx((db) => {
+function hit(key: string, max: number): Promise<boolean> {
+  return tx(async (db) => {
     const now = Date.now();
     // Old rows (e.g. one per mistyped email) are removed here too, so the table cannot grow without limit.
-    db.prepare("DELETE FROM login_attempts WHERE locked_until < ? AND window_start < ?").run(now, now - WINDOW_MS);
-    const row = db.prepare("SELECT failures, window_start, locked_until FROM login_attempts WHERE key = ?").get(key);
+    await db.login_attempts.deleteMany({ where: { locked_until: { lt: BigInt(now) }, window_start: { lt: BigInt(now - WINDOW_MS) } } });
+    const row = await db.login_attempts.findUnique({ where: { key } });
     if (row && Number(row.locked_until) > now) return false;
     if (!row || now - Number(row.window_start) > WINDOW_MS) {
       // Hard cap: a flood of new keys (random emails) cannot grow the table past MAX_ROWS. Drop the oldest unlocked rows first.
-      if (Number(db.prepare("SELECT COUNT(*) AS n FROM login_attempts").get()!.n) >= MAX_ROWS) {
-        db.prepare(
-          "DELETE FROM login_attempts WHERE key IN (SELECT key FROM login_attempts ORDER BY (locked_until > ?), window_start LIMIT ?)",
-        ).run(now, MAX_ROWS / 4);
+      if ((await db.login_attempts.count()) >= MAX_ROWS) {
+        const n = MAX_ROWS / 4;
+        const unlocked = await db.login_attempts.findMany({ where: { locked_until: { lte: BigInt(now) } }, orderBy: { window_start: "asc" }, take: n, select: { key: true } });
+        const locked = unlocked.length < n ? await db.login_attempts.findMany({ where: { locked_until: { gt: BigInt(now) } }, orderBy: { window_start: "asc" }, take: n - unlocked.length, select: { key: true } }) : [];
+        await db.login_attempts.deleteMany({ where: { key: { in: [...unlocked, ...locked].map((r) => r.key) } } });
       }
-      db.prepare("INSERT OR REPLACE INTO login_attempts (key, failures, window_start, locked_until) VALUES (?,?,?,0)").run(key, 1, now);
+      await db.login_attempts.upsert({
+        where: { key },
+        create: { key, failures: 1, window_start: BigInt(now), locked_until: BigInt(0) },
+        update: { failures: 1, window_start: BigInt(now), locked_until: BigInt(0) },
+      });
       return true;
     }
-    const failures = Number(row.failures) + 1;
+    const failures = row.failures + 1;
     const lockedUntil = failures > max ? now + LOCK_MS : 0;
-    db.prepare("UPDATE login_attempts SET failures = ?, locked_until = ? WHERE key = ?").run(failures, lockedUntil, key);
+    await db.login_attempts.update({ where: { key }, data: { failures, locked_until: BigInt(lockedUntil) } });
     return failures <= max;
   });
 }
 
 /** True while a failed or blocked sign-in may still be written to the audit log. A flood of attempts cannot fill the log. */
-const mayAuditLogin = (): boolean => hit("audit:login", MAX_LOGIN_AUDIT_PER_WINDOW);
+const mayAuditLogin = (): Promise<boolean> => hit("audit:login", MAX_LOGIN_AUDIT_PER_WINDOW);
 
 /** A super admin clears the sign-in lock for one account (every IP). Needed when someone else's guesses locked it. */
-export function unlockLogins(actor: SessionUser, ip: string, email: string): number {
+export async function unlockLogins(actor: SessionUser, ip: string, email: string): Promise<number> {
   if (actor.roleKey !== "super_admin") throw forbidden("Only a super admin can unlock sign-in.");
   const prefix = `acct:${email.trim().toLowerCase().slice(0, 200)}|`;
-  const n = Number(getDb().prepare("DELETE FROM login_attempts WHERE substr(key, 1, length(?)) = ?").run(prefix, prefix).changes);
-  audit({ user: actor, ip, action: "auth.unlock", targetType: "user", targetId: email.slice(0, 120), summary: `Cleared sign-in lock for ${email.slice(0, 120)}` });
+  const n = (await getDb().login_attempts.deleteMany({ where: { key: { startsWith: prefix } } })).count;
+  await audit({ user: actor, ip, action: "auth.unlock", targetType: "user", targetId: email.slice(0, 120), summary: `Cleared sign-in lock for ${email.slice(0, 120)}` });
   return n;
 }
 
 /** After a good attempt: forget the account counter and give back the IP attempt. */
-function clearHit(accountKey: string, ipKey: string | null): void {
+async function clearHit(accountKey: string, ipKey: string | null): Promise<void> {
   const db = getDb();
-  db.prepare("DELETE FROM login_attempts WHERE key = ?").run(accountKey);
-  if (ipKey) db.prepare("UPDATE login_attempts SET failures = MAX(failures - 1, 0) WHERE key = ?").run(ipKey);
+  await db.login_attempts.deleteMany({ where: { key: accountKey } });
+  if (ipKey) await db.login_attempts.updateMany({ where: { key: ipKey, failures: { gt: 0 } }, data: { failures: { decrement: 1 } } });
 }
 
-function purgeOld(db: DatabaseSync, now: number): void {
-  db.prepare("DELETE FROM login_attempts WHERE locked_until < ? AND window_start < ?").run(now, now - WINDOW_MS);
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now);
+async function purgeOld(db: Db, now: number): Promise<void> {
+  await db.login_attempts.deleteMany({ where: { locked_until: { lt: BigInt(now) }, window_start: { lt: BigInt(now - WINDOW_MS) } } });
+  await db.sessions.deleteMany({ where: { expires_at: { lt: BigInt(now) } } });
 }
 
 /** `ip` is "local" when the real client address is unknown (no trusted proxy). Then only the account limit applies. */
@@ -157,54 +156,45 @@ export async function login(emailInput: string, password: string, ip: string): P
   // The lock is per email AND address, so a stranger guessing from elsewhere cannot lock the owner out. It ends by itself after LOCK_MS.
   const accountKey = `acct:${email}|${ip || "local"}`;
   const ipKey = ipKeyOf(ip);
-  const okAccount = hit(accountKey, MAX_PER_ACCOUNT);
-  const okIp = ipKey ? hit(ipKey, MAX_PER_IP) : true;
+  const okAccount = await hit(accountKey, MAX_PER_ACCOUNT);
+  const okIp = ipKey ? await hit(ipKey, MAX_PER_IP) : true;
   if (!okAccount || !okIp) {
-    if (mayAuditLogin()) audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_blocked", summary: "Sign-in blocked by rate limit" });
+    if (await mayAuditLogin()) await audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_blocked", summary: "Sign-in blocked by rate limit" });
     throw tooMany();
   }
 
   const db = getDb();
-  const u = db
-    .prepare(
-      "SELECT u.id, u.email, u.name, u.password_hash, u.disabled, u.role_id, r.key AS role_key, r.name AS role_name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.email = ?",
-    )
-    .get(email);
+  const u = await db.users.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, include: { role: true } });
   let good = false;
-  if (u && !u.disabled) good = await verifyPassword(password, String(u.password_hash));
+  if (u && !u.disabled) good = await verifyPassword(password, u.password_hash);
   else await dummyVerify(password);
   if (!u || !good) {
     // The typed text is stored only when it looks like an email, so a password typed into the email box never reaches the log.
-    if (mayAuditLogin()) audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_failed", summary: "Wrong email or password" });
+    if (await mayAuditLogin()) await audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_failed", summary: "Wrong email or password" });
     throw unauthorized("Wrong email or password.");
   }
 
-  clearHit(accountKey, ipKey);
+  await clearHit(accountKey, ipKey);
   const now = Date.now();
   const token = crypto.randomBytes(32).toString("base64url");
   const ua = ((await headers()).get("user-agent") ?? "").slice(0, 200);
-  const roleKey = String(u.role_key);
+  const roleKey = u.role.key;
   const user: SessionUser = {
-    id: Number(u.id),
-    email: String(u.email),
-    name: String(u.name),
-    roleId: Number(u.role_id),
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    roleId: u.role_id,
     roleKey,
-    roleName: String(u.role_name),
-    permissions: loadPermissions(db, Number(u.role_id), roleKey),
+    roleName: u.role.name,
+    permissions: await loadPermissions(db, u.role_id, roleKey),
   };
-  tx((d) => {
-    purgeOld(d, now);
-    d.prepare("INSERT INTO sessions (user_id, token_hash, created_at, last_seen_at, expires_at, user_agent) VALUES (?,?,?,?,?,?)").run(
-      user.id,
-      hmac(token),
-      now,
-      now,
-      now + ABSOLUTE_MS,
-      ua,
-    );
-    d.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").run(new Date(now).toISOString(), user.id);
-    audit({ user, ip, action: "auth.login", targetType: "user", targetId: String(user.id), summary: "Signed in" }, d);
+  await tx(async (d) => {
+    await purgeOld(d, now);
+    await d.sessions.create({
+      data: { user_id: user.id, token_hash: hmac(token), created_at: BigInt(now), last_seen_at: BigInt(now), expires_at: BigInt(now + ABSOLUTE_MS), user_agent: ua },
+    });
+    await d.users.update({ where: { id: user.id }, data: { last_login_at: new Date(now) } });
+    await audit({ user, ip, action: "auth.login", targetType: "user", targetId: String(user.id), summary: "Signed in" }, d);
   });
   (await cookies()).set(cookieName(), token, {
     httpOnly: true,
@@ -219,8 +209,8 @@ export async function login(emailInput: string, password: string, ip: string): P
 export async function logout(ip: string): Promise<void> {
   const s = await currentSession();
   if (s) {
-    getDb().prepare("DELETE FROM sessions WHERE token_hash = ?").run(s.tokenHash);
-    audit({ user: s.user, ip, action: "auth.logout", targetType: "user", targetId: String(s.user.id), summary: "Signed out" });
+    await getDb().sessions.deleteMany({ where: { token_hash: s.tokenHash } });
+    await audit({ user: s.user, ip, action: "auth.logout", targetType: "user", targetId: String(s.user.id), summary: "Signed out" });
   }
   (await cookies()).delete(cookieName());
 }
@@ -229,17 +219,17 @@ export async function logout(ip: string): Promise<void> {
 export async function confirmPassword(user: SessionUser, password: string, ip = "unknown"): Promise<void> {
   if (typeof password !== "string" || password.length < 1 || password.length > MAX_PASSWORD_LEN) throw badRequest("Enter your password.");
   const key = `confirm:${user.id}`;
-  if (!hit(key, MAX_PER_ACCOUNT)) {
-    audit({ user, ip, action: "auth.confirm_blocked", summary: "Password check blocked by rate limit" });
+  if (!(await hit(key, MAX_PER_ACCOUNT))) {
+    await audit({ user, ip, action: "auth.confirm_blocked", summary: "Password check blocked by rate limit" });
     throw tooMany();
   }
-  const row = getDb().prepare("SELECT password_hash FROM users WHERE id = ? AND disabled = 0").get(user.id);
-  const good = row ? await verifyPassword(password, String(row.password_hash)) : false;
+  const row = await getDb().users.findFirst({ where: { id: user.id, disabled: false }, select: { password_hash: true } });
+  const good = row ? await verifyPassword(password, row.password_hash) : false;
   if (!good) {
-    audit({ user, ip, action: "auth.confirm_failed", summary: "Wrong password at a password check" });
+    await audit({ user, ip, action: "auth.confirm_failed", summary: "Wrong password at a password check" });
     throw forbidden("Your password is not correct.");
   }
-  getDb().prepare("DELETE FROM login_attempts WHERE key = ?").run(key);
+  await getDb().login_attempts.deleteMany({ where: { key } });
 }
 
 /** Only a super admin may give or change the super admin role (or touch a super admin account). */

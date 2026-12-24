@@ -21,8 +21,8 @@ export default async function Dashboard() {
   const drafts = sections.filter((x) => x.hasDraft);
   const pages = summarizePages(sections);
   const pageCount = pages.length;
-  const unread = can("forms.read") ? countUnread() : 0;
-  const lastBackup = isSuper ? listBackups().find((b) => !b.preRestore) : undefined;
+  const unread = can("forms.read") ? await countUnread() : 0;
+  const lastBackup = isSuper ? (await listBackups()).find((b) => !b.preRestore) : undefined;
 
   const stats = [
     can("forms.read") && {

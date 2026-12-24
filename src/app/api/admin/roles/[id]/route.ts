@@ -22,7 +22,7 @@ export const PUT = route<{ name: string; description: string; permissions: strin
   async ({ params, body, user, ip }) => {
     await confirmPassword(user!, body.confirmPassword, ip);
     assertMayGrant(user!, body.permissions);
-    updateRole(user!, ip, idOf(params.id), body);
+    await updateRole(user!, ip, idOf(params.id), body);
     return {};
   },
 );
@@ -31,7 +31,7 @@ export const DELETE = route<{ confirmPassword: string }, { id: string }>(
   { permission: "roles.manage", body: v.object({ confirmPassword: v.string({ min: 1, max: 200, trim: false }) }) },
   async ({ params, body, user, ip }) => {
     await confirmPassword(user!, body.confirmPassword, ip);
-    deleteRole(user!, ip, idOf(params.id));
+    await deleteRole(user!, ip, idOf(params.id));
     return {};
   },
 );

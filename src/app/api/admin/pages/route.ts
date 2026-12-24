@@ -5,7 +5,7 @@ import { listSeoAdmin } from "@/lib/server/site-content";
 
 /** Every public page with its section count and whether it has a saved SEO override. */
 export const GET = route({ permission: "content.read" }, async () => {
-  const seo = listSeoAdmin();
+  const seo = await listSeoAdmin();
   return SEO_PAGES.map((p) => ({
     key: p.key,
     path: p.path,

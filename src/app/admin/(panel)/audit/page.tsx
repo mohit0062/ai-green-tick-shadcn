@@ -16,7 +16,7 @@ const words = (a: string) => a.replace(/[._]+/g, " ").replace(/^./, (c) => c.toU
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   await requirePageSession("audit.read");
   const { before } = await searchParams;
-  const rows = listAudit({ before: Number(before) || undefined, limit: 50 });
+  const rows = await listAudit({ before: Number(before) || undefined, limit: 50 });
   const detail = (r: (typeof rows)[number]) =>
     r.before_json || r.after_json ? (
       <details className="mt-1">

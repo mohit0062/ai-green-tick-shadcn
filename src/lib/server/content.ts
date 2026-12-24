@@ -19,9 +19,10 @@ export function defFor(key: string) {
 
 const hook =
   (user: SessionUser, ip: string, key: string): AuditHook =>
-  (a) =>
+  (a, db) =>
     audit(
       { user, ip, action: a.action, targetType: "section", targetId: key, summary: `${key}: ${a.summary} (${diffSummary(a.before, a.after)})`, before: a.before, after: a.after },
+      db,
     );
 
 const refresh = (key: string) => revalidateTag(sectionTag(key), { expire: 0 });

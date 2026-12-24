@@ -11,7 +11,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
-import { dataDir, openDatabase } from "../src/lib/server/core/open.mjs";
+import { dataDir } from "../src/lib/server/core/paths.mjs";
+import { createPrisma } from "../src/lib/server/core/prisma.mjs";
 import { checkPasswordStrength, hashPassword } from "../src/lib/server/core/password.mjs";
 
 const args = process.argv.slice(2);
@@ -75,25 +76,23 @@ if (weak) {
 }
 
 ensureSecret();
-const db = openDatabase();
-const role = db.prepare("SELECT id FROM roles WHERE key = ?").get(roleKey);
+// DATABASE_URL comes from the environment (or .env.local, loaded below).
+if (!process.env.DATABASE_URL && fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
+const db = createPrisma();
+const role = await db.roles.findUnique({ where: { key: roleKey }, select: { id: true } });
 if (!role) {
   console.error(`Unknown role "${roleKey}".`);
   process.exit(1);
 }
-if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) {
+if (await db.users.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } })) {
   console.error("A user with this email already exists.");
   process.exit(1);
 }
 const hash = await hashPassword(password);
-const r = db.prepare("INSERT INTO users (email, name, password_hash, role_id) VALUES (?,?,?,?)").run(email, name, hash, role.id);
-db.prepare("INSERT INTO audit_log (action, target_type, target_id, summary, user_email) VALUES (?,?,?,?,?)").run(
-  "users.create_cli",
-  "user",
-  String(r.lastInsertRowid),
-  `Created ${email} (${roleKey}) from the command line`,
-  "cli",
-);
+const created = await db.users.create({ data: { email, name, password_hash: hash, role_id: role.id }, select: { id: true } });
+await db.audit_log.create({
+  data: { action: "users.create_cli", target_type: "user", target_id: String(created.id), summary: `Created ${email} (${roleKey}) from the command line`, user_email: "cli" },
+});
 console.log(`Created ${roleKey} user ${email}.`);
 if (random) {
   const f = path.join(dataDir(), "admin-initial-password.txt");
@@ -101,4 +100,4 @@ if (random) {
   fs.chmodSync(f, 0o600);
   console.log(`Password written to ${f} (mode 0600, gitignored). Read it there, then delete the file.`);
 }
-db.close();
+await db.$disconnect();

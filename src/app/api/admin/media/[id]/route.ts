@@ -10,9 +10,9 @@ const okId = (id: string) => {
 };
 
 export const GET = route<undefined, { id: string }>({ permission: "media.read" }, async ({ params }) => {
-  const m = getMedia(okId(params.id));
+  const m = await getMedia(okId(params.id));
   if (!m) throw notFound("Image not found.");
-  return { ...m, usedBy: mediaUsage(m) };
+  return { ...m, usedBy: await mediaUsage(m) };
 });
 
 export const PATCH = route<{ alt: string }, { id: string }>(

@@ -10,7 +10,7 @@ async function alertOwner(id: number, form: FormKey, body: Record<string, unknow
   try {
     const r = toRecord(form, body);
     const res = await notifyLead({ id, form, name: r.name, email: r.email, phone: r.phone, data: r.data });
-    if (res !== "skipped") setMailStatus(id, res);
+    if (res !== "skipped") await setMailStatus(id, res);
   } catch (e) {
     console.error(`[mail] alert step failed for #${id}: ${e instanceof Error ? e.message : "error"}`);
   }
@@ -24,10 +24,10 @@ async function alertOwner(id: number, form: FormKey, body: Record<string, unknow
  * 4. Alert the owner by email after the response (never blocks or loses the lead).
  * No audit row is written here: one per public post would let a script flood the audit log. The submission row is the record.
  */
-export function submit(form: FormKey, body: Record<string, unknown>): { received: true } {
+export async function submit(form: FormKey, body: Record<string, unknown>): Promise<{ received: true }> {
   if (typeof body.hp === "string" && body.hp !== "") return { received: true };
   checkToken(form, String(body.ft));
-  const id = saveSubmission(form, body);
+  const id = await saveSubmission(form, body);
   try {
     after(() => alertOwner(id, form, body));
   } catch {

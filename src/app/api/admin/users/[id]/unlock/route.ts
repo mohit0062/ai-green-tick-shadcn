@@ -7,7 +7,7 @@ import { notFound } from "@/lib/server/errors";
 export const POST = route<undefined, { id: string }>({ permission: "users.manage" }, async ({ params, user, ip }) => {
   const id = Number(params.id);
   if (!Number.isInteger(id) || id < 1) throw badRequest("Bad user id.");
-  const row = getDb().prepare("SELECT email FROM users WHERE id = ?").get(id);
+  const row = await getDb().users.findUnique({ where: { id }, select: { email: true } });
   if (!row) throw notFound("User not found.");
-  return { cleared: unlockLogins(user!, ip, String(row.email)) };
+  return { cleared: await unlockLogins(user!, ip, row.email) };
 });

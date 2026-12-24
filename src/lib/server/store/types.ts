@@ -1,9 +1,11 @@
 /**
  * The only thing the rest of the app knows about content storage.
- * SQLite implements it today (./sqlite-store.ts). To move to Postgres/Turso, write another implementation
+ * PostgreSQL (Prisma) implements it today (./prisma-store.ts). To change the backend, write another implementation
  * of this interface and return it from getStore() in ./index.ts. Nothing else changes.
- * All methods are synchronous-looking but may be async in a remote implementation, so callers always `await`.
+ * All methods are async, so callers always `await`.
  */
+import type { Db } from "../db";
+
 export type Actor = { id: number; email: string } | null;
 
 export type SectionRecord = {
@@ -40,5 +42,5 @@ export interface ContentStore {
   deleteSection(key: string, actor: Actor, audit: AuditHook): Promise<void>;
 }
 
-/** Called inside the same transaction as the change so the audit row commits with it. */
-export type AuditHook = (a: { action: string; summary: string; before?: unknown; after?: unknown }) => void;
+/** Called inside the same transaction as the change so the audit row commits with it. `db` is that transaction's handle. */
+export type AuditHook = (a: { action: string; summary: string; before?: unknown; after?: unknown }, db: Db) => Promise<void>;

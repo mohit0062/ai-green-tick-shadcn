@@ -8,7 +8,7 @@ export default async function EditCaseStudy({ params }: { params: Promise<{ id: 
   const id = Number((await params).id);
   let post;
   try {
-    post = Number.isInteger(id) && id > 0 ? getPost(id) : null;
+    post = Number.isInteger(id) && id > 0 ? await getPost(id) : null;
   } catch {
     post = null;
   }

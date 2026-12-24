@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { dataDir } from "./core/open.mjs";
+import { dataDir } from "./core/paths.mjs";
 
 /**
  * Where uploaded files live. The media store and the /media route only talk to this interface,

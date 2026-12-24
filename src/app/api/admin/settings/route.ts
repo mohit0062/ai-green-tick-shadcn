@@ -10,6 +10,6 @@ export const PUT = route(
 );
 
 export const DELETE = route({ permission: "settings.manage" }, async ({ user, ip }) => {
-  resetSettings(user!, ip);
+  await resetSettings(user!, ip);
   return getSettingsAdmin();
 });

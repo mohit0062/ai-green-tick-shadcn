@@ -13,7 +13,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
   if (!Number.isInteger(id) || id < 1) notFound();
   let row;
   try {
-    row = getSubmission(id);
+    row = await getSubmission(id);
   } catch {
     notFound();
   }

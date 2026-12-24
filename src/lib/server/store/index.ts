@@ -1,9 +1,9 @@
 import "server-only";
 import type { ContentStore } from "./types";
-import { sqliteStore } from "./sqlite-store";
+import { prismaStore } from "./prisma-store";
 
 /** Swap point: return another ContentStore implementation here to change the backend. */
 export function getStore(): ContentStore {
-  return sqliteStore;
+  return prismaStore;
 }
 export type * from "./types";

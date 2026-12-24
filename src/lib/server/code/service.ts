@@ -1,6 +1,6 @@
 import "server-only";
 import path from "node:path";
-import { getDb, tx } from "../db";
+import { getDb, iso, tx } from "../db";
 import { audit } from "../audit";
 import { confirmPassword, type SessionUser } from "../auth";
 import { HttpError, conflict, forbidden, notFound } from "../errors";
@@ -66,54 +66,59 @@ export async function saveCodeFile(user: SessionUser, ip: string, rel: string, c
     if (!syntax.ok) throw new HttpError(422, "The text has syntax errors. Nothing was saved.", syntax.errors.slice(0, 5).map((e) => ({ path: `line ${e.line}`, message: e.message })));
     const newSha = sha256(Buffer.from(content, "utf8"));
     if (newSha === cur.sha256) throw conflict("No change.");
-    return tx((db) => {
-      const r = db
-        .prepare("INSERT INTO code_file_versions (path, kind, content, sha256, new_sha256, author_id, author_email) VALUES (?,?,?,?,?,?,?)")
-        .run(cur.rel, "save", cur.text, cur.sha256, newSha, user.id, user.email);
+    return tx(async (db) => {
+      const r = await db.code_file_versions.create({
+        data: { path: cur.rel, kind: "save", content: cur.text, sha256: cur.sha256, new_sha256: newSha, author_id: user.id, author_email: user.email },
+        select: { id: true },
+      });
       writeAtomic(root(), cur.rel, content);
-      audit({ user, ip, action: "code.save", targetType: "file", targetId: cur.rel, summary: `Saved ${cur.rel}`, before: { path: cur.rel, shaBefore: cur.sha256 }, after: { path: cur.rel, shaAfter: newSha } }, db);
-      return { versionId: Number(r.lastInsertRowid), sha256: newSha };
+      await audit({ user, ip, action: "code.save", targetType: "file", targetId: cur.rel, summary: `Saved ${cur.rel}`, before: { path: cur.rel, shaBefore: cur.sha256 }, after: { path: cur.rel, shaAfter: newSha } }, db);
+      return { versionId: r.id, sha256: newSha };
     });
   });
 }
 
 export function listVersions(rel: string): Promise<VersionRow[]> {
-  return guard(() => {
+  return guard(async () => {
     checkRel(rel);
-    return getDb()
-      .prepare("SELECT id, path, kind, sha256, new_sha256, restored_from, author_email, created_at FROM code_file_versions WHERE path = ? ORDER BY id DESC LIMIT 50")
-      .all(rel)
-      .map((r) => ({
-        id: Number(r.id),
-        path: String(r.path),
-        kind: String(r.kind),
-        sha256: String(r.sha256),
-        newSha256: String(r.new_sha256),
-        restoredFrom: r.restored_from === null ? null : Number(r.restored_from),
-        authorEmail: r.author_email === null ? null : String(r.author_email),
-        createdAt: String(r.created_at),
-      }));
+    const rows = await getDb().code_file_versions.findMany({
+      where: { path: rel },
+      orderBy: { id: "desc" },
+      take: 50,
+      select: { id: true, path: true, kind: true, sha256: true, new_sha256: true, restored_from: true, author_email: true, created_at: true },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      path: r.path,
+      kind: r.kind,
+      sha256: r.sha256,
+      newSha256: r.new_sha256,
+      restoredFrom: r.restored_from,
+      authorEmail: r.author_email,
+      createdAt: iso(r.created_at)!,
+    }));
   });
 }
 
 /** Rollback = a new version: the current text is stored, then the chosen old text is written. Nothing is deleted. */
 export async function rollbackCodeFile(user: SessionUser, ip: string, versionId: number, password: string) {
   await confirmPassword(user, password, ip);
-  return guard(() => {
-    const v = getDb().prepare("SELECT id, path, content, sha256 FROM code_file_versions WHERE id = ?").get(versionId);
+  return guard(async () => {
+    const v = await getDb().code_file_versions.findUnique({ where: { id: versionId }, select: { id: true, path: true, content: true, sha256: true } });
     if (!v) throw notFound("Version not found.");
-    const text = String(v.content);
-    if (sha256(Buffer.from(text, "utf8")) !== String(v.sha256)) throw conflict("This stored version does not match its hash.");
-    const rel = checkRel(String(v.path));
+    const text = v.content;
+    if (sha256(Buffer.from(text, "utf8")) !== v.sha256) throw conflict("This stored version does not match its hash.");
+    const rel = checkRel(v.path);
     const cur = readGuarded(root(), rel);
-    const newSha = String(v.sha256);
-    return tx((db) => {
-      const r = db
-        .prepare("INSERT INTO code_file_versions (path, kind, content, sha256, new_sha256, restored_from, author_id, author_email) VALUES (?,?,?,?,?,?,?,?)")
-        .run(rel, "rollback", cur.text, cur.sha256, newSha, versionId, user.id, user.email);
+    const newSha = v.sha256;
+    return tx(async (db) => {
+      const r = await db.code_file_versions.create({
+        data: { path: rel, kind: "rollback", content: cur.text, sha256: cur.sha256, new_sha256: newSha, restored_from: versionId, author_id: user.id, author_email: user.email },
+        select: { id: true },
+      });
       writeAtomic(root(), rel, text);
-      audit({ user, ip, action: "code.rollback", targetType: "file", targetId: rel, summary: `Rolled back ${rel} to version ${versionId}`, before: { path: rel, shaBefore: cur.sha256 }, after: { path: rel, shaAfter: newSha } }, db);
-      return { versionId: Number(r.lastInsertRowid), sha256: newSha };
+      await audit({ user, ip, action: "code.rollback", targetType: "file", targetId: rel, summary: `Rolled back ${rel} to version ${versionId}`, before: { path: rel, shaBefore: cur.sha256 }, after: { path: rel, shaAfter: newSha } }, db);
+      return { versionId: r.id, sha256: newSha };
     });
   });
 }

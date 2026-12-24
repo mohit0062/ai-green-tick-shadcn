@@ -42,9 +42,9 @@ export default async function FormsPage({ searchParams }: { searchParams: Promis
   const q = await searchParams;
   const term = (q.q ?? "").trim().toLowerCase().slice(0, 100);
   // shortcut: a search looks through the newest 1000 messages only. Move it into the SQL query if the inbox grows past that.
-  const fetched = listSubmissions({ form: q.form, status: q.status, before: Number(q.before) || undefined, limit: term ? 1000 : PAGE });
+  const fetched = await listSubmissions({ form: q.form, status: q.status, before: Number(q.before) || undefined, limit: term ? 1000 : PAGE });
   const rows = term ? fetched.filter((r) => `${r.name} ${r.email} ${r.phone}`.toLowerCase().includes(term)) : fetched;
-  const unread = countUnread();
+  const unread = await countUnread();
   const exp = new URLSearchParams();
   if (q.form) exp.set("form", q.form);
   if (q.status) exp.set("status", q.status);

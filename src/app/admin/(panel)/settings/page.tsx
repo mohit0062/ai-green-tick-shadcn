@@ -4,5 +4,5 @@ import { SiteSettingsEditor } from "@/components/admin/site-settings-editor";
 
 export default async function Page() {
   await requirePageSession("settings.read");
-  return <SiteSettingsEditor initial={JSON.parse(JSON.stringify(getSettingsAdmin()))} />;
+  return <SiteSettingsEditor initial={JSON.parse(JSON.stringify(await getSettingsAdmin()))} />;
 }

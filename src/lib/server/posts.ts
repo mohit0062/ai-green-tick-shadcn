@@ -2,10 +2,10 @@ import "server-only";
 import crypto from "node:crypto";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
-import type { DatabaseSync } from "node:sqlite";
+import { Prisma } from "@prisma/client";
 import { audit, diffSummary } from "./audit";
 import { currentSession, type SessionUser } from "./auth";
-import { getDb, nowIso, tx } from "./db";
+import { getDb, iso, tx, type Db } from "./db";
 import { badRequest, conflict, notFound } from "./errors";
 import { emptyContent, postContentSchema, slugify, slugSchema, type PostContent, type PostType } from "./posts-schema";
 import { validate } from "@/lib/validate";
@@ -14,12 +14,16 @@ import { validate } from "@/lib/validate";
 export const POSTS_TAG = "posts";
 const refresh = () => revalidateTag(POSTS_TAG, { expire: 0 });
 
-type Row = Record<string, unknown>;
+type Row = Prisma.postsGetPayload<object>;
+type Json = Prisma.InputJsonValue;
+const asJson = (v: unknown): Json => JSON.parse(JSON.stringify(v)) as Json;
+/** Text form of a stored jsonb value. Draft and published both come out of jsonb, so equal content gives equal text. */
+const text = (v: unknown): string => JSON.stringify(v);
 const hash = (s: string) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16);
-const parse = (s: unknown): PostContent | null => {
-  if (typeof s !== "string") return null;
+const parse = (v: unknown): PostContent | null => {
+  if (v === null || v === undefined) return null;
   // Rows are written only through postContentSchema, and the defaults fill anything a later version adds.
-  return { ...emptyContent(), ...(JSON.parse(s) as Partial<PostContent>) };
+  return { ...emptyContent(), ...(v as Partial<PostContent>) };
 };
 
 export type PostSummary = {
@@ -40,28 +44,28 @@ export type PostVersion = { id: number; versionNo: number; kind: "publish" | "ro
 
 function summary(r: Row): PostSummary {
   const d = parse(r.draft_json)!;
-  const changed = r.status === "published" && hash(String(r.draft_json)) !== hash(String(r.published_json));
+  const changed = r.status === "published" && hash(text(r.draft_json)) !== hash(text(r.published_json));
   return {
-    id: Number(r.id),
+    id: r.id,
     type: r.type as PostType,
-    slug: String(r.slug),
-    title: String(r.title) || d.title,
+    slug: r.slug,
+    title: r.title || d.title,
     status: r.status as "draft" | "published",
     hasChanges: changed,
     deleted: r.deleted_at != null,
-    publishedAt: (r.published_at as string) ?? null,
-    updatedAt: String(r.updated_at),
+    publishedAt: iso(r.published_at),
+    updatedAt: iso(r.updated_at)!,
     cover: d.cover,
     category: d.category,
   };
 }
 
 function full(r: Row): PostFull {
-  return { ...summary(r), draft: parse(r.draft_json)!, published: parse(r.published_json), publishedVersion: r.published_version == null ? null : Number(r.published_version) };
+  return { ...summary(r), draft: parse(r.draft_json)!, published: parse(r.published_json), publishedVersion: r.published_version };
 }
 
-function row(db: DatabaseSync, id: number): Row {
-  const r = db.prepare("SELECT * FROM posts WHERE id = ?").get(id);
+async function row(db: Db, id: number): Promise<Row> {
+  const r = await db.posts.findUnique({ where: { id } });
   if (!r) throw notFound("Post not found.");
   return r;
 }
@@ -69,28 +73,19 @@ function row(db: DatabaseSync, id: number): Row {
 export type ListOpts = { type?: PostType; status?: "draft" | "published" | "trash"; q?: string; limit?: number };
 
 /** shortcut: search runs on the first 1000 rows in JS. Move it into SQL if a site ever has more posts than that. */
-export function listPosts(o: ListOpts = {}): PostSummary[] {
-  const w: string[] = [o.status === "trash" ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
-  const args: (string | number)[] = [];
-  if (o.type) {
-    w.push("type = ?");
-    args.push(o.type);
-  }
-  if (o.status === "draft" || o.status === "published") {
-    w.push("status = ?");
-    args.push(o.status);
-  }
-  const rows = getDb()
-    .prepare(`SELECT * FROM posts WHERE ${w.join(" AND ")} ORDER BY updated_at DESC, id DESC LIMIT 1000`)
-    .all(...args) as Row[];
+export async function listPosts(o: ListOpts = {}): Promise<PostSummary[]> {
+  const where: Prisma.postsWhereInput = { deleted_at: o.status === "trash" ? { not: null } : null };
+  if (o.type) where.type = o.type;
+  if (o.status === "draft" || o.status === "published") where.status = o.status;
+  const rows = await getDb().posts.findMany({ where, orderBy: [{ updated_at: "desc" }, { id: "desc" }], take: 1000 });
   let out = rows.map(summary);
   const q = o.q?.trim().toLowerCase();
   if (q) out = out.filter((p) => `${p.title} ${p.slug} ${p.category}`.toLowerCase().includes(q));
   return out.slice(0, Math.min(Math.max(o.limit ?? 200, 1), 1000));
 }
 
-export function getPost(id: number): PostFull {
-  return full(row(getDb(), id));
+export async function getPost(id: number): Promise<PostFull> {
+  return full(await row(getDb(), id));
 }
 
 function checkContent(content: unknown): PostContent {
@@ -105,129 +100,142 @@ function checkSlug(slug: string): string {
   return r.value;
 }
 
-function assertSlugFree(db: DatabaseSync, type: PostType, slug: string, exceptId?: number) {
-  const hit = db.prepare("SELECT id FROM posts WHERE type = ? AND slug = ? AND deleted_at IS NULL AND id != ?").get(type, slug, exceptId ?? 0);
+async function assertSlugFree(db: Db, type: PostType, slug: string, exceptId?: number) {
+  const hit = await db.posts.findFirst({ where: { type, slug, deleted_at: null, id: { not: exceptId ?? 0 } }, select: { id: true } });
   if (hit) throw conflict("Another post already uses this address. Change the address and try again.");
 }
 
-const log = (db: DatabaseSync, user: SessionUser, ip: string, id: number, action: string, text: string, before?: unknown, after?: unknown) =>
+const log = (db: Db, user: SessionUser, ip: string, id: number, action: string, text: string, before?: unknown, after?: unknown) =>
   audit({ user, ip, action, targetType: "post", targetId: String(id), summary: `Post #${id}: ${text}${before !== undefined || after !== undefined ? ` (${diffSummary(before, after)})` : ""}`, before, after }, db);
 
-export function createPost(user: SessionUser, ip: string, type: PostType, slugIn: string | undefined, content: unknown): PostFull {
+export async function createPost(user: SessionUser, ip: string, type: PostType, slugIn: string | undefined, content: unknown): Promise<PostFull> {
   const c = checkContent(content);
   const slug = checkSlug(slugIn || slugify(c.title) || "post-" + Date.now().toString(36));
-  const id = tx((db) => {
-    assertSlugFree(db, type, slug);
-    const res = db
-      .prepare("INSERT INTO posts (type, slug, title, draft_json, created_by, updated_by) VALUES (?,?,?,?,?,?)")
-      .run(type, slug, c.title, JSON.stringify(c), user.id, user.id);
-    const nid = Number(res.lastInsertRowid);
-    log(db, user, ip, nid, `${type}.create`, `Created ${type === "blog" ? "blog post" : "case study"} "${c.title.slice(0, 80)}"`);
-    return nid;
+  const id = await tx(async (db) => {
+    await assertSlugFree(db, type, slug);
+    const created = await db.posts.create({ data: { type, slug, title: c.title, draft_json: asJson(c), created_by: user.id, updated_by: user.id }, select: { id: true } });
+    await log(db, user, ip, created.id, `${type}.create`, `Created ${type === "blog" ? "blog post" : "case study"} "${c.title.slice(0, 80)}"`);
+    return created.id;
   });
   return getPost(id);
 }
 
-export function saveDraft(user: SessionUser, ip: string, id: number, slugIn: string, content: unknown): PostFull {
+export async function saveDraft(user: SessionUser, ip: string, id: number, slugIn: string, content: unknown): Promise<PostFull> {
   const c = checkContent(content);
   const slug = checkSlug(slugIn);
-  tx((db) => {
-    const r = row(db, id);
+  await tx(async (db) => {
+    const r = await row(db, id);
     if (r.deleted_at) throw conflict("This post is in the trash. Restore it first.");
     const type = r.type as PostType;
-    assertSlugFree(db, type, slug, id);
-    db.prepare("UPDATE posts SET slug = ?, title = ?, draft_json = ?, updated_at = ?, updated_by = ? WHERE id = ?").run(slug, c.title, JSON.stringify(c), nowIso(), user.id, id);
-    log(db, user, ip, id, `${type}.save_draft`, "Draft saved", { slug: r.slug, ...parse(r.draft_json) }, { slug, ...c });
+    await assertSlugFree(db, type, slug, id);
+    await db.posts.update({ where: { id }, data: { slug, title: c.title, draft_json: asJson(c), updated_at: new Date(), updated_by: user.id } });
+    await log(db, user, ip, id, `${type}.save_draft`, "Draft saved", { slug: r.slug, ...parse(r.draft_json) }, { slug, ...c });
   });
   // A live post whose address changed must stop answering at the old address and start at the new one.
-  if (getPost(id).status === "published") refresh();
-  return getPost(id);
+  const after = await getPost(id);
+  if (after.status === "published") refresh();
+  return after;
 }
 
-function addVersion(db: DatabaseSync, id: number, kind: "publish" | "rollback", json: string, note: string, user: SessionUser): number {
-  const next = Number((db.prepare("SELECT COALESCE(MAX(version_no),0)+1 AS n FROM post_versions WHERE post_id = ?").get(id) as { n: number }).n);
-  const res = db
-    .prepare("INSERT INTO post_versions (post_id, version_no, kind, content_json, content_hash, note, author_id, author_email) VALUES (?,?,?,?,?,?,?,?)")
-    .run(id, next, kind, json, hash(json), note.slice(0, 300), user.id, user.email);
-  return Number(res.lastInsertRowid);
+async function addVersion(db: Db, id: number, kind: "publish" | "rollback", json: Json, note: string, user: SessionUser): Promise<number> {
+  const max = await db.post_versions.aggregate({ where: { post_id: id }, _max: { version_no: true } });
+  const v = await db.post_versions.create({
+    data: {
+      post_id: id,
+      version_no: (max._max.version_no ?? 0) + 1,
+      kind,
+      content_json: json,
+      content_hash: hash(text(json)),
+      note: note.slice(0, 300),
+      author_id: user.id,
+      author_email: user.email,
+    },
+    select: { id: true },
+  });
+  return v.id;
 }
 
-export function publishPost(user: SessionUser, ip: string, id: number, note: string): PostFull {
-  tx((db) => {
-    const r = row(db, id);
+export async function publishPost(user: SessionUser, ip: string, id: number, note: string): Promise<PostFull> {
+  await tx(async (db) => {
+    const r = await row(db, id);
     if (r.deleted_at) throw conflict("This post is in the trash. Restore it first.");
     const c = parse(r.draft_json)!;
     // A post with no real text must not go live.
     if (!c.body.length && !c.excerpt) throw conflict("Add some text to the post before you publish it.");
-    const json = String(r.draft_json);
-    const vid = addVersion(db, id, "publish", json, note, user);
-    const t = nowIso();
-    db.prepare("UPDATE posts SET status = 'published', published_json = ?, published_version = ?, published_at = COALESCE(published_at, ?), published_by = ?, updated_at = ? WHERE id = ?").run(json, vid, t, user.id, t, id);
-    log(db, user, ip, id, `${r.type}.publish`, "Published", parse(r.published_json), c);
+    const json = r.draft_json as Json;
+    const vid = await addVersion(db, id, "publish", json, note, user);
+    const t = new Date();
+    await db.posts.update({
+      where: { id },
+      data: { status: "published", published_json: json, published_version: vid, published_at: r.published_at ?? t, published_by: user.id, updated_at: t },
+    });
+    await log(db, user, ip, id, `${r.type}.publish`, "Published", parse(r.published_json), c);
   });
   refresh();
   return getPost(id);
 }
 
-export function unpublishPost(user: SessionUser, ip: string, id: number): PostFull {
-  tx((db) => {
-    const r = row(db, id);
+export async function unpublishPost(user: SessionUser, ip: string, id: number): Promise<PostFull> {
+  await tx(async (db) => {
+    const r = await row(db, id);
     if (r.status !== "published") throw conflict("This post is not published.");
-    db.prepare("UPDATE posts SET status = 'draft', published_json = NULL, published_version = NULL, updated_at = ? WHERE id = ?").run(nowIso(), id);
-    log(db, user, ip, id, `${r.type}.unpublish`, "Taken off the site (draft kept)");
+    await db.posts.update({ where: { id }, data: { status: "draft", published_json: Prisma.DbNull, published_version: null, updated_at: new Date() } });
+    await log(db, user, ip, id, `${r.type}.unpublish`, "Taken off the site (draft kept)");
   });
   refresh();
   return getPost(id);
 }
 
-export function listVersions(id: number): PostVersion[] {
-  row(getDb(), id);
-  return (getDb().prepare("SELECT id, version_no, kind, note, author_email, created_at FROM post_versions WHERE post_id = ? ORDER BY version_no DESC LIMIT 200").all(id) as Row[]).map((r) => ({
-    id: Number(r.id),
-    versionNo: Number(r.version_no),
-    kind: r.kind as PostVersion["kind"],
-    note: String(r.note),
-    authorEmail: (r.author_email as string) ?? null,
-    createdAt: String(r.created_at),
-  }));
+export async function listVersions(id: number): Promise<PostVersion[]> {
+  await row(getDb(), id);
+  const rows = await getDb().post_versions.findMany({
+    where: { post_id: id },
+    orderBy: { version_no: "desc" },
+    take: 200,
+    select: { id: true, version_no: true, kind: true, note: true, author_email: true, created_at: true },
+  });
+  return rows.map((r) => ({ id: r.id, versionNo: r.version_no, kind: r.kind as PostVersion["kind"], note: r.note, authorEmail: r.author_email, createdAt: iso(r.created_at)! }));
 }
 
 /** Makes an old version live again as a NEW version. History is never rewritten. The draft becomes that text too. */
-export function rollbackPost(user: SessionUser, ip: string, id: number, versionId: number): PostFull {
-  tx((db) => {
-    const r = row(db, id);
+export async function rollbackPost(user: SessionUser, ip: string, id: number, versionId: number): Promise<PostFull> {
+  await tx(async (db) => {
+    const r = await row(db, id);
     if (r.deleted_at) throw conflict("This post is in the trash. Restore it first.");
-    const old = db.prepare("SELECT version_no, content_json FROM post_versions WHERE id = ? AND post_id = ?").get(versionId, id) as Row | undefined;
+    const old = await db.post_versions.findFirst({ where: { id: versionId, post_id: id }, select: { version_no: true, content_json: true } });
     if (!old) throw notFound("Version not found for this post.");
-    const json = String(old.content_json);
+    const json = old.content_json as Json;
     const c = parse(json)!;
-    const vid = addVersion(db, id, "rollback", json, `Rollback to v${old.version_no}`, user);
-    const t = nowIso();
-    db.prepare("UPDATE posts SET status = 'published', title = ?, draft_json = ?, published_json = ?, published_version = ?, published_at = COALESCE(published_at, ?), published_by = ?, updated_at = ?, updated_by = ? WHERE id = ?").run(c.title, json, json, vid, t, user.id, t, user.id, id);
-    log(db, user, ip, id, `${r.type}.rollback`, `Rolled back to v${old.version_no}`, parse(r.published_json), c);
+    const vid = await addVersion(db, id, "rollback", json, `Rollback to v${old.version_no}`, user);
+    const t = new Date();
+    await db.posts.update({
+      where: { id },
+      data: { status: "published", title: c.title, draft_json: json, published_json: json, published_version: vid, published_at: r.published_at ?? t, published_by: user.id, updated_at: t, updated_by: user.id },
+    });
+    await log(db, user, ip, id, `${r.type}.rollback`, `Rolled back to v${old.version_no}`, parse(r.published_json), c);
   });
   refresh();
   return getPost(id);
 }
 
 /** Soft delete: the post leaves the site and the lists, and can be restored. Its address becomes free for a new post. */
-export function trashPost(user: SessionUser, ip: string, id: number): void {
-  tx((db) => {
-    const r = row(db, id);
+export async function trashPost(user: SessionUser, ip: string, id: number): Promise<void> {
+  await tx(async (db) => {
+    const r = await row(db, id);
     if (r.deleted_at) throw conflict("This post is already in the trash.");
-    db.prepare("UPDATE posts SET deleted_at = ?, deleted_by = ? WHERE id = ?").run(nowIso(), user.id, id);
-    log(db, user, ip, id, `${r.type}.delete`, `Moved "${String(r.title).slice(0, 80)}" to the trash`);
+    await db.posts.update({ where: { id }, data: { deleted_at: new Date(), deleted_by: user.id } });
+    await log(db, user, ip, id, `${r.type}.delete`, `Moved "${r.title.slice(0, 80)}" to the trash`);
   });
   refresh();
 }
 
-export function restorePost(user: SessionUser, ip: string, id: number): PostFull {
-  tx((db) => {
-    const r = row(db, id);
+export async function restorePost(user: SessionUser, ip: string, id: number): Promise<PostFull> {
+  await tx(async (db) => {
+    const r = await row(db, id);
     if (!r.deleted_at) throw conflict("This post is not in the trash.");
-    assertSlugFree(db, r.type as PostType, String(r.slug), id);
-    db.prepare("UPDATE posts SET deleted_at = NULL, deleted_by = NULL WHERE id = ?").run(id);
-    log(db, user, ip, id, `${r.type}.restore`, "Restored from the trash");
+    await assertSlugFree(db, r.type as PostType, r.slug, id);
+    await db.posts.update({ where: { id }, data: { deleted_at: null, deleted_by: null } });
+    await log(db, user, ip, id, `${r.type}.restore`, "Restored from the trash");
   });
   refresh();
   return getPost(id);
@@ -249,24 +257,24 @@ async function inPreview(): Promise<boolean> {
 }
 
 const pub = (r: Row, useDraft: boolean): PublicPost => ({
-  id: Number(r.id),
+  id: r.id,
   type: r.type as PostType,
-  slug: String(r.slug),
-  publishedAt: (r.published_at as string) ?? null,
+  slug: r.slug,
+  publishedAt: iso(r.published_at),
   content: parse(useDraft ? r.draft_json : r.published_json)!,
   isDraft: useDraft,
 });
 
 const readPublished = unstable_cache(
   async (type: PostType): Promise<PublicPost[]> =>
-    (getDb().prepare("SELECT * FROM posts WHERE type = ? AND status = 'published' AND deleted_at IS NULL ORDER BY published_at DESC, id DESC LIMIT 500").all(type) as Row[]).map((r) => pub(r, false)),
+    (await getDb().posts.findMany({ where: { type, status: "published", deleted_at: null }, orderBy: [{ published_at: "desc" }, { id: "desc" }], take: 500 })).map((r) => pub(r, false)),
   ["posts-list"],
   { tags: [POSTS_TAG] },
 );
 
 const readOne = unstable_cache(
   async (type: PostType, slug: string): Promise<PublicPost | null> => {
-    const r = getDb().prepare("SELECT * FROM posts WHERE type = ? AND slug = ? AND status = 'published' AND deleted_at IS NULL").get(type, slug) as Row | undefined;
+    const r = await getDb().posts.findFirst({ where: { type, slug, status: "published", deleted_at: null } });
     return r ? pub(r, false) : null;
   },
   ["posts-one"],
@@ -295,7 +303,7 @@ export async function publicPost(type: PostType, slug: string): Promise<PublicPo
   if (building() || !/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   try {
     if (await inPreview()) {
-      const r = getDb().prepare("SELECT * FROM posts WHERE type = ? AND slug = ? AND deleted_at IS NULL").get(type, slug) as Row | undefined;
+      const r = await getDb().posts.findFirst({ where: { type, slug, deleted_at: null } });
       return r ? pub(r, true) : null;
     }
     return await readOne(type, slug);

@@ -1,13 +1,18 @@
-// Where is a media URL used? Plain JS with a db argument so offline tests can run it on an in-memory DB.
+// Where is a media URL used? Plain JS with a db argument (a PrismaClient or a transaction handle) so tests can call it directly.
 // Searches section JSON (draft and published), SEO share images, menus and settings. Old section versions are not counted.
-export function findMediaUsage(db, url) {
+// The jsonb columns are searched as text (position() is a plain substring test, no LIKE wildcards to escape).
+export async function findMediaUsage(db, url) {
   const names = [];
-  const sections = db
-    .prepare("SELECT key FROM sections WHERE instr(COALESCE(draft_json, ''), ?) > 0 OR instr(COALESCE(published_json, ''), ?) > 0 ORDER BY key")
-    .all(url, url);
+  const sections = await db.$queryRaw`
+    SELECT key FROM sections
+    WHERE position(${url} in COALESCE(draft_json::text, '')) > 0 OR position(${url} in COALESCE(published_json::text, '')) > 0
+    ORDER BY key COLLATE "C"`;
   for (const r of sections) names.push(String(r.key));
-  for (const r of db.prepare("SELECT path FROM seo_overrides WHERE instr(COALESCE(og_image, ''), ?) > 0 ORDER BY path").all(url)) names.push(`SEO ${r.path}`);
-  for (const r of db.prepare("SELECT name FROM site_menus WHERE instr(json, ?) > 0 ORDER BY name").all(url)) names.push(`menu ${r.name}`);
-  for (const r of db.prepare("SELECT key FROM site_settings WHERE instr(value_json, ?) > 0 ORDER BY key").all(url)) names.push(`setting ${r.key}`);
+  const seo = await db.$queryRaw`SELECT path FROM seo_overrides WHERE position(${url} in COALESCE(og_image, '')) > 0 ORDER BY path COLLATE "C"`;
+  for (const r of seo) names.push(`SEO ${r.path}`);
+  const menus = await db.$queryRaw`SELECT name FROM site_menus WHERE position(${url} in json::text) > 0 ORDER BY name COLLATE "C"`;
+  for (const r of menus) names.push(`menu ${r.name}`);
+  const settings = await db.$queryRaw`SELECT key FROM site_settings WHERE position(${url} in value_json::text) > 0 ORDER BY key COLLATE "C"`;
+  for (const r of settings) names.push(`setting ${r.key}`);
   return names;
 }

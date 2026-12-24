@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export default async function PagesList() {
   const s = await requirePageSession("content.read");
-  const seo = listSeoAdmin();
+  const seo = await listSeoAdmin();
   const canSeo = s.user.permissions.has("seo.manage");
   const rows = SEO_PAGES.map((p) => ({
     ...p,

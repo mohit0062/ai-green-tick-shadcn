@@ -3,7 +3,7 @@ import { assertBackupAccess, createBackup, listBackups } from "@/lib/server/back
 
 export const GET = route({ permission: "backups.manage" }, async ({ user }) => {
   assertBackupAccess(user!);
-  return { backups: listBackups() };
+  return { backups: await listBackups() };
 });
 
 // No body: the CSRF token comes in the x-csrf-token header (route() enforces that).

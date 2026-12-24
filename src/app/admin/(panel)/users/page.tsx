@@ -6,11 +6,11 @@ import { PageHeader } from "@/components/admin/page-header";
 
 export default async function UsersPage() {
   const s = await requirePageSession("users.read");
-  const roles = listRoles().map((r) => ({ id: r.id, name: r.name }));
+  const roles = (await listRoles()).map((r) => ({ id: r.id, name: r.name }));
   return (
     <>
       <PageHeader title="People" description="Who can sign in to this admin, and what each person may do." />
-      <UsersManager users={listUsers()} roles={roles} canManage={s.user.permissions.has("users.manage")} meId={s.user.id} />
+      <UsersManager users={await listUsers()} roles={roles} canManage={s.user.permissions.has("users.manage")} meId={s.user.id} />
     </>
   );
 }

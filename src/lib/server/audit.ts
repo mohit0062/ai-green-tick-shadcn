@@ -1,6 +1,5 @@
 import "server-only";
-import type { DatabaseSync } from "node:sqlite";
-import { getDb } from "./db";
+import { getDb, iso, type Db } from "./db";
 
 /** The actor is always a signed-in user object from the server. The email stored is that user's own email, never text from the request. */
 export type AuditInput = {
@@ -46,20 +45,20 @@ function pack(x: unknown): string | null {
 }
 
 /** Appends one row. Pass `db` to write inside the caller's transaction so the row commits (or rolls back) with the change. */
-export function audit(a: AuditInput, db: DatabaseSync = getDb()): void {
-  db.prepare(
-    "INSERT INTO audit_log (user_id, user_email, action, target_type, target_id, summary, before_json, after_json, ip) VALUES (?,?,?,?,?,?,?,?,?)",
-  ).run(
-    a.user?.id ?? null,
-    (a.user?.email ?? a.actorEmail ?? null)?.slice(0, 200) ?? null,
-    a.action.slice(0, 80),
-    a.targetType ?? null,
-    a.targetId?.slice(0, 120) ?? null,
-    a.summary.slice(0, 500),
-    pack(a.before),
-    pack(a.after),
-    a.ip.slice(0, 64),
-  );
+export async function audit(a: AuditInput, db: Db = getDb()): Promise<void> {
+  await db.audit_log.create({
+    data: {
+      user_id: a.user?.id ?? null,
+      user_email: (a.user?.email ?? a.actorEmail ?? null)?.slice(0, 200) ?? null,
+      action: a.action.slice(0, 80),
+      target_type: a.targetType ?? null,
+      target_id: a.targetId?.slice(0, 120) ?? null,
+      summary: a.summary.slice(0, 500),
+      before_json: pack(a.before),
+      after_json: pack(a.after),
+      ip: a.ip.slice(0, 64),
+    },
+  });
 }
 
 /** Short text like "3 fields changed: title, intro, chips". */
@@ -75,24 +74,17 @@ export function diffSummary(before: unknown, after: unknown): string {
   return `${changed.length} field${changed.length === 1 ? "" : "s"} changed: ${shown}`;
 }
 
-export function listAudit(opts: { before?: number; action?: string; limit?: number } = {}): AuditRow[] {
+export async function listAudit(opts: { before?: number; action?: string; limit?: number } = {}): Promise<AuditRow[]> {
   const limit = Math.min(Math.max(Math.trunc(opts.limit ?? 50), 1), 200);
-  const where: string[] = [];
-  const args: (string | number)[] = [];
-  if (opts.before && Number.isFinite(opts.before)) {
-    where.push("id < ?");
-    args.push(opts.before);
-  }
-  // Only fixed SQL text is built here. The action is a bound value, with LIKE wildcards removed.
+  // The action is a bound value; startsWith escapes LIKE wildcards, and they are removed here as before.
   const action = opts.action?.replace(/[%_\\]/g, "").trim();
-  if (action) {
-    where.push("action LIKE ?");
-    args.push(action + "%");
-  }
-  const sql = `SELECT id, at, user_id, user_email, action, target_type, target_id, summary, before_json, after_json, ip FROM audit_log${
-    where.length ? " WHERE " + where.join(" AND ") : ""
-  } ORDER BY id DESC LIMIT ?`;
-  return getDb()
-    .prepare(sql)
-    .all(...args, limit) as unknown as AuditRow[];
+  const rows = await getDb().audit_log.findMany({
+    where: {
+      ...(opts.before && Number.isFinite(opts.before) ? { id: { lt: opts.before } } : {}),
+      ...(action ? { action: { startsWith: action } } : {}),
+    },
+    orderBy: { id: "desc" },
+    take: limit,
+  });
+  return rows.map((r) => ({ ...r, at: iso(r.at)! }));
 }

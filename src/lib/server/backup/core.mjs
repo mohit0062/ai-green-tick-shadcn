@@ -1,7 +1,31 @@
 // Plain JS on purpose: the server code, scripts/restore-db.mjs and scripts/tests/d.mjs share this file.
-// No child process, no shell. A backup = VACUUM INTO snapshot of the DB + a copy of uploads/ (regular files only).
+// No shell. A backup = a pg_dump (custom format) of the database + a copy of uploads/ (regular files only).
+// pg_dump / pg_restore are run with execFile and an argument list. The password goes in PGPASSWORD, never on the command line.
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+
+/** File name of the database dump inside a backup folder. */
+export const DUMP_FILE = "db.dump";
+
+/** Splits DATABASE_URL into the PG* variables the Postgres tools read, so no password appears in the process list. */
+export function pgEnv(url = process.env.DATABASE_URL) {
+  const u = new URL(String(url));
+  const env = { ...process.env, PGHOST: u.hostname, PGPORT: u.port || "5432", PGUSER: decodeURIComponent(u.username), PGDATABASE: decodeURIComponent(u.pathname.slice(1)) };
+  if (u.password) env.PGPASSWORD = decodeURIComponent(u.password);
+  return env;
+}
+
+/** Runs a Postgres tool (pg_dump, pg_restore). The tool name can be changed with PG_DUMP_BIN / PG_RESTORE_BIN. */
+export function runPg(tool, args, url = process.env.DATABASE_URL) {
+  const bin = (tool === "pg_dump" ? process.env.PG_DUMP_BIN : process.env.PG_RESTORE_BIN) || tool;
+  return new Promise((resolve, reject) => {
+    execFile(bin, args, { env: pgEnv(url), maxBuffer: 1024 * 1024 }, (err, _out, stderr) => {
+      if (err) reject(new Error(`${tool} failed: ${String(stderr || err.message).split("\n")[0].slice(0, 200)}`));
+      else resolve(undefined);
+    });
+  });
+}
 
 export const KEEP_LAST = 10;
 /** Names are made by the server: YYYYMMDD-HHMMSS, optionally with a fixed suffix. The client never sends a name or a path. */
@@ -37,14 +61,13 @@ export function copyTree(src, dest) {
 }
 
 /**
- * Writes backups/<name>/{app.db, uploads/, meta.json}. `db` is an open DatabaseSync of the live DB.
+ * Writes backups/<name>/{db.dump, uploads/, meta.json}. The dump is of the database DATABASE_URL points to.
  * Fails (does not overwrite) if the folder already exists.
- * @param {import("node:sqlite").DatabaseSync} db
  * @param {string} dataDir
  * @param {string} name
  * @param {number | null} [by]
  */
-export function createBackupFiles(db, dataDir, name, by = null) {
+export async function createBackupFiles(dataDir, name, by = null) {
   if (!NAME_RE.test(name)) throw new Error("Bad backup name.");
   const root = backupsDir(dataDir);
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -52,8 +75,8 @@ export function createBackupFiles(db, dataDir, name, by = null) {
   const dir = path.join(root, name);
   fs.mkdirSync(dir, { mode: 0o700 }); // throws EEXIST if taken
   try {
-    const file = path.join(dir, "app.db");
-    db.prepare("VACUUM INTO ?").run(file);
+    const file = path.join(dir, DUMP_FILE);
+    await runPg("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--file=${file}`]);
     fs.chmodSync(file, 0o600);
     const up = path.join(dataDir, "uploads");
     let u = { files: 0, bytes: 0 };
@@ -72,7 +95,7 @@ export function readMeta(dataDir, name) {
   if (!NAME_RE.test(name)) return null;
   const dir = path.join(backupsDir(dataDir), name);
   try {
-    if (fs.lstatSync(dir).isSymbolicLink() || !fs.lstatSync(path.join(dir, "app.db")).isFile()) return null;
+    if (fs.lstatSync(dir).isSymbolicLink() || !fs.lstatSync(path.join(dir, DUMP_FILE)).isFile()) return null;
     const m = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"));
     return m && m.name === name ? m : null;
   } catch {

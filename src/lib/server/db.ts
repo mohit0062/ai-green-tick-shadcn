@@ -1,27 +1,31 @@
 import "server-only";
-import type { DatabaseSync } from "node:sqlite";
-import { openDatabase } from "./core/open.mjs";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { getPrisma } from "./core/prisma.mjs";
 
-const g = globalThis as unknown as { __aisDb?: DatabaseSync };
+/** Either the client or the handle inside a transaction. Functions that can run in both take this. */
+export type Db = PrismaClient | Prisma.TransactionClient;
 
-/** One handle per process (cached on globalThis so dev hot reload does not leak handles). Throws if the DB cannot be opened. */
-export function getDb(): DatabaseSync {
-  if (!g.__aisDb) g.__aisDb = openDatabase();
-  return g.__aisDb;
+/** The shared client (one connection pool per process). Throws if DATABASE_URL is missing or invalid. */
+export function getDb(): PrismaClient {
+  return getPrisma() as PrismaClient;
 }
 
-/** Run `fn` in an IMMEDIATE transaction; rolls back on throw. */
-export function tx<T>(fn: (db: DatabaseSync) => T): T {
-  const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const out = fn(db);
-    db.exec("COMMIT");
-    return out;
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
+/** Every transaction takes this lock first, so write transactions run one at a time (as SQLite BEGIN IMMEDIATE did).
+ *  The count-then-insert caps and the slug checks depend on it. shortcut: one global lock; split it per table if writes ever queue up. */
+const WRITE_LOCK = 7_265_001;
+
+/** Run `fn` in a transaction; rolls back on throw. `fn` may await. */
+export function tx<T>(fn: (db: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return getDb().$transaction(
+    async (t) => {
+      await t.$executeRaw`SELECT pg_advisory_xact_lock(${WRITE_LOCK})`;
+      return fn(t);
+    },
+    { maxWait: 10_000, timeout: 30_000 },
+  );
 }
 
 export const nowIso = () => new Date().toISOString();
+
+/** timestamptz -> the ISO text the rest of the app has always used. */
+export const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);

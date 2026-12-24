@@ -7,8 +7,8 @@ export const GET = route({ permission: "forms.export" }, async ({ req, user, ip 
   const q = new URL(req.url).searchParams;
   const form = q.get("form") ?? undefined;
   const status = q.get("status") ?? undefined;
-  const rows = listSubmissions({ form, status, limit: 10_000 });
-  audit({
+  const rows = await listSubmissions({ form, status, limit: 10_000 });
+  await audit({
     user,
     ip,
     action: "forms.export",

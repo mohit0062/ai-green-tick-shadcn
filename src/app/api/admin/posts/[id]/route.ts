@@ -19,6 +19,6 @@ export const PUT = route<{ slug: string; content: unknown }, P>(
 
 // Soft delete: moves the post to the trash. It can be restored.
 export const DELETE = route<undefined, P>({ permission: "posts.delete" }, async ({ params, user, ip }) => {
-  trashPost(user!, ip, idOf(params));
+  await trashPost(user!, ip, idOf(params));
   return { trashed: true };
 });

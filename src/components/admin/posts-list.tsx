@@ -29,11 +29,11 @@ function StatusBadge({ p }: { p: PostSummary }) {
 }
 
 /** The list screen for one kind of post: search, status filter, New button. Rows open the editor. */
-export function PostsList({ type, query, canEdit }: { type: PostType; query: PostsQuery; canEdit: boolean }) {
+export async function PostsList({ type, query, canEdit }: { type: PostType; query: PostsQuery; canEdit: boolean }) {
   const kind = POST_KINDS[type];
   const status = FILTERS.some((f) => f.key === query.status) ? (query.status as "draft" | "published" | "trash" | undefined) || undefined : undefined;
   const q = (query.q ?? "").trim().slice(0, 100);
-  const rows = listPosts({ type, status, q });
+  const rows = await listPosts({ type, status, q });
   const href = (s: string) => `${kind.base}?${new URLSearchParams({ ...(s ? { status: s } : {}), ...(q ? { q } : {}) }).toString()}`;
   const filtered = Boolean(status || q);
 

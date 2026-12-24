@@ -19,6 +19,6 @@ export const POST = route(
   async ({ body, user, ip }) => {
     await confirmPassword(user!, body.confirmPassword, ip);
     assertMayGrant(user!, body.permissions);
-    return { id: createRole(user!, ip, body) };
+    return { id: await createRole(user!, ip, body) };
   },
 );

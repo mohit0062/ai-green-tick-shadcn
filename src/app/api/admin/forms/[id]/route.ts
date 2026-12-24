@@ -17,6 +17,6 @@ export const PATCH = route<{ status: FormStatus }, { id: string }>(
 );
 
 export const DELETE = route<undefined, { id: string }>({ permission: "forms.manage" }, async ({ params, user, ip }) => {
-  deleteSubmission(user!, ip, idOf(params));
+  await deleteSubmission(user!, ip, idOf(params));
   return { deleted: true };
 });
