@@ -61,7 +61,7 @@ docker compose --env-file .env.production --profile backup run --rm backup
 docker compose --env-file .env.production --profile backup run --rm backup node scripts/backup-verify.mjs <name>
 ```
 
-To get a backup off the server, copy it out of the volume (for example `docker run --rm -v ais_ais_data:/data -v "$PWD":/out alpine cp -r /data/backups-pg /out`). **Pending: the whole Docker path is untested. Offsite copy is manual and untested.**
+To get a backup off the server, copy it out of the volume (for example `docker run --rm -v ais_ais_data:/data -v "$PWD":/out alpine cp -r /data/backups-pg /out`). The Docker backup service was run on 2026-12-24 (Docker Desktop, compose): it wrote a backup and `backup-verify.mjs` ended `RESULT: OK`. **Pending: the offsite copy is manual and untested.**
 
 ## Backups page in the admin
 
@@ -71,4 +71,4 @@ The Backups page (super admin) still makes its own folders in `ADMIN_DATA_DIR/ba
 
 `scripts/tests/backup.mjs` (17 checks, PostgreSQL 17.12, throwaway server): backup, verify against the source, dry run, restore into a separate fresh database with equal counts on all 21 tables, uploads identical, live database refused, non-empty uploads folder refused, offsite recorded and nothing uploaded, malformed offsite refused, retention, a changed dump fails its checksum, a non-dump fails `pg_restore --list`, a restore of a damaged backup is refused.
 
-Not tested: running the backup inside Docker, a real offsite copy, a cron schedule, a large database (time and size), cron scheduling, a restore over a live database with `--live`.
+Docker run: tested once by hand (Phase 9, Docker Desktop). Not tested: a real offsite copy, a cron schedule, a large database (time and size), cron scheduling, a restore over a live database with `--live`.

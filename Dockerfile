@@ -46,7 +46,8 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=3000 \
     ADMIN_DATA_DIR=/data \
-    ADMIN_TRUST_PROXY=1
+    ADMIN_TRUST_PROXY=1 \
+    REVALIDATE_ON_START=1
 # Uploads and backups live in /data (a volume). The "node" user (uid 1000) owns it.
 RUN mkdir -p /data && chown node:node /data
 COPY --from=builder --chown=node:node /app/.next/standalone ./

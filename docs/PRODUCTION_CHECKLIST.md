@@ -4,7 +4,7 @@ Tick each line before going live. "Pending" means not done or not tested yet. No
 
 ## Before the first deploy
 
-- [ ] Server: Ubuntu, ports 22, 80, 443 open, Docker Engine and compose plugin installed. **Pending: Docker was never run on this Mac (engine did not start). The Docker files are written but untested.**
+- [ ] Server: Ubuntu, ports 22, 80, 443 open, Docker Engine and compose plugin installed. Docker build, compose up, down/up persistence and login through nginx were tested on a Mac (2026-12-24). **Pending: not yet run on the real Ubuntu server, and HTTPS is untested.**
 - [ ] Domain `A` records point to the server.
 - [ ] `.env.production` made from `.env.production.example`, `chmod 600`, not in git.
 - [ ] `POSTGRES_PASSWORD`: random, letters and digits only. `ADMIN_SECRET`: 32+ characters (`openssl rand -hex 32`).
@@ -29,7 +29,7 @@ Tick each line before going live. "Pending" means not done or not tested yet. No
 
 ## Backups
 
-- [ ] `docker compose --env-file .env.production --profile backup run --rm backup` ends `RESULT: OK`. **Pending: untested in Docker.** The script itself is tested on PostgreSQL 17 (`scripts/tests/backup.mjs`).
+- [ ] `docker compose --env-file .env.production --profile backup run --rm backup` ends `RESULT: OK`. Tested in Docker on a Mac (`RESULT: OK`). The script itself is tested on PostgreSQL 17 (`scripts/tests/backup.mjs`).
 - [ ] Cron runs it daily. Cron is not set up yet (**pending**).
 - [ ] **Pending: offsite copy.** Backups sit on the same server. Copy them to another place. The script only records `BACKUP_OFFSITE_TARGET`; it uploads nothing.
 - [ ] One restore done into a new database and checked ([BACKUP_RESTORE.md](BACKUP_RESTORE.md)).

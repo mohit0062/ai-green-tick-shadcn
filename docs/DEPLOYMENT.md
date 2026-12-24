@@ -87,7 +87,7 @@ Sign-in cookies are secure-only, so admin sign-in works only over HTTPS. Do step
 docker compose --env-file .env.production run --rm migrate node scripts/admin-create.mjs
 ```
 
-It asks for email, name and password. See [ADMIN.md](ADMIN.md) for using the admin.
+It asks for email, name and password (or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` with `-e`). It reads `ADMIN_SECRET` from the env file and writes no `.env.local`. See [ADMIN.md](ADMIN.md) for using the admin.
 
 ### 6. Update
 
@@ -137,7 +137,9 @@ Set `RESEND_API_KEY`, `LEAD_NOTIFY_TO` and `LEAD_FROM` in `.env.production` (all
 
 ### What is untested
 
-Pending: the Docker images were not built or run on any machine (Docker's engine did not start here). The SQL, scripts and app were tested on PostgreSQL 17.12 without Docker. First real run may need small fixes to `Dockerfile`, `docker-compose.yml` or `nginx/`.
+Tested on 2026-12-24 with Docker Desktop on a Mac (Node 24 alpine images, compose, HTTP on port 8089): build, `up`, health, first admin (`admin-create` in the `migrate` container), login through nginx, publish, upload, lead form, `restart`, `down` then `up` (no `-v`), and the backup service. After `down` / `up` the app marks all pages and content reads stale at start-up (`REVALIDATE_ON_START`, `/api/internal/revalidate`), so published text, posts, menus, settings and SEO come from PostgreSQL again.
+
+Not tested: HTTPS and certbot, `deploy/docker-deploy.sh` and `docker-rollback.sh`, an amd64 image, a real Ubuntu server, the posts, menus, settings and SEO screens after `down` / `up` (the same start-up refresh covers them, only the home text was checked).
 
 ### Useful commands
 

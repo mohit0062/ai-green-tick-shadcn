@@ -28,6 +28,13 @@ function ensureSecret() {
   const m = cur.match(/^ADMIN_SECRET=(.*)$/m);
   if (m && m[1].trim().length >= 32) return;
   const secret = crypto.randomBytes(48).toString("base64url");
+  // In a container /app is read-only for the app user and ADMIN_SECRET comes from the compose env: skip, a user needs no secret.
+  try {
+    fs.accessSync(fs.existsSync(file) ? file : path.dirname(file), fs.constants.W_OK);
+  } catch {
+    console.log("ADMIN_SECRET is not set here and .env.local is not writable: skipped (set ADMIN_SECRET in the app's environment).");
+    return;
+  }
   const next = m ? cur.replace(/^ADMIN_SECRET=.*$/m, `ADMIN_SECRET=${secret}`) : `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}ADMIN_SECRET=${secret}\n`;
   fs.writeFileSync(file, next, { mode: 0o600 });
   console.log("Created ADMIN_SECRET in .env.local (restart the server if it is running).");

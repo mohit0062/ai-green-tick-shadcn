@@ -37,8 +37,13 @@ services:
         NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-}
     restart: "no"
     command: ["npx", "prisma", "migrate", "deploy"]
+    # Same env file as the app, so "run --rm migrate node scripts/admin-create.mjs" sees ADMIN_SECRET and writes no .env.local.
+    env_file: ${APP_ENV_FILE:-.env.production}
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ADMIN_DATA_DIR: /data
+    volumes:
+      - ais_data:/data
     depends_on:
       db:
         condition: service_healthy

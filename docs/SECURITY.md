@@ -46,7 +46,7 @@ The Prisma pg adapter sends dates without a zone. The pool now sets `TimeZone=UT
 - The lead email key is `RESEND_API_KEY`. It is never logged. Mail errors in `mail_outbox.last_error` hold the sender's answer, not the key.
 - The code editor (`ADMIN_CODE_EDITOR=1`) must stay off online. The start-up check refuses it in production.
 - CI uses throw-away passwords and a service database only. It has no deploy step and no secrets.
-- **Pending:** no outside security test or penetration test has been done. Docker, nginx and HTTPS were not run for real.
+- **Pending:** no outside security test or penetration test has been done. Docker and nginx (HTTP, port 8089) ran on a Mac in Phase 9/10; HTTPS and certbot were not run for real.
 
 ## Open
 
