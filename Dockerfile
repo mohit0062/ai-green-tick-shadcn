@@ -31,6 +31,8 @@ RUN npm run build
 # ---- tools: full packages + source. Runs "prisma migrate deploy" and "node scripts/admin-create.mjs".
 FROM builder AS tools
 ENV NODE_ENV=production
+# pg_dump / pg_restore 17 for the "backup" service (scripts/backup-pg.mjs, backup-verify.mjs, restore-pg.mjs).
+RUN apk add --no-cache postgresql17-client
 USER node
 CMD ["npx", "prisma", "migrate", "deploy"]
 

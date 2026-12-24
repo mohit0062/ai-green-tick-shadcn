@@ -9,7 +9,9 @@ Two ways to run the site and the admin. Pick one.
 | Files | `Dockerfile`, `docker-compose.yml`, `nginx/`, `deploy/docker-*.sh` | `deploy/setup-server.sh`, `deploy/deploy.sh`, `deploy/ais.service`, `deploy/Caddyfile.example` |
 | Guide | Below | [DEPLOY.md](DEPLOY.md) |
 
-The Oracle path is kept as it was. It documents the SQLite-era layout (`/var/lib/ais/app.db`). The database is now PostgreSQL ([DATABASE.md](DATABASE.md)), so that path needs a `DATABASE_URL` and a Postgres server added before it works again. Use Docker for a new server.
+The Oracle path is kept as it was. It documents the SQLite-era layout (`/var/lib/ais/app.db`). The database is now PostgreSQL ([DATABASE.md](DATABASE.md)), so that path needs a `DATABASE_URL` and a Postgres server added before it works again. `deploy/backup.sh` there uses `sqlite3` and does not work with PostgreSQL. Use Docker for a new server.
+
+Before going live, go through [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md). Settings: `.env.production.example` (Docker) and `.env.example` (your computer). Local setup: [SETUP.md](SETUP.md).
 
 ## Docker path
 
@@ -115,10 +117,27 @@ bash deploy/docker-rollback.sh
 
 ### Backups
 
-- Admin **Backups** page: writes a database dump and the uploads into `/data/backups` (volume `ais_data`). The image includes `pg_dump` and `pg_restore` for this.
+- Admin **Backups** page: writes a database dump and the uploads into `/data/backups` (volume `ais_data`). The app image includes `pg_dump` and `pg_restore` 17 for this.
+- Scheduled backup (checksums, verify, retention): the `backup` service. It uses the `ais-tools` image, which also has `pg_dump` 17, and writes `/data/backups-pg/<time>/` in volume `ais_data`:
+  ```
+  docker compose --env-file .env.production --profile backup run --rm backup
+  ```
+  Cron example (daily 02:30): `30 2 * * * cd /home/ubuntu/ais && docker compose --env-file .env.production --profile backup run --rm -T backup >> /var/log/ais-backup.log 2>&1`. Verify and restore: [BACKUP_RESTORE.md](BACKUP_RESTORE.md) (run the same scripts with `run --rm backup node scripts/backup-verify.mjs <name>`).
 - Deploy copies: `backups-docker/pre-<tag>.dump` on the host.
-- Both sit on the same server. Copy them elsewhere. Example: `rsync -az server:ais/backups-docker/ ~/ais-backups/`.
+- All of these sit on the same server. Copy them elsewhere. Example: `rsync -az server:ais/backups-docker/ ~/ais-backups/`. The scripts upload nothing (**offsite: pending**).
 - Test a restore once on a quiet day.
+
+### Lead email
+
+Set `RESEND_API_KEY`, `LEAD_NOTIFY_TO` and `LEAD_FROM` in `.env.production` (all three), then run `bash deploy/docker-deploy.sh`. Leads are saved first and email is retried from a queue, so a failed send loses nothing. **Pending: no real Resend send has been tested. SMTP is not built.**
+
+### CI
+
+`.github/workflows/ci.yml` runs on push and pull request: `npm ci`, `tsc`, lint, unit tests and handler checks on a PostgreSQL 17 service, build, the admin tests against the built server, and a Docker build of both image targets. **Pending: it has never run on GitHub** (no remote, nothing pushed).
+
+### What is untested
+
+Pending: the Docker images were not built or run on any machine (Docker's engine did not start here). The SQL, scripts and app were tested on PostgreSQL 17.12 without Docker. First real run may need small fixes to `Dockerfile`, `docker-compose.yml` or `nginx/`.
 
 ### Useful commands
 

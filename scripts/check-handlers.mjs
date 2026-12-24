@@ -13,6 +13,8 @@ let count = 0;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p);
     else if (e.name === "route.ts") {
+      // /api/health is the public Docker/nginx health check: no session, answers only ok or down, reads nothing private.
+      if (p === path.join(root, "health", "route.ts")) continue;
       const src = fs.readFileSync(p, "utf8");
       const exported = [...src.matchAll(/export\s+(?:const|async function|function)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g)];
       for (const m of exported) {

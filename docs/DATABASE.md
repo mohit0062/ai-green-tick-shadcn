@@ -94,4 +94,4 @@ Changes made in PostgreSQL after the switch are not copied back to SQLite.
 
 - `pg_dump` / `pg_restore` backup paths ran against the throwaway PostgreSQL 17 only (backup, list, download, delete over HTTP; `scripts/restore-db.mjs --check` and a full restore into a test database). A restore deletes all sessions and adds one `backups.restore` audit row, so the migration report's `--verify-only` then shows a mismatch on `sessions` and `audit_log`: expected.
 - The row-by-row copy in the migration script is fine for thousands of rows; batch it for millions.
-- Not checked against Docker (`docker run postgres:17`): Docker was not installed. The tests used PostgreSQL 17.12 from `~/.local/pgsql/17`.
+- Not checked against Docker (`postgres:17-alpine` in `docker-compose.yml`): Docker's engine did not start on this computer. The tests used PostgreSQL 17.12 from `~/.local/pgsql/17`. In Docker, `DATABASE_URL` is built by compose from `POSTGRES_*` and migrations run in the `migrate` service (**pending, untested**).

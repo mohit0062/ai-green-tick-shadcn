@@ -52,6 +52,17 @@ npm run backup:restore -- 20261224-094927 --target-url postgresql://user@host/ai
 - After the restore, row counts are compared with the manifest. It ends with `RESULT: OK`.
 - The live database (same host, port and name as `DATABASE_URL`) is refused unless you add `--live`. Stop the site and make a fresh backup first. Then sign everyone out: `DELETE FROM sessions` (or use `scripts/restore-db.mjs`, which does this for backups made by the Backups page).
 
+## In Docker
+
+The `backup` service in `docker-compose.yml` runs `node scripts/backup-pg.mjs` with `pg_dump` 17 (the `ais-tools` image) and the `ais_data` volume. Backups land in `/data/backups-pg/<time>/` inside the volume:
+
+```
+docker compose --env-file .env.production --profile backup run --rm backup
+docker compose --env-file .env.production --profile backup run --rm backup node scripts/backup-verify.mjs <name>
+```
+
+To get a backup off the server, copy it out of the volume (for example `docker run --rm -v ais_ais_data:/data -v "$PWD":/out alpine cp -r /data/backups-pg /out`). **Pending: the whole Docker path is untested. Offsite copy is manual and untested.**
+
 ## Backups page in the admin
 
 The Backups page (super admin) still makes its own folders in `ADMIN_DATA_DIR/backups/` (dump plus a copy of uploads, last 10 kept). `scripts/restore-db.mjs` restores those. The scripts above are the ones to run from cron.
@@ -60,4 +71,4 @@ The Backups page (super admin) still makes its own folders in `ADMIN_DATA_DIR/ba
 
 `scripts/tests/backup.mjs` (17 checks, PostgreSQL 17.12, throwaway server): backup, verify against the source, dry run, restore into a separate fresh database with equal counts on all 21 tables, uploads identical, live database refused, non-empty uploads folder refused, offsite recorded and nothing uploaded, malformed offsite refused, retention, a changed dump fails its checksum, a non-dump fails `pg_restore --list`, a restore of a damaged backup is refused.
 
-Not tested: a real offsite copy, a large database (time and size), cron scheduling, a restore over a live database with `--live`.
+Not tested: running the backup inside Docker, a real offsite copy, a cron schedule, a large database (time and size), cron scheduling, a restore over a live database with `--live`.

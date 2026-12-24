@@ -64,3 +64,9 @@ next-env.d.ts
 *.db-journal
 /backups/
 !.env.example
+
+# database dumps, backups, uploads, extra build folders (never commit)
+*.dump
+/backups-pg/
+/uploads/
+/.next-*/

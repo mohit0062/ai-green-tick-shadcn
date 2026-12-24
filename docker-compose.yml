@@ -91,6 +91,26 @@ services:
       timeout: 5s
       retries: 5
 
+  # Only used by hand (or cron): a verified database + uploads backup into the ais_data volume
+  # (/data/backups-pg/<time>/). Run: docker compose --env-file .env.production --profile backup run --rm backup
+  # Has pg_dump 17. Uses the same uploads volume as the app. See docs/BACKUP_RESTORE.md.
+  backup:
+    image: ais-tools:${AIS_TAG:-local}
+    profiles: ["backup"]
+    restart: "no"
+    command: ["node", "scripts/backup-pg.mjs"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ADMIN_DATA_DIR: /data
+      BACKUP_DIR: /data/backups-pg
+      BACKUP_RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-14}
+      BACKUP_OFFSITE_TARGET: ${BACKUP_OFFSITE_TARGET:-}
+    volumes:
+      - ais_data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
   # Only used by hand, to get or renew the HTTPS certificate. See docs/DEPLOYMENT.md.
   certbot:
     image: certbot/certbot:latest
