@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Integration test for the admin foundation. Needs a running server and an isolated data dir:
-//   ADMIN_DATA_DIR=/tmp/ais-test npx next start -p 3200   (production build)
+//   ADMIN_DATA_DIR=/tmp/ais-test ADMIN_SECRET=<32+ chars> ADMIN_TRUST_PROXY=1 FORMS_HOURLY_CAP=5 npx next start -p 3200   (production build; no ADMIN_CODE_EDITOR)
 //   ADMIN_DATA_DIR=/tmp/ais-test BASE=http://localhost:3200 npm run admin:test
+// ADMIN_TRUST_PROXY=1 is needed for the per-address lock tests. Without ADMIN_INSECURE_COOKIES the test expects a __Host- Secure cookie.
 // It creates its own test users (random passwords, never printed) directly in that DB.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -93,7 +94,7 @@ t("anonymous GET /api/admin/content -> 401", r.status === 401, r.status);
 r = await anon.req("/api/admin/users");
 t("anonymous GET /api/admin/users -> 401", r.status === 401);
 r = await anon.req("/api/admin/auth/login", { method: "POST", body: { email: sup.email, password: "wrong-password-123" } });
-t("wrong password -> 401 generic", r.status === 401 && r.json.error.code === "invalid_credentials");
+t("wrong password -> 401 generic", r.status === 401 && r.json.error.message === "Wrong email or password.");
 r = await anon.req("/api/admin/auth/login", { method: "POST", body: { email: "nobody@test.local", password: "wrong-password-123" } });
 t("unknown email -> same 401 message", r.status === 401 && r.json.error.message === "Wrong email or password.");
 r = await anon.req("/admin/login");
@@ -106,20 +107,30 @@ t("/admin without session redirects to login", r.status === 307 || r.status === 
 const s = new Client();
 r = await s.login(sup);
 t("super admin login ok, cookie httpOnly", r.status === 200 && /httponly/i.test(r.headers.get("set-cookie") ?? ""));
+{
+  // Production (`next start`) must send a __Host- cookie: Secure, Path=/, no Domain. Set ADMIN_INSECURE_COOKIES=1 here only if the server runs with it.
+  const sc = r.headers.get("set-cookie") ?? "";
+  const secure = process.env.ADMIN_INSECURE_COOKIES !== "1";
+  t(
+    secure ? "session cookie is __Host-ais_admin; Secure; Path=/; no Domain" : "session cookie is ais_admin (insecure mode)",
+    secure ? /^__Host-ais_admin=/.test(sc) && /;\s*secure/i.test(sc) && /;\s*path=\//i.test(sc) && !/domain=/i.test(sc) : /^ais_admin=/.test(sc) && !/;\s*secure/i.test(sc),
+    sc.replace(/=[^;]+/, "=<hidden>"),
+  );
+}
 t("session cookie is SameSite=Lax", /samesite=lax/i.test(r.headers.get("set-cookie") ?? ""));
 t("session cookie is not readable value in DB (hashed)", count("SELECT COUNT(*) n FROM sessions WHERE token_hash = ?", Object.values(s.jar)[0]) === 0);
 r = await s.req(base, { method: "PUT", body: { content: hero() }, headers: { "x-csrf-token": "bad" } });
-t("PUT with bad CSRF token -> 403", r.status === 403 && r.json.error.code === "csrf");
+t("PUT with bad CSRF token -> 403", r.status === 403 && /security token/i.test(r.json.error.message));
 r = await s.req(base, { method: "PUT", body: { content: hero() }, origin: "http://evil.example" });
-t("PUT from foreign Origin -> 403", r.status === 403 && r.json.error.code === "bad_origin");
+t("PUT from foreign Origin -> 403", r.status === 403 && /origin/i.test(r.json.error.message));
 r = await s.req(base, { method: "PUT", body: { content: hero() }, origin: null });
 t("PUT without Origin -> 403", r.status === 403);
 
 // ---- validation + error shape
 r = await s.req(base, { method: "PUT", body: { content: hero({ titleLine1: 5 }) } });
-t("wrong type -> 422 with field path", r.status === 422 && r.json.error.fields?.some((f) => f.path.includes("titleLine1")));
+t("wrong type -> 400 with field path", r.status === 400 && r.json.error.details?.some((f) => f.path.includes("titleLine1")));
 r = await s.req(base, { method: "PUT", body: { content: { ...hero(), extra: "x" } } });
-t("unknown field -> 422", r.status === 422);
+t("unknown field -> 400", r.status === 400);
 r = await s.req("/api/admin/content/nope.nope");
 t("unknown section -> 404 json", r.status === 404 && r.json?.ok === false);
 r = await s.req(base, { method: "PUT", body: "{not json", raw: false, headers: { "content-type": "application/json" } });
@@ -173,7 +184,7 @@ const previewHtml = await (await fetch(BASE + "/", { headers: { cookie: Object.e
 t("draft visible in preview", previewHtml.includes("DRAFT ONE"));
 t("preview banner shown", previewHtml.includes("Preview mode"));
 r = await e.req("/api/preview", { method: "POST", raw: true, body: `action=enter&path=//evil.example&_csrf=${encodeURIComponent(e.csrf)}` });
-t("preview redirect is relative only", (r.headers.get("location") ?? "").replace(BASE, "") === "/", r.headers.get("location"));
+t("preview redirect is relative only (no host in Location)", r.headers.get("location") === "/", r.headers.get("location"));
 r = await v.req("/api/preview", { method: "POST", raw: true, body: `action=enter&path=/&_csrf=${encodeURIComponent(v.csrf)}` });
 t("viewer (content.read) can preview", r.status === 303);
 r = await anon.req("/api/preview", { method: "POST", raw: true, body: "action=enter&path=/" });
@@ -206,8 +217,8 @@ html = await pub();
 t("after delete the site shows the original again", html.includes("Every Customer Conversation.") && !html.includes("DRAFT ONE"));
 t("version history kept after delete", count("SELECT COUNT(*) n FROM section_versions WHERE section_key = ?", KEY) === 3);
 const auditAfter = count("SELECT COUNT(*) n FROM audit_log WHERE action LIKE 'content.%'");
-// mutations: save_draft, save_draft, publish, save_draft, publish, rollback, delete = 7
-t("one audit row per content mutation (7)", auditAfter - auditBefore === 7, auditAfter - auditBefore);
+// mutations: save_draft, publish, save_draft, publish, rollback, delete = 6
+t("one audit row per content mutation (6)", auditAfter - auditBefore === 6, auditAfter - auditBefore);
 const row = db.prepare("SELECT * FROM audit_log WHERE action = 'content.publish' ORDER BY id DESC LIMIT 1").get();
 t("audit row has who, summary diff, before/after", !!row.user_email && /titleLine1/.test(row.summary) && !!row.after_json);
 let threw = false;
@@ -231,7 +242,7 @@ t("super admin saves draft", r.status === 200);
 
 // ---- users / roles (super admin) incl. audit + step-up + last super admin
 r = await s.req("/api/admin/users", { method: "POST", body: { email: `n-${crypto.randomBytes(3).toString("hex")}@test.local`, name: "N", password: rnd(), roleId: 3, confirmPassword: "wrong-password-123" } });
-t("create user with wrong step-up password -> 403", r.status === 403 && r.json.error.code === "bad_password");
+t("create user with wrong step-up password -> 403", r.status === 403 && /password is not correct/i.test(r.json.error.message));
 const npw = rnd();
 const nemail = `n-${crypto.randomBytes(3).toString("hex")}@test.local`;
 r = await s.req("/api/admin/users", { method: "POST", body: { email: nemail, name: "N", password: npw, roleId: 3, confirmPassword: sup.pw } });
@@ -255,9 +266,11 @@ const supers = count("SELECT COUNT(*) n FROM users u JOIN roles r ON r.id=u.role
 // make this the only active super admin for the guard test
 db.prepare("UPDATE users SET disabled = 1 WHERE role_id = 1 AND id != ?").run(meId);
 r = await s.req(`/api/admin/users/${meId}`, { method: "PATCH", body: { disabled: true, confirmPassword: sup.pw } });
-t("last super admin cannot be disabled -> 409", r.status === 409, r.status);
+// The "last super admin" 409 guard in users.ts cannot be reached over HTTP any more: only a super admin may touch a super admin,
+// and nobody may disable or demote themselves, so the actor is always a second active super admin. The self rules answer first.
+t("only super admin cannot disable themselves -> 403", r.status === 403 && /own account/i.test(r.json.error.message), r.status);
 r = await s.req(`/api/admin/users/${meId}`, { method: "PATCH", body: { roleId: 2, confirmPassword: sup.pw } });
-t("last super admin cannot be demoted -> 409", r.status === 409, r.status);
+t("only super admin cannot demote themselves -> 403", r.status === 403, r.status);
 db.prepare("UPDATE users SET disabled = 0 WHERE role_id = 1").run();
 void supers;
 
@@ -278,9 +291,44 @@ r = await cc.req(base, { method: "PUT", body: { content: hero() } });
 t("custom role without content.edit -> 403", r.status === 403);
 r = await s.req(`/api/admin/roles/${rid}`, { method: "DELETE", body: { confirmPassword: sup.pw } });
 t("role in use cannot be deleted -> 409", r.status === 409);
+// ---- users.manage alone cannot raise anyone (G8) and cannot disable itself (G10)
+r = await s.req("/api/admin/roles", { method: "POST", body: { name: "Users Only", description: "d", permissions: ["users.manage", "content.read"], confirmPassword: sup.pw } });
+t("super admin creates 'Users Only' role", r.status === 200, r.text.slice(0, 200));
+const uo = await mkUser("users_only", "uo");
+const uc = new Client();
+await uc.login(uo);
+const roleId = (k) => db.prepare("SELECT id FROM roles WHERE key = ?").get(k).id;
+const mk = (roleKey) => ({ email: `m-${crypto.randomBytes(3).toString("hex")}@test.local`, name: "M", password: rnd(), roleId: roleId(roleKey), confirmPassword: uo.pw });
+r = await uc.req("/api/admin/users", { method: "POST", body: mk("editor") });
+t("users.manage cannot create a user with a higher role (editor) -> 403", r.status === 403, r.status);
+r = await uc.req("/api/admin/users", { method: "POST", body: mk("super_admin") });
+t("users.manage cannot create a super admin -> 403", r.status === 403, r.status);
+r = await uc.req("/api/admin/users", { method: "POST", body: mk("viewer") });
+t("users.manage can create a user with a role it fully holds (viewer)", r.status === 200, r.text.slice(0, 200));
+const edId = db.prepare("SELECT id FROM users WHERE email = ?").get(ed.email).id;
+r = await uc.req(`/api/admin/users/${edId}`, { method: "PATCH", body: { password: rnd(), confirmPassword: uo.pw } });
+t("users.manage cannot reset a higher user's password -> 403", r.status === 403, r.status);
+r = await uc.req(`/api/admin/users/${edId}`, { method: "PATCH", body: { roleId: roleId("super_admin"), confirmPassword: uo.pw } });
+t("users.manage cannot promote to super admin -> 403", r.status === 403, r.status);
+r = await uc.req(`/api/admin/users/${db.prepare("SELECT id FROM users WHERE email = ?").get(uo.email).id}`, { method: "PATCH", body: { disabled: true, confirmPassword: uo.pw } });
+t("a user cannot disable themselves -> 403", r.status === 403 && /own account/i.test(r.json.error.message), r.text.slice(0, 200));
+
+// ---- code save: a refusal (403) wins over a bad body (400) (G29). The test server runs without ADMIN_CODE_EDITOR.
+r = await s.req("/api/admin/code/save", { method: "POST", body: {} });
+t("code save with editor off and a bad body -> 403, not 400", r.status === 403, r.status);
+
+// ---- body limit (G15): a 600 KB body is refused with 413 and the client sees a clean reply
+try {
+  r = await s.req(base, { method: "PUT", body: { content: hero({ text: "x".repeat(600 * 1024) }) } });
+  t("600 KB body -> 413", r.status === 413, r.status);
+} catch (err) {
+  t("600 KB body -> 413 (connection was reset instead)", false, String(err?.cause?.code ?? err));
+}
+
 r = await s.req("/api/admin/audit");
 t("super admin reads audit log", r.status === 200 && r.json.data.length > 5);
-t("user/role mutations audited", count("SELECT COUNT(*) n FROM audit_log WHERE action LIKE 'users.%' OR action LIKE 'roles.%'") >= 6);
+// users.create x2 (N, viewer), users.update x1 (disable N), roles.create x2 (Support Reader, Users Only). Refused calls write no row.
+t("user/role mutations audited (5)", count("SELECT COUNT(*) n FROM audit_log WHERE action LIKE 'users.%' OR action LIKE 'roles.%'") === 5);
 t("no passwords or tokens in audit rows", count("SELECT COUNT(*) n FROM audit_log WHERE after_json LIKE '%scrypt%' OR before_json LIKE '%scrypt%' OR summary LIKE '%scrypt%'") === 0);
 
 // ---- logout
@@ -295,17 +343,65 @@ r = await fetch(BASE + "/api/admin/content", { headers: { cookie: Object.entries
 t("session cookie is dead after logout", r.status === 401 || Object.keys(keep).length === 0);
 
 // ---- rate limit (last, uses its own user)
+// The lock is per email AND address. The test server must run with ADMIN_TRUST_PROXY=1 so x-forwarded-for sets the address.
 const rl = await mkUser("viewer", "ratelimit");
 const rc = new Client();
-for (let i = 0; i < 5; i++) await rc.req("/api/admin/auth/login", { method: "POST", body: { email: rl.email, password: "wrong-password-123" } });
-r = await rc.req("/api/admin/auth/login", { method: "POST", body: { email: rl.email, password: rl.pw } });
-t("lockout after 5 failures: correct password now -> 429", r.status === 429, r.status);
+const IPA = "198.51.100.7";
+const IPB = "198.51.100.8";
+const from = (ip, email, password) => rc.req("/api/admin/auth/login", { method: "POST", body: { email, password }, headers: { "x-forwarded-for": ip } });
+for (let i = 0; i < 5; i++) await from(IPA, rl.email, "wrong-password-123");
+r = await from(IPA, rl.email, rl.pw);
+t("lockout after 5 failures from one address: correct password now -> 429", r.status === 429, r.status);
+r = await from(IPB, rl.email, rl.pw);
+t("same email from another address is NOT locked (no lock-out by strangers)", r.status === 200, r.status);
+const rlId = db.prepare("SELECT id FROM users WHERE email = ?").get(rl.email).id;
+r = await e.req(`/api/admin/users/${rlId}/unlock`, { method: "POST" });
+t("editor cannot unlock sign-in -> 403", r.status === 403, r.status);
+await s.login(sup);
+r = await s.req(`/api/admin/users/${rlId}/unlock`, { method: "POST" });
+t("super admin unlocks the account", r.status === 200 && r.json.data.cleared >= 1, r.text.slice(0, 200));
+r = await from(IPA, rl.email, rl.pw);
+t("after unlock the locked address can sign in", r.status === 200, r.status);
+for (let i = 0; i < 6; i++) await from(IPA, rl.email, "wrong-password-123");
+r = await from(IPA, rl.email, rl.pw);
+t("locked again -> 429", r.status === 429, r.status);
+db.prepare("UPDATE login_attempts SET locked_until = 1, window_start = 1 WHERE key = ?").run(`acct:${rl.email}|${IPA}`);
+r = await from(IPA, rl.email, rl.pw);
+t("lock ends by itself when its time is over", r.status === 200, r.status);
+
+// ---- limit table is capped (G11)
+{
+  const ins = db.prepare("INSERT OR REPLACE INTO login_attempts (key, failures, window_start, locked_until) VALUES (?,1,?,0)");
+  const now = Date.now();
+  db.exec("BEGIN");
+  for (let i = 0; i < 5200; i++) ins.run(`zz:${i}`, now - 100000 + i);
+  db.exec("COMMIT");
+  await from(IPB, `cap-${crypto.randomBytes(3).toString("hex")}@test.local`, "wrong-password-123");
+  const n = count("SELECT COUNT(*) n FROM login_attempts");
+  t("login_attempts stays under 5000 rows after a flood", n < 5000, n);
+  db.prepare("DELETE FROM login_attempts WHERE key LIKE 'zz:%'").run();
+}
 
 // ---- per-part tests: every scripts/tests/*.mjs runs as its own process (same env, same server); non-zero exit = failure
 const testsDir = new URL("./tests/", import.meta.url);
 for (const f of fs.readdirSync(testsDir).filter((n) => n.endsWith(".mjs")).sort()) {
   const res = spawnSync(process.execPath, [fileURLToPath(new URL(f, testsDir))], { stdio: "inherit", env: process.env });
   t(`scripts/tests/${f} exits 0`, res.status === 0, `exit ${res.status}`);
+}
+
+// ---- failed-login audit flood is capped (G12). Last on purpose: it uses up the audit budget of this 15-minute window.
+{
+  const before = count("SELECT COUNT(*) n FROM audit_log WHERE action IN ('auth.login_failed','auth.login_blocked')");
+  const fc = new Client();
+  for (let i = 0; i < 24; i++) {
+    await Promise.allSettled(
+      Array.from({ length: 10 }, (_, j) =>
+        fc.req("/api/admin/auth/login", { method: "POST", body: { email: `flood-${i}-${j}@test.local`, password: "wrong-password-123" } }),
+      ),
+    );
+  }
+  const added = count("SELECT COUNT(*) n FROM audit_log WHERE action IN ('auth.login_failed','auth.login_blocked')") - before;
+  t("240 failed logins add at most 200 audit rows", added <= 200 && added > 0, added);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

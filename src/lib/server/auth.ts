@@ -29,6 +29,10 @@ const MAX_PER_ACCOUNT = 5;
 // shortcut: an IP is shared by an office or a phone network, so its limit is higher than the per-account one. Tune with real traffic.
 const MAX_PER_IP = 30;
 const MAX_PASSWORD_LEN = 200;
+/** Most rows login_attempts may hold. */
+const MAX_ROWS = 5000;
+/** Most failed or blocked sign-ins written to the audit log per 15 minutes. */
+const MAX_LOGIN_AUDIT_PER_WINDOW = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const cookieName = () => (secureCookies() ? "__Host-ais_admin" : "ais_admin");
@@ -104,6 +108,12 @@ function hit(key: string, max: number): boolean {
     const row = db.prepare("SELECT failures, window_start, locked_until FROM login_attempts WHERE key = ?").get(key);
     if (row && Number(row.locked_until) > now) return false;
     if (!row || now - Number(row.window_start) > WINDOW_MS) {
+      // Hard cap: a flood of new keys (random emails) cannot grow the table past MAX_ROWS. Drop the oldest unlocked rows first.
+      if (Number(db.prepare("SELECT COUNT(*) AS n FROM login_attempts").get()!.n) >= MAX_ROWS) {
+        db.prepare(
+          "DELETE FROM login_attempts WHERE key IN (SELECT key FROM login_attempts ORDER BY (locked_until > ?), window_start LIMIT ?)",
+        ).run(now, MAX_ROWS / 4);
+      }
       db.prepare("INSERT OR REPLACE INTO login_attempts (key, failures, window_start, locked_until) VALUES (?,?,?,0)").run(key, 1, now);
       return true;
     }
@@ -112,6 +122,18 @@ function hit(key: string, max: number): boolean {
     db.prepare("UPDATE login_attempts SET failures = ?, locked_until = ? WHERE key = ?").run(failures, lockedUntil, key);
     return failures <= max;
   });
+}
+
+/** True while a failed or blocked sign-in may still be written to the audit log. A flood of attempts cannot fill the log. */
+const mayAuditLogin = (): boolean => hit("audit:login", MAX_LOGIN_AUDIT_PER_WINDOW);
+
+/** A super admin clears the sign-in lock for one account (every IP). Needed when someone else's guesses locked it. */
+export function unlockLogins(actor: SessionUser, ip: string, email: string): number {
+  if (actor.roleKey !== "super_admin") throw forbidden("Only a super admin can unlock sign-in.");
+  const prefix = `acct:${email.trim().toLowerCase().slice(0, 200)}|`;
+  const n = Number(getDb().prepare("DELETE FROM login_attempts WHERE substr(key, 1, length(?)) = ?").run(prefix, prefix).changes);
+  audit({ user: actor, ip, action: "auth.unlock", targetType: "user", targetId: email.slice(0, 120), summary: `Cleared sign-in lock for ${email.slice(0, 120)}` });
+  return n;
 }
 
 /** After a good attempt: forget the account counter and give back the IP attempt. */
@@ -132,12 +154,13 @@ const ipKeyOf = (ip: string) => (ip && ip !== "local" ? `ip:${ip}` : null);
 export async function login(emailInput: string, password: string, ip: string): Promise<SessionUser> {
   const email = emailInput.trim().toLowerCase().slice(0, 200);
   if (password.length > MAX_PASSWORD_LEN) throw badRequest("Password is too long.");
-  const accountKey = `user:${email}`;
+  // The lock is per email AND address, so a stranger guessing from elsewhere cannot lock the owner out. It ends by itself after LOCK_MS.
+  const accountKey = `acct:${email}|${ip || "local"}`;
   const ipKey = ipKeyOf(ip);
   const okAccount = hit(accountKey, MAX_PER_ACCOUNT);
   const okIp = ipKey ? hit(ipKey, MAX_PER_IP) : true;
   if (!okAccount || !okIp) {
-    audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_blocked", summary: "Sign-in blocked by rate limit" });
+    if (mayAuditLogin()) audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_blocked", summary: "Sign-in blocked by rate limit" });
     throw tooMany();
   }
 
@@ -152,7 +175,7 @@ export async function login(emailInput: string, password: string, ip: string): P
   else await dummyVerify(password);
   if (!u || !good) {
     // The typed text is stored only when it looks like an email, so a password typed into the email box never reaches the log.
-    audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_failed", summary: "Wrong email or password" });
+    if (mayAuditLogin()) audit({ ip, actorEmail: EMAIL_RE.test(email) ? email : "(invalid)", action: "auth.login_failed", summary: "Wrong email or password" });
     throw unauthorized("Wrong email or password.");
   }
 

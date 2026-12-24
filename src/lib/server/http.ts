@@ -66,6 +66,8 @@ export type RouteCtx<B, P> = {
 };
 
 export type RouteOptions<B> = {
+  /** Runs right after the permission check and before the body is read, so a refusal (403) wins over a bad body (400). Throw to refuse. */
+  gate?: (req: Request, user: SessionUser) => void;
   /** "public" = no session needed; "any" = any signed-in user; otherwise the permission key that is checked on the server. */
   permission: string;
   /** Input schema. Unknown fields are rejected. */
@@ -98,6 +100,7 @@ export function route<B = undefined, P = Record<string, string>>(
         if (opts.permission !== "any" && !s.user.permissions.has(opts.permission)) throw forbidden();
         user = s.user;
         csrf = csrfFor(s);
+        opts.gate?.(req, user);
       }
 
       let body = undefined as B;

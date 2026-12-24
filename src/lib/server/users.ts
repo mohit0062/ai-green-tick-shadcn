@@ -80,6 +80,7 @@ export async function updateUser(
     // Changing, disabling or resetting an account needs every permission that account's role holds.
     assertMayGrant(actor, [...loadPermissions(db, before.roleId, before.roleKey)]);
     if (patch.roleId !== undefined && patch.roleId !== before.roleId && id === actor.id) throw forbidden("You cannot change your own role.");
+    if (patch.disabled === true && id === actor.id) throw forbidden("You cannot disable your own account.");
     const isSuper = before.roleKey === "super_admin" && !before.disabled;
     let newRoleKey = before.roleKey;
     if (patch.roleId !== undefined) {
