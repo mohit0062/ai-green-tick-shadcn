@@ -1,0 +1,45 @@
+# Caddy config for AI GreenTick. Copy to /etc/caddy/Caddyfile and replace example.com.
+#   sudo cp Caddyfile.example /etc/caddy/Caddyfile
+#   sudo nano /etc/caddy/Caddyfile          (change the domain)
+#   sudo caddy validate --config /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+#
+# Caddy gets and renews the HTTPS certificate by itself. It needs:
+#   - DNS A record for example.com and www.example.com pointing to this VM's public IP
+#   - ports 80 and 443 open (VM firewall AND Oracle VCN security list)
+
+# www -> main domain
+www.example.com {
+	redir https://example.com{uri} permanent
+}
+
+example.com {
+	encode zstd gzip
+
+	# Next.js (ais.service) listens on localhost only.
+	reverse_proxy 127.0.0.1:3000
+
+	# Headers. The "?" prefix means "set only if the app did not set it".
+	# next.config.ts already sets stricter headers on /admin and /api/admin
+	# (no-store, X-Frame-Options DENY, CSP frame-ancestors, noindex), so those stay as the app sent them.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "SAMEORIGIN"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Uploads are limited to 5 MB by the app. Leave some room for the form fields.
+	request_body {
+		max_size 8MB
+	}
+
+	log {
+		output file /var/log/caddy/ais-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}
