@@ -229,3 +229,18 @@ Nothing here is done. The admin works on one computer with local files. A site h
 - Review items still open: M2 (login limit per address is off without `ADMIN_TRUST_PROXY`, and a known email can be locked by 5 wrong tries), L2 (audit rows for failed logins have no cap), L3 (writes need an Origin header), L5 (login has no CSRF token), L6 (a user can disable themselves), L7 (audit mask is a name pattern). Details: `qa-reports/admin/rewrite-review.md` and `foundation-fixes.md` in the Kiro workspace.
 - Not tested yet: publish then reload on a running server, the admin screens in a browser or on a phone, and `scripts/tests/a.mjs`.
 - More notes per part: `docs/parts/a.md`, `b1.md`, `b2a.md`, `b2b.md`, `c.md`, `d.md`.
+
+## Blog and case studies
+
+Write, edit, publish and remove blog posts and case studies. Screens: `/admin/blog` and `/admin/case-studies` (list with search and Live / Drafts / Trash filters, then New, Edit).
+
+- **Write.** Title, address (made from the title), main picture (from the picture library), short summary, then the main text built from blocks: paragraph, heading, small heading, bullet list, numbered list, picture, quote. Inside a paragraph, Bold, Italic and Link buttons. Case studies also have customer name, industry and a one-line result. Search title and description are optional.
+- **Draft and publish.** Save draft changes nothing on the site. Publish makes the text live and keeps a numbered version. "History and undo" lists versions; "Go back to this" puts an old version live as a new version. "More" has "Take it off the site" (the draft is kept) and "Move to the trash". Preview opens the real page in preview mode (needs a saved draft).
+- **Trash.** Delete only moves a post to the trash. Restore it from the Trash filter. Its address becomes free while it is in the trash, so a restore can be refused if another post took the address.
+- **Public pages.** `/blog` and `/blog/<address>`, `/case-studies` and `/case-studies/<address>`. With no published post, `/blog` shows "New articles are coming soon." as before. `/case-details` is the old sample page and is not changed. Publish, unpublish, rollback, trash and restore refresh these pages at once (cache tag `posts`).
+- **Who can do what.** Everyone with `content.read` (viewer too) can read. `posts.edit` (create, save draft), `posts.publish` (publish, unpublish, go back), `posts.delete` (trash, restore) go to editor and super admin through migration `007_posts.sql`.
+- **Safe text.** The body is stored as blocks, never as HTML. Marks are drawn as page elements, and a link with an unsafe address (for example `javascript:`) shows as plain text.
+- **API.** `/api/admin/posts` (GET list, POST create), `/api/admin/posts/<id>` (GET, PUT draft, DELETE to trash), and `/publish`, `/unpublish`, `/rollback`, `/restore`, `/versions` under it. Every change is in the audit log.
+- **Menu.** Add "Blog posts" (`/admin/blog`) and "Case studies" (`/admin/case-studies`) to `src/lib/admin/nav.ts` and the sidebar groups in `shell.tsx`.
+- **Tests.** `node scripts/tests/posts.mjs` (unit), and with a server on a temp data dir: `ADMIN_DATA_DIR=<dir> BASE=http://localhost:<port> node scripts/tests/posts.mjs`.
+- **Limits.** No sitemap exists in the site yet, so posts are not listed in one. Admin list search looks at the newest 1000 posts.
