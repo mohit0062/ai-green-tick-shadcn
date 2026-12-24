@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Fails if any route handler under src/app/api does not go through route({ permission: ... }).
+// Fails if any route handler under src/app/api does not go through route({ permission: ... }),
+// or if any admin panel page does not call requirePageSession(...).
 // Run: npm run admin:check
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +23,12 @@ let count = 0;
     }
   }
 })(root);
-// Every admin panel page must check the session (requirePageSession) or render the Placeholder, which does.
+
+// Every admin panel page must CALL requirePageSession(...) itself (an import alone is not enough),
+// or render <Placeholder .../>, and then components/admin/placeholder.tsx must itself call it.
+const CALL = /\brequirePageSession\s*\(/;
+const placeholderSrc = fs.readFileSync(path.resolve("src/components/admin/placeholder.tsx"), "utf8");
+const placeholderOk = CALL.test(placeholderSrc);
 const badPages = [];
 let pages = 0;
 (function walkPages(dir) {
@@ -34,14 +40,20 @@ let pages = 0;
       pages++;
       const src = fs.readFileSync(p, "utf8");
       // "denied" is static text shown inside the signed-in panel layout; it reads no data.
-      if (!/\b(requirePageSession|Placeholder)\b/.test(src) && !p.endsWith(path.join("denied", "page.tsx"))) badPages.push(path.relative(process.cwd(), p));
+      if (p.endsWith(path.join("denied", "page.tsx"))) continue;
+      const viaPlaceholder = /<Placeholder\b/.test(src) && placeholderOk;
+      if (!CALL.test(src) && !viaPlaceholder) badPages.push(path.relative(process.cwd(), p));
     }
   }
 })(path.resolve("src/app/admin/(panel)"));
 
-if (bad.length || badPages.length) {
-  if (bad.length) console.error("Handlers without an explicit permission:\n  " + bad.join("\n  "));
-  if (badPages.length) console.error("Panel pages without requirePageSession or Placeholder:\n  " + badPages.join("\n  "));
+if (pages === 0) {
+  console.error("No admin panel pages found: the check would pass for nothing.");
   process.exit(1);
 }
-console.log(`ok: ${count} handlers, all use route({ permission }); ${pages} panel pages check the session`);
+if (bad.length || badPages.length) {
+  if (bad.length) console.error("Handlers without an explicit permission:\n  " + bad.join("\n  "));
+  if (badPages.length) console.error("Panel pages that do not call requirePageSession(...):\n  " + badPages.join("\n  "));
+  process.exit(1);
+}
+console.log(`ok: ${count} handlers, all use route({ permission }); ${pages} panel pages call requirePageSession`);

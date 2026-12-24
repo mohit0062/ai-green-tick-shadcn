@@ -6,6 +6,7 @@ import { v } from "@/lib/validate";
 export const POST = route(
   {
     permission: "code.edit",
+    gate: (req, user) => assertCodeAccess(req, user),
     body: v.object({
       path: v.string({ min: 1, max: 300, trim: false }),
       content: v.string({ max: 210_000, trim: false }),
@@ -13,8 +14,7 @@ export const POST = route(
       confirmPassword: v.string({ min: 1, max: 200, trim: false }),
     }),
   },
-  async ({ req, body, user, ip }) => {
-    assertCodeAccess(req, user!);
+  async ({ body, user, ip }) => {
     return saveCodeFile(user!, ip, body.path, body.content, body.baseSha256, body.confirmPassword);
   },
 );
