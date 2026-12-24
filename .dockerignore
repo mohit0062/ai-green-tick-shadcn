@@ -1,0 +1,36 @@
+.git
+.gitignore
+.DS_Store
+node_modules
+.next
+.next*
+out
+build
+coverage
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# secrets and local data
+.env
+.env*
+data
+backups
+uploads
+public/uploads
+*.db
+*.db-*
+*.db.gz
+*.sqlite
+*.sqlite3
+*.dump
+*.pem
+
+# not needed in the image
+qa-reports
+docs
+deploy
+nginx
+docker-compose*.yml
+Dockerfile
+.dockerignore
+npm-debug.log*
