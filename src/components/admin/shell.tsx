@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { AdminProvider, useApi } from "./client";
 import type { AdminNavItem } from "@/lib/admin/nav";
-import { groupPages, type PageSummary } from "@/lib/admin/pages";
+import { editPageHref, groupPages, type PageSummary } from "@/lib/admin/pages";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -135,7 +135,7 @@ function isOn(path: string, href: string) {
 }
 
 function NavGroup({ g, path, activePage, unread }: { g: ResolvedGroup; path: string; activePage?: string; unread: number }) {
-  const active = (i: ResolvedGroup["items"][number]) => isOn(path, i.href) && !(i.key === "content" && activePage);
+  const active = (i: ResolvedGroup["items"][number]) => isOn(path, i.href) && !((i.key === "content" || i.key === "pages") && activePage);
   const hasActive = g.items.some(active);
   const [open, setOpen] = useState(false);
   const shown = !g.collapsible || open || hasActive;
@@ -209,7 +209,7 @@ function AppSidebar({ groups, pages, activePage, path, unread, name, role }: { g
                     const on = activePage === p.slug;
                     return (
                       <SidebarMenuItem key={p.slug}>
-                        <SidebarMenuButton isActive={on} title={p.name} render={<Link href={`/admin/content?page=${p.slug}`} aria-current={on ? "page" : undefined} />}>
+                        <SidebarMenuButton isActive={on} title={p.name} render={<Link href={editPageHref(p.slug)} aria-current={on ? "page" : undefined} />}>
                           <Icon data-icon="inline-start" />
                           <span>{p.name}</span>
                           <SidebarMenuBadge>
@@ -300,7 +300,8 @@ function Inner({
 }) {
   const path = usePathname();
   const q = useSearchParams().get("page");
-  const openPage = path === "/admin/content" ? pages.find((p) => p.slug === q) : undefined;
+  const editing = /^\/admin\/pages\/([^/]+)\/edit$/.exec(path)?.[1];
+  const openPage = editing ? pages.find((p) => p.slug === editing) : path === "/admin/content" ? pages.find((p) => p.slug === q) : undefined;
   const { setOpenMobile } = useSidebar();
   // Close the phone menu after a page is picked.
   useEffect(() => setOpenMobile(false), [path, setOpenMobile]);
@@ -308,8 +309,8 @@ function Inner({
   const all = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g })));
   const current = all.filter((i) => isOn(path, i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   // Editing a section is full width (form and live page side by side), so the page needs no side margins.
-  const wide = /^\/admin\/content\/[^/]+/.test(path);
-  const sub = path.startsWith("/admin/forms/") ? "Message" : wide ? "Edit section" : null;
+  const wide = /^\/admin\/content\/[^/]+/.test(path) || !!editing;
+  const sub = path.startsWith("/admin/forms/") ? "Message" : editing ? null : wide ? "Edit section" : null;
 
   return (
     <>

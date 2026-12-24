@@ -6,6 +6,40 @@ type SectionRow = { page: string; hasDraft: boolean; publishedAt: string | null 
 /** "Book a Demo" -> "book-a-demo" (same ids as the SEO page keys and the ?page= link). */
 export const pageSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** Real public address of each page, for the live preview. A page not listed shows the home page. */
+export const PAGE_PATH: Record<string, string> = {
+  home: "/",
+  about: "/about",
+  pricing: "/pricing",
+  contact: "/contact",
+  "book-a-demo": "/book-a-demo",
+  team: "/team",
+  "e-commerce": "/ecommerce",
+  education: "/education",
+  healthcare: "/healthcare",
+  restaurants: "/restaurants",
+  agencies: "/agencies",
+  "whatsapp-api": "/product/whatsapp-api",
+  campaigns: "/product/campaigns",
+  chatbot: "/product/chatbot",
+  inbox: "/product/inbox",
+};
+
+/** Where a section starts on the public page (an element id), so the preview can scroll to it. Only ids that already exist on the site. */
+export const SECTION_ANCHOR: Record<string, string> = {
+  "home.challenge": "solution",
+  "home.features": "feature",
+  "home.industries": "industries",
+  "home.journey": "customer-journey",
+  "home.demo": "product-demo",
+  "home.integrations": "integrations",
+  "home.pricing": "pricing",
+  "home.faq": "faq",
+};
+
+/** Link of the whole-page editor. */
+export const editPageHref = (slug: string) => `/admin/pages/${slug}/edit`;
+
 /** Sidebar and dashboard groups, with the page slugs of each in display order. */
 export const PAGE_GROUPS: { id: string; label: string; slugs: string[] }[] = [
   { id: "main", label: "Main", slugs: ["home", "about", "pricing", "contact", "book-a-demo"] },

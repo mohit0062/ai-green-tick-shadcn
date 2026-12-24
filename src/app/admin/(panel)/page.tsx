@@ -4,7 +4,7 @@ import { requirePageSession } from "@/lib/server/page";
 import { listSectionsAdmin } from "@/lib/server/content";
 import { countUnread } from "@/lib/server/forms/store";
 import { listBackups } from "@/lib/server/backup/service";
-import { groupPages, summarizePages } from "@/lib/admin/pages";
+import { editPageHref, groupPages, summarizePages } from "@/lib/admin/pages";
 import { When } from "@/components/admin/when";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -117,7 +117,7 @@ export default async function Dashboard() {
                   <span>{p.lastPublished ? <>Last published <When iso={p.lastPublished} /></> : "Nothing published yet"}</span>
                 </CardContent>
                 <CardFooter className="bg-transparent pt-0">
-                  <Button nativeButton={false} className="w-full sm:w-auto" render={<Link href={`/admin/content?page=${p.slug}`} />}>
+                  <Button nativeButton={false} className="w-full sm:w-auto" render={<Link href={editPageHref(p.slug)} />}>
                     Edit this page
                     <ArrowRightIcon data-icon="inline-end" />
                   </Button>

@@ -50,7 +50,7 @@ function move<T>(a: T[], from: number, to: number) {
   return b;
 }
 
-function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void; id: string }) {
+export function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; onChange: (v: unknown) => void; id: string }) {
   if (f.type === "list") {
     const items = Array.isArray(value) ? (value as Obj[]) : [];
     return (
@@ -168,14 +168,14 @@ function FieldInput({ f, value, onChange, id }: { f: FieldDef; value: unknown; o
   );
 }
 
-const GROUP_HELP: Record<string, string> = {
+export const GROUP_HELP: Record<string, string> = {
   "Words and settings": "The titles and text of this section.",
   Pictures: "Choose a picture from your library. Upload new ones on the Pictures screen.",
   "Buttons and links": "Where a button or link takes the visitor.",
 };
 
 /** Folds the flat field list into a few plain-word groups. The order of the first field in each group is kept. */
-function groupFields(fields: FieldDef[]) {
+export function groupFields(fields: FieldDef[]) {
   const groups: { title: string; fields: FieldDef[] }[] = [];
   const add = (title: string, f: FieldDef) => {
     const g = groups.find((x) => x.title === title);
