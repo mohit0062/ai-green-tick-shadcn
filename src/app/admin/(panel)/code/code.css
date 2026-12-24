@@ -1,0 +1,22 @@
+.code-area {
+  width: 100%;
+  min-height: 24rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.code-diff {
+  max-height: 22rem;
+  overflow: auto;
+  font-size: 0.78rem;
+  white-space: pre;
+}
+.code-diff .add {
+  background: rgba(40, 160, 80, 0.18);
+}
+.code-diff .del {
+  background: rgba(200, 60, 60, 0.18);
+}

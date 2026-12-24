@@ -2,26 +2,49 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { CheckboxField, Field, FormSuccess, SelectField, TextAreaField, TextField, fieldControl } from "@/components/site/form";
-import { cn } from "@/lib/utils";
+import { CheckboxField, FormSuccess, SelectField, TextAreaField, TextField } from "@/components/site/form";
+import { FormError, Honeypot, useFormSubmit } from "./form-guard";
 
 export function ContactForm() {
   const [sent, setSent] = React.useState(false);
+  const hp = React.useRef<HTMLInputElement>(null);
+  const { send, busy, error, refresh } = useFormSubmit("contact");
 
   if (sent) {
     return (
-      <FormSuccess title="Message sent" onReset={() => setSent(false)} resetLabel="Send another message">
-        Thanks for reaching out. Our team will get back to you soon.
+      <FormSuccess
+        title="Message received"
+        onReset={() => {
+          setSent(false);
+          refresh();
+        }}
+        resetLabel="Send another message"
+      >
+        We have received your message.
       </FormSuccess>
     );
   }
 
   return (
     <form
-      className="grid gap-5 sm:grid-cols-2"
-      onSubmit={(e) => {
+      className="relative grid gap-5 sm:grid-cols-2"
+      onSubmit={async (e) => {
         e.preventDefault();
-        setSent(true);
+        if (busy) return;
+        const fd = new FormData(e.currentTarget);
+        const text = (k: string) => String(fd.get(k) ?? "");
+        const r = await send(
+          {
+            name: text("name"),
+            email: text("email"),
+            phone: text("phone"),
+            country: text("country"),
+            message: text("message"),
+            subscribe: fd.has("subscribe") && fd.get("subscribe") !== "off",
+          },
+          hp.current?.value ?? "",
+        );
+        if (r.ok) setSent(true);
       }}
     >
       <TextField id="contact-name" name="name" label="Name" autoComplete="name" required />
@@ -32,8 +55,10 @@ export function ContactForm() {
       <div className="sm:col-span-2">
         <CheckboxField id="contact-subscribe" name="subscribe" label="Subscribe to stay ahead with AI GreenTick" />
       </div>
-      <Button type="submit" variant="fintech" size="fintech" className="w-full sm:col-span-2">
-        Send a message <i className="fa-solid fa-arrow-right text-[0.85em]" aria-hidden />
+      <Honeypot inputRef={hp} />
+      <FormError message={error} />
+      <Button type="submit" variant="fintech" size="fintech" className="w-full sm:col-span-2" disabled={busy}>
+        {busy ? "Sending…" : "Send a message"} <i className="fa-solid fa-arrow-right text-[0.85em]" aria-hidden />
       </Button>
     </form>
   );

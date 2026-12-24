@@ -136,7 +136,7 @@ export function Home2Content() {
           <div className="fs-brand-wrapper text-center">
             {" "}
             <p className="fs-brand-top">
-              Trusted by <span>620K+</span> global brands
+              Trusted by <span>300+</span> global brands
             </p>
             <Marquee className="fs-brand-marquee-wrap o-hidden marquee-left" direction="left">
               <ul className="fs-brand-marquee">

@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main, admin-pg]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ais
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ais"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-only-password
+      ADMIN_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+      ADMIN_TRUST_PROXY: "1"
+      FORMS_HOURLY_CAP: "5"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # The runner ships PostgreSQL 16 tools. Backup tests need pg_dump 17 to match the server.
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+          echo "PG_DUMP_BIN=/usr/lib/postgresql/17/bin/pg_dump" >> "$GITHUB_ENV"
+          echo "PG_RESTORE_BIN=/usr/lib/postgresql/17/bin/pg_restore" >> "$GITHUB_ENV"
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      # Two fresh databases: the unit tests write one audit row that can never be deleted.
+      - name: Create test databases
+        run: |
+          psql -h 127.0.0.1 -U ais -d postgres -c 'CREATE DATABASE ais_unit'
+          psql -h 127.0.0.1 -U ais -d postgres -c 'CREATE DATABASE ais_srv'
+
+      - name: Unit tests
+        env:
+          DATABASE_URL: postgresql://ais:ci-only-password@127.0.0.1:5432/ais_unit
+        run: |
+          npx prisma migrate deploy
+          node scripts/unit-test.mjs
+
+      - name: Handler checks
+        run: node scripts/check-handlers.mjs
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_SITE_URL: http://localhost:3200
+        run: npm run build
+
+      - name: Admin tests (against the built server)
+        env:
+          DATABASE_URL: postgresql://ais:ci-only-password@127.0.0.1:5432/ais_srv
+          NEXT_PUBLIC_SITE_URL: http://localhost:3200
+          BASE: http://localhost:3200
+        run: |
+          export ADMIN_DATA_DIR="$(mktemp -d)"
+          npx prisma migrate deploy
+          npx next start -p 3200 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:3200/api/health >/dev/null && break; sleep 1; done
+          node scripts/admin-test.mjs
+
+      - name: Server log (on failure)
+        if: failure()
+        run: tail -n 100 server.log || true
+
+  docker-build:
+    # Builds both image targets. Nothing is pushed anywhere.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target runner -t ais-app:ci .
+      - run: docker build --target tools -t ais-tools:ci .

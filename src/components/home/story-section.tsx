@@ -4,16 +4,11 @@ import * as React from "react";
 import Autoplay from "embla-carousel-autoplay";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import type { HomeStories } from "@/cms/sections/home-stories";
 
-const stories = [
-  { img: "img01.jpg", logo: "logo08.png", title: "Afriex partners with AI GreenTick to automate WhatsApp customer conversations.", cta: "Read afriex story" },
-  { img: "img02.jpg", logo: "logo09.png", title: "Onboard switches to AI GreenTick for automated customer engagement.", cta: "Read onboard story" },
-  { img: "img03.jpg", logo: "logo10.png", title: "Cellulant reduces manual support tasks by 60% with GreenTick.", cta: "Read cellulant story" },
-  { img: "img04.jpg", logo: "logo11.png", title: "Kucoin Systems enhances customer retention with GreenTick.", cta: "Read kucoin story" },
-  { img: "img05.jpg", logo: "logo12.png", title: "Growing companies scale WhatsApp sales campaigns with GreenTick", cta: "Read cellulant story" },
-];
-
-export function StorySection() {
+/** Content comes from the CMS section "home.stories" (read in the server page and passed in). */
+export function StorySection({ content: c }: { content: HomeStories }) {
+  const stories = c.stories;
   const [api, setApi] = React.useState<CarouselApi>();
   // Original Swiper: loop, autoplay every 6s, 4/3/2/1 slides per view.
   const [plugins] = React.useState(() => [Autoplay({ delay: 6000, stopOnInteraction: false })]);
@@ -30,7 +25,7 @@ export function StorySection() {
           <div className="fs-story-top plr-20 ul_li_between mb-65">
             <div className="sec-title">
               <h2 className="title wow fadeInUp" data-wow-delay="0ms" data-wow-duration="600ms">
-                Real Results with AI GreenTick
+                {c.title}
               </h2>
             </div>
             <div className="fs-slider-btn">
@@ -65,10 +60,10 @@ export function StorySection() {
                   <div className="fs-story-item">
                     <div className="xb-item--img">
                       <a className="img" href="#!">
-                        <img src={`/assets/img/story/${s.img}`} alt={s.title} />
+                        <img src={s.image} alt={s.title} />
                       </a>
                       <div className="logo">
-                        <img src={`/assets/img/story/${s.logo}`} alt="" />
+                        <img src={s.logo} alt="" />
                       </div>
                     </div>
                     <div className="xb-item--holder">

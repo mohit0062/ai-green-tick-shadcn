@@ -97,44 +97,63 @@
   position: relative;
 }
 
-/* ---- Featured solution card (was inline styles on the original) ---- */
-.gt-home .gt-featured-solution {
-  flex-direction: row;
-  gap: 0;
-  overflow: visible;
-  font-size: inherit;
-  line-height: inherit;
-  color: inherit;
+/* ---- Section 04: The challenge ---- */
+.gt-home .gt-chal-img { display: block; width: 64px; height: auto; margin: 0 auto 16px; }
+.gt-home .gt-chal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.gt-home .gt-chal-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 28px 24px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
 }
-.gt-home .gt-featured-solution__icon {
-  width: 52px;
-  height: 52px;
+.gt-home .gt-chal-icon {
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  margin-bottom: 18px;
 }
-.gt-home .gt-featured-solution__eyebrow {
-  color: #059669;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
-.gt-home .gt-featured-solution__title {
+.gt-home .gt-chal-icon svg { width: 22px; height: 22px; }
+.gt-home .gt-chal-card h3 {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.3;
   color: #0f172a;
-  margin: 0;
+  margin: 0 0 10px;
 }
-.gt-home .gt-featured-solution__text {
+.gt-home .gt-chal-card p {
   margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
   color: #475569;
-  font-size: 14px;
+}
+.gt-home .gt-chal-strip {
+  margin: 32px 0 0;
+  padding: 22px 28px;
+  border-radius: 16px;
+  background: #013c22;
+  color: #ecfdf5;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
+}
+@media (max-width: 1199px) {
+  .gt-home .gt-chal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .gt-home .gt-chal-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .gt-home .gt-chal-strip { font-size: 15px; padding: 18px 20px; }
 }
 
 /* ---- FAQ: shadcn Accordion wears the original `.acc-btn` look ---- */
@@ -1035,6 +1054,15 @@ main .gt-home .hero-area--four h1.title {
   .gt-home .gt-ind-item .xb-item--img .img img { transition: none; }
 }
 
+.gt-home .gt-process-note {
+  margin: 40px auto 0; max-width: 640px; text-align: center;
+  font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: #475569;
+}
+.gt-home .gt-process-note strong { color: #0f172a; font-weight: 600; }
+@media (max-width: 767px) {
+  .gt-home .gt-process-note { margin-top: 28px; font-size: 15px; padding: 0 4px; }
+}
+
 /* ---- Section 09: Connected customer journey (same layout as Section 07) ---- */
 .gt-home .fs-process-item:nth-child(5) { --step: #e0567a; --step-soft: #ffe4e6; }
 .gt-home .gt-jr .fs-process-item .xb-item--title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1531,7 +1559,7 @@ main .gt-home .hero-area--four h1.title {
   background: #fff;
   box-shadow: 0 1px 1px rgb(15 23 42 / 0.06);
 }
-.gt-home .gt-wf-bubble--business { justify-self: end; background: #dcfce7; }
+.gt-home .gt-wf-bubble--business { justify-self: end; background: #d9fdd3; }
 .gt-home .gt-wf-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .gt-home .gt-wf-list li { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #475569; }
 .gt-home .gt-wf-list li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
@@ -1770,3 +1798,118 @@ main .gt-home .hero-area--four h1.title {
 .gt-home section[id] { scroll-margin-top: 100px; }
 /* Cards: an empty anchor sits just above each card, so the sticky header never covers its title. */
 .gt-home .gt-anchor { display: block; position: relative; top: -100px; height: 0; width: 0; }
+
+/* Enterprise Security: the tilted "Trusted Brands" tag touches the "+" of "300+" (left edge of the tag sits on the + edge). */
+.gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text {
+  position: absolute;
+  left: 100%;
+  right: auto;
+  top: 26%;
+  margin: 0 0 0 -32px;
+  /* left:100% leaves 0 width to shrink-to-fit, so the pill could be narrower than its text and clip it: size it to its content. */
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  transform: rotate(18deg);
+}
+@media (max-width: 575px) {
+  .gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text {
+    top: 24%;
+    margin-left: -14px;
+    font-size: 11px;
+    padding: 1px 8px;
+  }
+}
+@media (max-width: 400px) {
+  .gt-home .fs-security-wrap .xb-item--counter_box .xb-item--text {
+    margin-left: -22px;
+    font-size: 10px;
+    padding: 1px 7px;
+  }
+}
+
+/* ---- Section 04: The challenge (DoubleTick-style columns) ---- */
+.gt-home .gt-ch { background: #fafafa; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; border-radius: 0; font-family: var(--font-sans); }
+.gt-home .gt-ch-dots { position: relative; height: 116px; }
+.gt-home .gt-ch-dots::before { content: ""; position: absolute; inset: 0; opacity: 0.45; background: url("/brand-kit/pattern/pattern-light-tile.webp") center top / 240px auto repeat; }
+.gt-home .gt-ch-head { text-align: center; padding: 72px 24px 56px; max-width: 900px; margin: 0 auto; }
+.gt-home .gt-ch-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #047857; }
+.gt-home .gt-ch-deco { width: 26px; height: 5px; background: linear-gradient(#047857, #047857) center / 100% 1px no-repeat; position: relative; }
+.gt-home .gt-ch-deco::before, .gt-home .gt-ch-deco::after { content: ""; position: absolute; top: 0; width: 5px; height: 5px; border: 1px solid #047857; border-radius: 50%; background: #fafafa; box-sizing: border-box; }
+.gt-home .gt-ch-deco::before { left: 0; }
+.gt-home .gt-ch-deco::after { right: 0; }
+.gt-home .gt-ch-title { margin: 0; font-family: var(--font-heading); font-weight: 600; font-size: 38px; line-height: 1.2; letter-spacing: -0.025em; text-transform: none; color: #0f172a; }
+.gt-home .gt-ch-lead { margin: 22px auto 0; max-width: 720px; font-family: var(--font-sans); font-size: 17px; line-height: 1.6; color: #475569; }
+.gt-home .gt-ch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+.gt-home .gt-ch-col { padding: 32px 24px 36px; text-align: center; border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.gt-home .gt-ch-col:first-child { border-left: 0; }
+.gt-home .gt-ch-label { margin: 0 0 14px; font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #ef4444; }
+.gt-home .gt-ch-h3 { margin: 0; font-family: var(--font-heading); font-size: 20px; line-height: 1.3; font-weight: 600; color: #0f172a; text-transform: none; letter-spacing: -0.01em; }
+.gt-home .gt-ch-text { color: #475569 !important; margin: 12px 0 24px; font-size: 14px; line-height: 1.55; color: #64748b; flex: 1; }
+.gt-home .gt-ch-frame { position: relative; width: 100%; height: 260px; padding: 18px 16px; background: #efeae2; display: flex; flex-direction: column; gap: 6px; text-align: left; overflow: hidden; }
+.gt-home .gt-ch-frame i { position: absolute; width: 14px; height: 14px; border: 0 solid #94a3b8; }
+.gt-home .gt-ch-frame .tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.gt-home .gt-ch-frame .tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.gt-home .gt-ch-frame .bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.gt-home .gt-ch-frame .br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+.gt-home .gt-ch-frame::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, #fafafa); pointer-events: none; }
+.gt-home .gt-ch-lbl { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; font-weight: 600; }
+.gt-home .gt-ch-lbl.r { text-align: right; }
+.gt-home .gt-ch-bub { align-self: flex-start; background: #fff; padding: 6px 10px; font-size: 13px; color: #0f172a; }
+.gt-home .gt-ch-bub.out { align-self: flex-end; background: #d9fdd3; }
+.gt-home .gt-ch-bub.faded { opacity: .5; }
+.gt-home .gt-ch-phones { display: flex; gap: 10px; justify-content: center; align-items: flex-end; height: 190px; margin-top: 8px; }
+.gt-home .gt-ch-phone { width: 62px; height: 130px; background: #fff; border: 2px solid #0f172a; border-radius: 10px; padding: 8px 5px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+.gt-home .gt-ch-phone:nth-child(2) { height: 150px; }
+.gt-home .gt-ch-phone b { display: block; width: 16px; height: 3px; background: #0f172a; border-radius: 2px; margin: 0 auto 2px; }
+.gt-home .gt-ch-phone span { font-size: 9px; background: #e2e8f0; padding: 2px 5px; align-self: flex-start; color: #0f172a; }
+.gt-home .gt-ch-phone span.out { align-self: flex-end; background: #d9fdd3; }
+.gt-home .gt-ch-phone.is-dim { opacity: .6; }
+.gt-home .gt-ch-tag { align-self: center; font-size: 11px; font-weight: 600; background: #013c22; color: #fff; padding: 2px 10px; }
+.gt-home .gt-ch-pieces { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.gt-home .gt-ch-piece { background: #fff; border: 1px dashed #94a3b8; padding: 22px 8px; font-size: 12px; font-weight: 600; color: #0f172a; flex: 1; text-align: center; }
+.gt-home .gt-ch-piece:nth-child(2) { transform: translateY(14px); }
+.gt-home .gt-ch-cable { width: 100%; margin-top: 30px; }
+.gt-home .gt-ch-close { margin: 0 auto; padding: 28px 24px; text-align: center; font-size: 17px; line-height: 1.5; color: #0f172a; font-weight: 500; max-width: 900px; }
+@media (max-width: 1100px) {
+  .gt-home .gt-ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gt-home .gt-ch-col:nth-child(3) { border-left: 0; }
+  .gt-home .gt-ch-col:nth-child(n+3) { border-top: 1px solid #e2e8f0; }
+}
+@media (max-width: 767px) {
+  .gt-home .gt-ch-title { font-size: 28px; }
+  .gt-home .gt-ch-head { padding: 48px 20px 36px; }
+  .gt-home .gt-ch-lead { font-size: 15px; }
+  .gt-home .gt-ch-dots { height: 70px; }
+  .gt-home .gt-ch-dots::before { background-size: 180px auto; }
+  .gt-home .gt-ch-grid { grid-template-columns: 1fr; }
+  .gt-home .gt-ch-col { border-left: 0; border-top: 1px solid #e2e8f0; }
+  .gt-home .gt-ch-col:first-child { border-top: 0; }
+}
+
+.gt-home .gt-ch-bar { display: block; height: 22px; width: 56%; background: #fff; }
+.gt-home .gt-ch-bar.s { width: 36%; }
+.gt-home .gt-ch-bar.out { align-self: flex-end; background: #d9fdd3; }
+.gt-home .gt-ch-bar.faded { opacity: .5; }
+.gt-home .gt-ch-phone span { height: 10px; width: 60%; padding: 0; }
+.gt-home .gt-ch-piece { display: flex; align-items: center; justify-content: center; }
+.gt-home .gt-ch-piece svg { width: 22px; height: 22px; color: #047857; }
+.gt-home .gt-ch-pieces { margin-top: 22px; }
+
+/* ---- Home pricing (4 plans, compact row above FAQ) ---- */
+.gt-home .gt-hp .sec-title .title { font-family: var(--font-heading); }
+.gt-home .gt-hp .sec-title p { font-family: var(--font-sans); max-width: 760px; margin-inline: auto; }
+.gt-home .gt-hp .sec-title p + p { margin-top: 12px; }
+.gt-home .gt-hp-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 36px; }
+.gt-home .gt-hp .pricing-reference-note { font-family: var(--font-sans); }
+.gt-home .gt-hp .pricing-reference-note a { color: #013c22; text-decoration: underline; }
+.gt-home .gt-hp .sec-title .title { text-transform: none; }
+.gt-home .gt-hp .sec-title p { margin-left: auto !important; margin-right: auto !important; max-width: 760px; width: auto; text-align: center; }
+
+/* Home pricing cards: same grain as /pricing (pricing.legacy.css), plus 1px list slack for Home's 64px frame (shortcut: li wraps differ by <1px otherwise). */
+.gt-home #api-product.gt-hp :is(.fs-pricing-inner, .fs-pricing-item .xb-item--holder) { background-image: url("/assets/img/pricing/setup-grain.png"); }
+.gt-home #api-product.gt-hp .fs-pricing-item .xb-item--list li { gap: 9px; }
+
+/* Home pricing frame: same width as /pricing (cancel body-container side padding below 1200px). */
+@media (max-width: 1199px) { .gt-home #api-product.gt-hp { margin-inline: -31px; } }
+@media (max-width: 767px) { .gt-home #api-product.gt-hp { margin-inline: -11px; } }

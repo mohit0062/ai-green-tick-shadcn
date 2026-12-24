@@ -1,24 +1,13 @@
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Marquee } from "./marquee";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_TRANSACTIONS_DEFAULTS } from "@/cms/sections/home-transactions";
 
 type Tx = { name: string; avatar: string; bg: string; amount: string };
 
-const rowOne: Tx[] = [
-  { name: "Joshua White", avatar: "01", bg: "bg-Pale2", amount: "$900.00" },
-  { name: "Bryan Alice", avatar: "02", bg: "bg-sky", amount: "$500.00" },
-  { name: "Tyler Garcia", avatar: "03", bg: "bg-brown", amount: "$2200.78" },
-  { name: "Ryan Martin", avatar: "04", bg: "bg-Pale", amount: "$5803.00" },
-];
-
-const rowTwo: Tx[] = [
-  { name: "Joshua White", avatar: "05", bg: "bg-Pale2", amount: "$900.00" },
-  { name: "Bryan Alice", avatar: "06", bg: "bg-sky", amount: "$7700.52" },
-  { name: "Ava Rogers", avatar: "07", bg: "bg-brown", amount: "$7600.78" },
-  { name: "Joseph Moore", avatar: "01", bg: "bg-Pale", amount: "$8803.00" },
-];
-
-function TransactionRow({ items }: { items: Tx[] }) {
+/** Content comes from the CMS section "home.transactions" (sample data, not real orders). */
+function TransactionRow({ items, label }: { items: Tx[]; label: string }) {
   return (
     <div className="fs-transaction-row">
       {items.map((t, i) => (
@@ -33,7 +22,7 @@ function TransactionRow({ items }: { items: Tx[] }) {
             </Avatar>
             <div className="xb-item--holder">
               <h3 className="xb-item--name">{t.name}</h3>
-              <p className="xb-item--desig">Verified Order</p>
+              <p className="xb-item--desig">{label}</p>
             </div>
           </div>
           <h2 className="xb-item--price">{t.amount}</h2>
@@ -43,19 +32,20 @@ function TransactionRow({ items }: { items: Tx[] }) {
   );
 }
 
-export function TransactionSection() {
+export async function TransactionSection() {
+  const c = await getSection("home.transactions", HOME_TRANSACTIONS_DEFAULTS);
   return (
     <section className="transaction-feed pos-rel">
       <div className="container mxw-1330">
         <div className="fs-transaction-wrapper">
           <div className="fs-transaction-inner">
             <Marquee className="fs-transaction-marquee marquee-left" direction="left">
-              <TransactionRow items={rowOne} />
+              <TransactionRow items={c.rowOne} label={c.label} />
             </Marquee>
           </div>
           <div className="fs-transaction-inner">
             <Marquee className="fs-transaction-marquee marquee-right" direction="right">
-              <TransactionRow items={rowTwo} />
+              <TransactionRow items={c.rowTwo} label={c.label} />
             </Marquee>
           </div>
         </div>

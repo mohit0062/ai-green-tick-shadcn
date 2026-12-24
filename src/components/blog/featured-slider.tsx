@@ -5,7 +5,8 @@ import Link from "next/link";
 import Autoplay from "embla-carousel-autoplay";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
-import { Eyebrow, SiteImage } from "@/components/site";
+import { Eyebrow } from "@/components/site/typography";
+import { SiteImage } from "@/components/site/site-image";
 import type { BlogPost } from "@/content/blog";
 import { cn } from "@/lib/utils";
 

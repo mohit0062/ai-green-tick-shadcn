@@ -16,7 +16,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { CtaLink, DEMO_URL, SIGNUP_URL, SiteImage } from "@/components/site";
+import { CtaLink, DEMO_URL, SIGNUP_URL } from "@/components/site/cta-link";
+import { SiteImage } from "@/components/site/site-image";
 import {
   VISIBLE_NAV_GROUPS as NAV_GROUPS,
   NAV_LINKS,
@@ -182,7 +183,12 @@ function DesktopGroup({
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  groups = NAV_GROUPS,
+  order = NAV_ORDER,
+  links = NAV_LINKS,
+  signupUrl = SIGNUP_URL,
+}: { groups?: typeof NAV_GROUPS; order?: string[]; links?: { title: string; href: string }[]; signupUrl?: string } = {}) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
 
@@ -194,10 +200,10 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex xl:gap-1">
-          {NAV_ORDER.map((label) => {
-            const g = NAV_GROUPS.find((x) => x.label === label);
+          {order.map((label) => {
+            const g = groups.find((x) => x.label === label);
             if (g) return <DesktopGroup key={label} group={g} pathname={pathname} />;
-            const l = NAV_LINKS.find((x) => x.title === label);
+            const l = links.find((x) => x.title === label);
             if (!l) return null;
             return (
               <Link
@@ -221,7 +227,7 @@ export function SiteHeader() {
           >
             Book a Demo
           </CtaLink>
-          <CtaLink href={SIGNUP_URL} className="h-10 px-5 text-sm">
+          <CtaLink href={signupUrl} className="h-10 px-5 text-sm">
             Get Started
           </CtaLink>
         </div>
@@ -243,11 +249,11 @@ export function SiteHeader() {
               </SheetTitle>
             </SheetHeader>
             <nav aria-label="Mobile" className="mt-6 flex flex-col gap-6">
-              {NAV_ORDER.map((label) => {
-                const g = NAV_GROUPS.find((x) => x.label === label);
+              {order.map((label) => {
+                const g = groups.find((x) => x.label === label);
                 if (!g) {
                   // Plain top-level link (Pricing), in the same order as the desktop menu.
-                  const l = NAV_LINKS.find((x) => x.title === label);
+                  const l = links.find((x) => x.title === label);
                   if (!l) return null;
                   return (
                     <Link
@@ -296,7 +302,7 @@ export function SiteHeader() {
                 >
                   Book a Demo
                 </CtaLink>
-                <CtaLink href={SIGNUP_URL} className="w-full">
+                <CtaLink href={signupUrl} className="w-full">
                   Get Started
                 </CtaLink>
               </div>

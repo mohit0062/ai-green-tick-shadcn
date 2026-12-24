@@ -1,0 +1,38 @@
+# systemd unit for the AI GreenTick site + admin.
+# Install:  sudo install -m 644 ais.service /etc/systemd/system/ais.service
+#           sudo systemctl daemon-reload && sudo systemctl enable --now ais
+# Logs:     sudo journalctl -u ais -f
+[Unit]
+Description=AI GreenTick site and admin (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ais
+Group=ais
+WorkingDirectory=/srv/ais
+# Secrets live in /etc/ais/env (root only, mode 600). systemd reads it as root.
+EnvironmentFile=/etc/ais/env
+Environment=NODE_ENV=production
+Environment=ADMIN_TRUST_PROXY=1
+Environment=ADMIN_DATA_DIR=/var/lib/ais
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/local/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+
+# Hardening. The app writes only to /var/lib/ais (and its own .next cache).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ais /srv/ais/.next
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

@@ -1,4 +1,6 @@
 import { Marquee } from "./marquee";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_SECURITY_DEFAULTS } from "@/cms/sections/home-security";
 
 const logos = ["logo01", "logo02", "logo03", "logo04", "logo05", "logo01", "logo02", "logo03", "logo04", "logo05"];
 const floatingShapes = [
@@ -6,22 +8,23 @@ const floatingShapes = [
   { src: "/assets/img/shape/sec_img02.png", anim: "updown-2" },
   { src: "/assets/img/shape/sec_img03.png", anim: "updown-2" },
   { src: "/assets/img/shape/sec_img04.png", anim: "updown-2" },
-  { src: "/assets/img/security/vactor02.png", anim: "updown-2" },
-  { src: "/assets/img/security/vactor01.png", anim: "updown" },
+  { src: "/assets/img/security/icon-chart-3d.png", anim: "updown-2", w: 88, h: 69 },
+  { src: "/assets/img/security/icon-whatsapp-3d.png", anim: "updown", w: 79, h: 80 },
 ];
 
-export function SecuritySection() {
+export async function SecuritySection() {
+  const c = await getSection("home.security", HOME_SECURITY_DEFAULTS);
   return (
     <section className="security z-1 pt-120 pt-xs-125 pos-rel">
       <div className="container mxw-1330">
         <div className="fs-security-wrap o-hidden">
           <div className="xb-item--top text-center">
-            <h2 className="xb-item--title">Enterprise Security &amp; Scale</h2>
+            <h2 className="xb-item--title">{c.title}</h2>
             <div className="xb-item--counter_box pos-rel">
-              <h2 className="xb-item--number">62,0000+</h2>
+              <h2 className="xb-item--number">{c.number}</h2>
               <span className="xb-item--text ul_li wow zoomIn" data-wow-delay="0ms" data-wow-duration="600ms">
                 <img src="/assets/img/icon/profile.svg" alt="" />
-                our trusted users
+                {c.tag}
               </span>
             </div>
             <div className="xb-item--earth">
@@ -60,7 +63,7 @@ export function SecuritySection() {
         <div className="xb-section-shape xb-security-shape">
           {floatingShapes.map((s, i) => (
             <div key={i} className={`shape shape--${i + 1}`}>
-              <img className={s.anim} src={s.src} alt="" />
+              <img className={s.anim} src={s.src} alt="" width={s.w} height={s.h} />
             </div>
           ))}
         </div>

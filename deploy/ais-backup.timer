@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the AI GreenTick backup every day
+
+[Timer]
+# 02:30 server time (UTC by default on Oracle images).
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=300
+# Run once at next boot if the VM was off at 02:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

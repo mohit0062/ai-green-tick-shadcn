@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { HomeDemo } from "@/cms/sections/home-demo";
 
 /*
  * Section 12 — Product demonstration.
@@ -155,7 +156,8 @@ const ARROWS = [
   { d: "M740 292 H762 Q774 292 774 280 V174 Q774 162 786 162 H808", start: [740, 292], end: [808, 162], delay: 1.8 },
 ];
 
-export function DemoSection() {
+/** Heading comes from the CMS section "home.demo" (read in the server page and passed in). */
+export function DemoSection({ content: c }: { content: HomeDemo }) {
   const [active, setActive] = React.useState(0);
   const [auto, setAuto] = React.useState(true);
   const tabsRef = React.useRef<HTMLDivElement>(null);
@@ -184,12 +186,9 @@ export function DemoSection() {
     <section className="gt-demo pos-rel pt-125" id="product-demo">
       <div className="container mxw-1330">
         <div className="sec-title text-center gt-eco-head plr-20">
-          <p className="gt-eco-eyebrow">See AI GreenTick in action</p>
-          <h2 className="title">See How Your WhatsApp Communication Comes Together.</h2>
-          <p className="gt-eco-lead">
-            Explore how AI GreenTick helps your team manage campaigns, customer conversations and automated workflows
-            from one platform.
-          </p>
+          <p className="gt-eco-eyebrow">{c.eyebrow}</p>
+          <h2 className="title">{c.title}</h2>
+          <p className="gt-eco-lead">{c.lead}</p>
         </div>
 
         <div className="gt-dm">

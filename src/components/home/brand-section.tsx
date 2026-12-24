@@ -1,58 +1,59 @@
 import { Marquee } from "./marquee";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_BRANDS_DEFAULTS, type HomeBrands } from "@/cms/sections/home-brands";
 
-type Logo = { slug: string; name: string; color: string };
+type Logo = HomeBrands["rowOne"][number];
 
-/**
+/*
+ * Text comes from the CMS section "home.brands"; with an empty DB the defaults are the original logos.
  * DEMO logos only (icons from Simple Icons, in each brand's own colour).
  * Replace with real AI GreenTick customer logos before going live.
+ * kind "file": the full logo already holds the brand name (shown alone, width/height in px).
+ * kind "icon": small icon plus the name. kind "text": the name only.
  */
-const rowOne: Logo[] = [
-  { slug: "google", name: "Google", color: "#4285F4" },
-  { slug: "netflix", name: "Netflix", color: "#E50914" },
-  { slug: "spotify", name: "Spotify", color: "#1ED760" },
-  { slug: "airbnb", name: "Airbnb", color: "#FF5A5F" },
-  { slug: "shopify", name: "Shopify", color: "#7AB55C" },
-  { slug: "swiggy", name: "Swiggy", color: "#FC8019" },
-  { slug: "razorpay", name: "Razorpay", color: "#0C2451" },
-  { slug: "meta", name: "Meta", color: "#0467DF" },
-];
-
-const rowTwo: Logo[] = [
-  { slug: "stripe", name: "Stripe", color: "#635BFF" },
-  { slug: "paypal", name: "PayPal", color: "#002991" },
-  { slug: "figma", name: "Figma", color: "#F24E1E" },
-  { slug: "dropbox", name: "Dropbox", color: "#0061FF" },
-  { slug: "hubspot", name: "HubSpot", color: "#FF7A59" },
-  { slug: "notion", name: "Notion", color: "#000000" },
-  { slug: "zendesk", name: "Zendesk", color: "#03363D" },
-];
-
 function LogoRow({ logos }: { logos: Logo[] }) {
   return (
     <ul className="fs-brand-marquee">
-      {logos.map((l) => (
-        <li key={l.slug} className="fs-marquee-item gt-brand-logo">
-          <img src={`/assets/img/brand/demo/${l.slug}.svg`} alt="" width={36} height={36} />
-          <span style={{ color: l.color }}>{l.name}</span>
+      {logos.map((l, i) => (
+        <li key={`${l.name}-${i}`} className="fs-marquee-item gt-brand-logo">
+          {l.kind === "file" && (
+            <span
+              role="img"
+              aria-label={l.name}
+              style={{
+                display: "block",
+                maxWidth: "100%",
+                width: l.width,
+                height: l.height,
+                backgroundImage: `url(${l.logo})`,
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center",
+                backgroundSize: "contain",
+              }}
+            />
+          )}
+          {l.kind === "icon" && <img src={l.logo} alt="" width={36} height={36} />}
+          {l.kind !== "file" && <span style={{ color: l.color }}>{l.name}</span>}
         </li>
       ))}
     </ul>
   );
 }
 
-export function BrandSection() {
+export async function BrandSection() {
+  const c = await getSection("home.brands", HOME_BRANDS_DEFAULTS);
   return (
     <section className="brand pt-130 pb-105">
       <div className="container mxw-1330">
         <div className="fs-brand-wrapper text-center">
           <p className="fs-brand-top">
-            Trusted by <span>620K+</span> global brands
+            {c.before} <span>{c.count}</span> {c.after}
           </p>
           <Marquee className="fs-brand-marquee-wrap o-hidden marquee-left">
-            <LogoRow logos={rowOne} />
+            <LogoRow logos={c.rowOne} />
           </Marquee>
           <Marquee className="fs-brand-marquee-wrap gt-brand-row-2 o-hidden marquee-right" direction="right">
-            <LogoRow logos={rowTwo} />
+            <LogoRow logos={c.rowTwo} />
           </Marquee>
         </div>
       </div>

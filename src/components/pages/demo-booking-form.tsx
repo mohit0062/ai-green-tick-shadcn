@@ -5,25 +5,45 @@ import { Button } from "@/components/ui/button";
 import { LegacyInput } from "@/components/legacy/legacy-ui";
 import { cn } from "@/lib/utils";
 import { NiceSelect } from "@/components/legacy/nice-select";
+import { FormError, Honeypot, useFormSubmit } from "@/components/forms/form-guard";
 
-/** Demo booking form: validate, then swap to the success panel (same behaviour as the original inline script). */
+/** Demo booking form: validate in the browser, post to /api/forms/demo, and show the success panel only when the server says it received it. */
 export function DemoBookingForm() {
   const formRef = React.useRef<HTMLFormElement>(null);
+  const hp = React.useRef<HTMLInputElement>(null);
   const [submitted, setSubmitted] = React.useState(false);
+  const { send, busy, error, refresh } = useFormSubmit("demo");
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
-    setSubmitted(true);
+    if (busy) return;
+    const fd = new FormData(form);
+    const text = (k: string) => String(fd.get(k) ?? "");
+    const r = await send(
+      {
+        fullName: text("fullName"),
+        workEmail: text("workEmail"),
+        phone: text("phone"),
+        company: text("company"),
+        website: text("website"),
+        industry: text("industry"),
+        goals: fd.getAll("goals").map(String),
+        apiStatus: text("apiStatus"),
+      },
+      hp.current?.value ?? "",
+    );
+    if (r.ok) setSubmitted(true);
   };
 
   const onReset = () => {
     formRef.current?.reset();
     setSubmitted(false);
+    refresh();
   };
 
   return (
@@ -171,12 +191,15 @@ export function DemoBookingForm() {
             </div>{" "}
           </div>{" "}
         </div>
+        <Honeypot inputRef={hp} />
+        <FormError message={error} />
         <div className="demo-submit-wrap">
           {" "}
           <Button
             variant="fintech"
             size="fintech"
             type="submit"
+            disabled={busy}
             className="shrink gap-0 thm-btn fintech-btn demo-submit-btn"
           >
             Book My Demo
@@ -194,7 +217,7 @@ export function DemoBookingForm() {
           <i className="fa-solid fa-check" aria-hidden="true"></i>
         </div>{" "}
         <h3>Demo Request Received</h3>{" "}
-        <p>Thank you for sharing your details. Our team will contact you shortly to coordinate a suitable demo time.</p>{" "}
+        <p>We have received your request.</p>{" "}
         <Button
           variant="fintechOutline"
           size="fintech"

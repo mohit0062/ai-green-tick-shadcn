@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.production.example
+
+# docker deploy state on the server
+/.docker-release/
+/backups-docker/
 
 # vercel
 .vercel
@@ -48,3 +53,20 @@ next-env.d.ts
 /brochure/
 /brand-kit/*.zip
 /.claude/
+
+# admin / CMS (local data, never commit)
+/data/
+/public/uploads/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+/backups/
+!.env.example
+
+# database dumps, backups, uploads, extra build folders (never commit)
+*.dump
+/backups-pg/
+/uploads/
+/.next-*/

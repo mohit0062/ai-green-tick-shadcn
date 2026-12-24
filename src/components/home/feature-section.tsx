@@ -1,5 +1,8 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRight, Plug } from "lucide-react";
+import { getSection } from "@/lib/cms/get-section";
+import { HOME_FEATURES_DEFAULTS } from "@/cms/sections/home-features";
 import { LinkButton } from "./cta-buttons";
 import { BroadcastStack } from "./broadcast-stack";
 
@@ -40,18 +43,17 @@ function FeatureTop({
   );
 }
 
-export function FeatureSection() {
+export async function FeatureSection() {
+  const c = await getSection("home.features", HOME_FEATURES_DEFAULTS);
+  const card = (i: number) => c.cards[i] ?? HOME_FEATURES_DEFAULTS.cards[i];
   return (
     <section className="feature border-btm pos-rel pt-125 pb-130" id="feature">
       <div className="container mxw-1330">
         <div className="fs-feature-wrapper plr-20">
           <div className="sec-title text-center gt-eco-head">
-            <p className="gt-eco-eyebrow">Explore the platform</p>
-            <h2 className="title">One Platform. Multiple Tools. A Connected WhatsApp Experience.</h2>
-            <p className="gt-eco-lead">
-              AI GreenTick brings together the essential tools businesses need to manage WhatsApp communication,
-              marketing and customer engagement.
-            </p>
+            <p className="gt-eco-eyebrow">{c.eyebrow}</p>
+            <h2 className="title">{c.title}</h2>
+            <p className="gt-eco-lead">{c.lead}</p>
           </div>
           <div className="row mt-none-30">
             {/* 01 · WhatsApp Business API (was: Official WhatsApp Business Solution) */}
@@ -60,10 +62,7 @@ export function FeatureSection() {
                 <FeatureTop
                   spacing="mb-35"
                   num="01"
-                  title="WhatsApp Business API"
-                  text="Connect your business to the official WhatsApp Business Platform. Get assistance with account setup, number verification and migration from another provider."
-                  link="Explore WhatsApp Business API"
-                  href="/product/whatsapp-api"
+                  {...card(0)}
                 />
                 <div className="xb-item--img">
                   <div className="img-1">
@@ -90,10 +89,7 @@ export function FeatureSection() {
               <div className="fs-feature-item light_pink">
                 <FeatureTop
                   num="02"
-                  title="Campaigns & Broadcasts"
-                  text="Create WhatsApp campaigns for promotions, launches, announcements and customer updates. Manage your business communication from one campaign workspace."
-                  link="Explore Campaigns & Broadcasts"
-                  href="/product/campaigns"
+                  {...card(1)}
                 />
                 <BroadcastStack />
                 <div className="xb-item--shape">
@@ -109,10 +105,7 @@ export function FeatureSection() {
               <div className="fs-feature-item light_cream">
                 <FeatureTop
                   num="03"
-                  title="Shared Team Inbox"
-                  text="Manage customer conversations through one shared workspace. Give your team a central place to handle WhatsApp enquiries and customer communication."
-                  link="Explore Shared Team Inbox"
-                  href="/product/inbox"
+                  {...card(2)}
                 />
                 <div className="xb-item--dashboard_img">
                   <div className="img img--one">
@@ -143,10 +136,7 @@ export function FeatureSection() {
               <div className="fs-feature-item Pale_green">
                 <FeatureTop
                   num="04"
-                  title="Chatbot & Flow Builder"
-                  text="Build no-code WhatsApp chatbots using drag-and-drop blocks, interactive messages and conditional conversation flows. Add AI-generated responses and human handover when needed."
-                  link="Explore Chatbot & Flow Builder"
-                  href="/product/chatbot"
+                  {...card(3)}
                 />
                 <div className="xb-item--img">
                   <div className="img-3">
@@ -173,10 +163,7 @@ export function FeatureSection() {
               <div className="fs-feature-item light_green gt-feat-new">
                 <FeatureTop
                   num="05"
-                  title="AI Messages"
-                  text="Explore AI-powered messaging capabilities designed to support more intelligent customer interactions and automated responses."
-                  link="Explore AI Messages"
-                  href="/book-a-demo"
+                  {...card(4)}
                 />
                 <div className="gt-ai-img">
                   <img
@@ -196,10 +183,7 @@ export function FeatureSection() {
                 <FeatureTop
                   spacing="mb-35"
                   num="06"
-                  title="Catalogue & Commerce"
-                  text="Bring product discovery and customer conversations closer together through WhatsApp catalogue and commerce capabilities."
-                  link="Explore Catalogue & Commerce"
-                  href="/book-a-demo"
+                  {...card(5)}
                 />
                 <div className="xb-item--large_img">
                   <img src="/assets/img/feature/fea-catalogue.png" alt="WhatsApp catalogue with products and cart on a phone" width={1290} height={469} />
@@ -231,10 +215,7 @@ export function FeatureSection() {
               <div className="fs-feature-item light_green gt-feat-new">
                 <FeatureTop
                   num="07"
-                  title="Ads Manager"
-                  text="Connect customer acquisition with WhatsApp conversations through Click-to-WhatsApp advertising workflows."
-                  link="Explore Ads Manager"
-                  href="/book-a-demo"
+                  {...card(6)}
                 />
                 <div className="gt-ad-visual" aria-hidden="true">
                   <div className="gt-ad-card">
@@ -267,10 +248,7 @@ export function FeatureSection() {
               <div className="fs-feature-item light_cream gt-feat-new">
                 <FeatureTop
                   num="08"
-                  title="Contacts & CRM"
-                  text="Organise customer contacts and manage customer information through a centralised workspace."
-                  link="Explore Contacts & CRM"
-                  href="/book-a-demo"
+                  {...card(7)}
                 />
                 <div className="gt-ai-img">
                   <img
@@ -289,10 +267,7 @@ export function FeatureSection() {
                 <FeatureTop
                   spacing="mb-35"
                   num="09"
-                  title="Integrations"
-                  text="Connect AI GreenTick with supported business applications and extend your communication workflows."
-                  link="Explore Integrations"
-                  href="/book-a-demo"
+                  {...card(8)}
                 />
                 <div className="xb-item--marquee_wrap">
                   <div className="xb-item--marquee_inner ul_li_between">
@@ -340,12 +315,16 @@ export function FeatureSection() {
           </div>
 
           <p className="gt-eco-extra">
-            Also explore: <Link href="/book-a-demo">Analytics &amp; Reports</Link>
-            <span className="gt-eco-extra__dot"> · </span>
-            <Link href="/book-a-demo">Mobile App</Link>
+            {c.alsoLabel}{" "}
+            {c.alsoLinks.map((l, i) => (
+              <Fragment key={i}>
+                {i > 0 && <span className="gt-eco-extra__dot"> · </span>}
+                <Link href={l.href}>{l.label}</Link>
+              </Fragment>
+            ))}
           </p>
           <div className="gt-eco-cta">
-            <LinkButton href="/product/whatsapp-api">Explore All Products</LinkButton>
+            <LinkButton href={c.ctaHref}>{c.ctaLabel}</LinkButton>
           </div>
         </div>
       </div>

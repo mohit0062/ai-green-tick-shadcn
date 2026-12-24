@@ -1,0 +1,35 @@
+/* Monthly/Yearly toggle on a light notch with the Home hero tab row's curved ends (corner-shape01/02.png).
+   No green band: the notch hangs from the top edge of the section's own background. */
+.pt-band {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 36px;
+}
+.pt-notch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 62px;
+  padding: 0 52px;
+  background: #fbfaff;
+}
+.pt-notch::before,
+.pt-notch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 81px;
+  background-repeat: no-repeat;
+}
+.pt-notch::before { left: -81px; background-image: url(/assets/img/shape/corner-shape01.png); }
+.pt-notch::after { right: -81px; background-image: url(/assets/img/shape/corner-shape02.png); }
+@media (max-width: 480px) {
+  .pt-notch { padding: 0 14px; gap: 6px; }
+  .pt-notch::before, .pt-notch::after { width: 40px; background-size: auto 100%; }
+  .pt-notch::before { left: -40px; }
+  .pt-notch::after { right: -40px; background-position: right; }
+}
