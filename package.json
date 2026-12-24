@@ -12,6 +12,9 @@
     "db:migrate-from-sqlite": "node scripts/migrate-sqlite-to-pg.mjs",
     "db:test:start": "node scripts/test-pg.mjs start",
     "db:test:stop": "node scripts/test-pg.mjs stop",
+    "backup": "node scripts/backup-pg.mjs",
+    "backup:verify": "node scripts/backup-verify.mjs",
+    "backup:restore": "node scripts/restore-pg.mjs",
     "admin:create": "node scripts/admin-create.mjs",
     "admin:check": "node scripts/check-handlers.mjs",
     "admin:test": "node scripts/admin-test.mjs"

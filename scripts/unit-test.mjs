@@ -15,7 +15,7 @@ const t = (n, c) => {
 // Needs DATABASE_URL pointing at a FRESH throwaway database with `prisma migrate deploy` applied (it writes one audit row that can never be deleted).
 const db = openSyncDb();
 const migs = db.prepare("SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY migration_name").all();
-t("both Prisma migrations applied", migs.length === 2 && migs.every((m) => m.finished_at) && migs[0].migration_name.endsWith("_init"));
+t("all 3 Prisma migrations applied", migs.length === 3 && migs.every((m) => m.finished_at) && migs[0].migration_name.endsWith("_init"));
 t("permissions seeded (24)", db.prepare("SELECT COUNT(*) n FROM permissions").get().n === 24);
 t("built-in roles seeded", db.prepare("SELECT COUNT(*) n FROM roles WHERE builtin = true").get().n === 3);
 t("role id counter is past the seeded ids", db.prepare("INSERT INTO roles (key, name) VALUES ('zz_unit', 'zz') RETURNING id").get().id === 4);

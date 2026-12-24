@@ -2,18 +2,12 @@ import { route } from "@/lib/server/http";
 import { createPost, listPosts } from "@/lib/server/posts";
 import { POST_TYPES, type PostType } from "@/lib/server/posts-schema";
 import { v } from "@/lib/validate";
+import { z } from "zod";
 
 // Reading posts needs content.read (every role has it). Writing needs posts.edit.
-export const GET = route({ permission: "content.read" }, async ({ req }) => {
-  const u = new URL(req.url).searchParams;
-  const type = u.get("type");
-  const status = u.get("status");
-  return listPosts({
-    type: (POST_TYPES as readonly string[]).includes(type ?? "") ? (type as PostType) : undefined,
-    status: status === "draft" || status === "published" || status === "trash" ? status : undefined,
-    q: (u.get("q") ?? "").slice(0, 100),
-  });
-});
+const query = z.object({ type: z.enum(POST_TYPES).optional(), status: z.enum(["draft", "published", "trash"]).optional(), q: z.string().max(100).optional() });
+
+export const GET = route({ permission: "content.read", query }, async ({ query: q }) => listPosts({ type: q.type, status: q.status, q: q.q ?? "" }));
 
 // Body: { type, slug?, content }. An empty slug is made from the title.
 export const POST = route<{ type: PostType; slug?: string; content: unknown }>(

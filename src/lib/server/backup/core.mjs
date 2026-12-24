@@ -20,9 +20,9 @@ export function pgEnv(url = process.env.DATABASE_URL) {
 export function runPg(tool, args, url = process.env.DATABASE_URL) {
   const bin = (tool === "pg_dump" ? process.env.PG_DUMP_BIN : process.env.PG_RESTORE_BIN) || tool;
   return new Promise((resolve, reject) => {
-    execFile(bin, args, { env: pgEnv(url), maxBuffer: 1024 * 1024 }, (err, _out, stderr) => {
+    execFile(bin, args, { env: pgEnv(url), maxBuffer: 64 * 1024 * 1024 }, (err, out, stderr) => {
       if (err) reject(new Error(`${tool} failed: ${String(stderr || err.message).split("\n")[0].slice(0, 200)}`));
-      else resolve(undefined);
+      else resolve(String(out));
     });
   });
 }

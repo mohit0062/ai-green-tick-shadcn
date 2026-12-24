@@ -2,6 +2,9 @@ import "server-only";
 import { validate, type Schema } from "@/lib/validate";
 import { currentSession, csrfFor, safeEqual, type SessionUser } from "./auth";
 import { HttpError, badRequest, forbidden, tooLarge, unauthorized } from "./errors";
+import { limit, publicLimit, userLimit } from "./ratelimit";
+import { paramsSchema } from "./schemas";
+import type { ZodType } from "zod";
 
 export { badRequest, HttpError };
 
@@ -56,16 +59,20 @@ async function readText(req: Request): Promise<string> {
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
-export type RouteCtx<B, P> = {
+export type RouteCtx<B, P, Q = undefined> = {
   req: Request;
   body: B;
   params: P;
+  /** The query string, checked by the route's zod `query` schema. */
+  query: Q;
   /** null only for `permission: "public"`. */
   user: SessionUser | null;
   ip: string;
 };
 
-export type RouteOptions<B> = {
+export type RouteOptions<B, Q = undefined> = {
+  /** Zod schema for the query string (unknown keys are dropped). A bad value answers 400. */
+  query?: ZodType<Q>;
   /** Runs right after the permission check and before the body is read, so a refusal (403) wins over a bad body (400). Throw to refuse. */
   gate?: (req: Request, user: SessionUser) => void;
   /** "public" = no session needed; "any" = any signed-in user; otherwise the permission key that is checked on the server. */
@@ -83,14 +90,17 @@ const json = (status: number, payload: unknown) =>
  * The one wrapper for every admin API route. In this order: origin check (state-changing methods), session, permission,
  * CSRF token, body size and shape, then the handler. Errors become `{ ok: false, error }`; unknown errors never show their text.
  */
-export function route<B = undefined, P = Record<string, string>>(
-  opts: RouteOptions<B>,
-  handler: (ctx: RouteCtx<B, P>) => Promise<unknown>,
+export function route<B = undefined, P = Record<string, string>, Q = undefined>(
+  opts: RouteOptions<B, Q>,
+  handler: (ctx: RouteCtx<B, P, Q>) => Promise<unknown>,
 ): (req: Request, ctx: { params: Promise<P> }) => Promise<Response> {
   return async (req, ctx) => {
     try {
       const mutating = !["GET", "HEAD", "OPTIONS"].includes(req.method);
       if (mutating) checkOrigin(req);
+
+      // Request limit per visitor address (public routes) or per signed-in user, counted in the database.
+      if (opts.permission === "public") await limit(`rl:pub:${clientIp(req)}`, publicLimit());
 
       let user: SessionUser | null = null;
       let csrf: string | null = null;
@@ -98,9 +108,22 @@ export function route<B = undefined, P = Record<string, string>>(
         const s = await currentSession();
         if (!s) throw unauthorized();
         if (opts.permission !== "any" && !s.user.permissions.has(opts.permission)) throw forbidden();
+        await limit(`rl:u:${s.user.id}`, userLimit());
         user = s.user;
         csrf = csrfFor(s);
         opts.gate?.(req, user);
+      }
+
+      // Address and query are checked after the permission check, so a refusal (403) wins over a bad value (400).
+      const rawParams = await ctx.params;
+      const pr = paramsSchema.safeParse(rawParams ?? {});
+      if (!pr.success) throw badRequest("The address is not valid.", pr.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+
+      let query = undefined as Q;
+      if (opts.query) {
+        const qr = opts.query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
+        if (!qr.success) throw badRequest("Some query values are not valid.", qr.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+        query = qr.data;
       }
 
       let body = undefined as B;
@@ -129,7 +152,7 @@ export function route<B = undefined, P = Record<string, string>>(
         if (!safeEqual(req.headers.get("x-csrf-token") ?? "", csrf)) throw forbidden("Security token is missing or wrong. Reload the page.");
       }
 
-      const out = await handler({ req, body, params: await ctx.params, user, ip: clientIp(req) });
+      const out = await handler({ req, body, params: rawParams, query, user, ip: clientIp(req) });
       return out instanceof Response ? out : json(200, { ok: true, data: out });
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { ok: false, error: { message: e.message, details: e.details } });

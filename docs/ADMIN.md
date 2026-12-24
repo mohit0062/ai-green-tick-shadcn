@@ -40,6 +40,9 @@ Put them in `.env.local` in the project folder, or set them in the shell. Never 
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | No | Optional inputs for `admin:create`, so it does not ask. |
 | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_WHATSAPP_NUMBER` | No | Site settings that existed before the admin. The WhatsApp number here is only the fallback when Settings has none. |
 | `RESEND_API_KEY`, `LEAD_NOTIFY_TO`, `LEAD_FROM` | No | Lead email alerts (section 6). All three must be set. `LEAD_NOTIFY_TO` is one address or a comma list. `LEAD_FROM` looks like `AI GreenTick <leads@yourdomain.com>` and its domain must be verified in Resend. With any of the three missing, no mail is sent (log only). |
+| `DATABASE_URL` | Yes | PostgreSQL address (see `docs/DATABASE.md`). |
+| `API_RATE_PUBLIC_PER_MIN`, `API_RATE_USER_PER_MIN` | No | Requests per minute per visitor address on public routes (default 120) and per signed-in user (default 600). See `docs/SECURITY.md`. |
+| `BACKUP_DIR`, `BACKUP_RETENTION_COUNT`, `BACKUP_RETENTION_DAYS`, `BACKUP_OFFSITE_TARGET` | No | Backup scripts. See `docs/BACKUP_RESTORE.md`. |
 | `NEXT_DIST_DIR` | No | Build folder name. Use a different one per build when two builds could overlap. |
 
 ### Make the first super admin
@@ -119,8 +122,9 @@ A field left empty is not allowed for most text. Images are a path or an https l
 - The Contact and Book a Demo forms save to **Form data** (`/admin/forms`). Open a lead to read it and set its status. Delete needs the manage permission.
 - The dashboard shows how many are unread.
 - **CSV export** needs its own permission. Each download is written to the audit log. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets do not run them. The one exception is the phone column: a normal number like `+91 98765 43210` is left as it is.
-- **Email alert.** After a lead is saved, the site sends one email to `LEAD_NOTIFY_TO` through Resend (see the variables in section 3). It runs after the visitor already has the "received" answer, so a slow or broken mail service never delays or loses a lead. The result is stored on the lead (`mail_status`: `none`, `sent` or `failed`; migration `008_form_mail.sql`). There is no screen for it yet. Without the three variables the server only writes a log line that a mail would have gone out. There are no WhatsApp alerts.
-- Code: `src/lib/server/mail.ts` has a `Mailer` interface (log only, Resend). Another sender is one more small object there.
+- **Email alert (outbox).** The lead and its alert email are saved together, in one database transaction (table `mail_outbox`). The visitor gets the "received" answer first; then the server tries to send. A failed send waits and tries again: 1, 2, 4, 8 ... minutes, at most 6 hours apart, 8 tries in all. Then the row is marked `dead`. A background sweep runs every minute, so mails left from a restart still go out. The lead's `mail_status` becomes `sent` or `failed` (`none` = not tried). Errors are logged without addresses or keys. Sender: Resend through its HTTP API (built-in `fetch`, no package), on when `RESEND_API_KEY`, `LEAD_NOTIFY_TO` and `LEAD_FROM` are all set. Without them nothing is queued (log line only). There is no screen for it yet, and no WhatsApp alerts.
+- **SMTP: not built.** It would need the `nodemailer` package, which was not added. Pending.
+- Code: `src/lib/server/mail.ts` (Resend, log only, and a fake sender for tests), `src/lib/server/outbox.ts` (queue, retry, worker). Tests: `scripts/tests/outbox.mjs`, with a fake sender and a stubbed `fetch`; no real email is sent.
 - Leads hold personal data. They are never deleted automatically. Delete by hand when no longer needed.
 - Spam guard: a hidden field, a minimum fill time, a cap per form per hour, and 3 posts per email per hour.
 
@@ -191,6 +195,10 @@ Restore is from the command line only, with the server stopped:
 
 The script makes a `-pre-restore` backup of the current data first, so you can undo a restore. A failed check changes nothing.
 
+For scheduled backups from the command line (database dump plus uploads archive, retention, verify, restore into a new database), see `docs/BACKUP_RESTORE.md`.
+
+Settings are checked when the server starts. In production a wrong one stops the start, with a message that names it. See `docs/SECURITY.md`.
+
 ## 10. Tests and checks
 
 Run from the project folder, with Node on PATH. Use a temporary data folder so no real data is touched.
@@ -201,6 +209,9 @@ Run from the project folder, with Node on PATH. Use a temporary data folder so n
 | `node scripts/unit-test.mjs` | Migrations, audit rules, validators |
 | `ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/prodc.mjs` | Hidden-data strip, storage, lead mail (stubbed, no network), CSV phone, in-use scan |
 | `node scripts/check-handlers.mjs` | Every admin route has a permission check |
+| `DATABASE_URL=<test db> node scripts/tests/outbox.mjs` | Lead email queue, retry, backoff, fake sender (no network) |
+| `DATABASE_URL=<test db> node scripts/tests/backup.mjs` | Backup, verify, restore into a separate new database, retention, damaged backups |
+| `node scripts/tests/sec.mjs` (add `BASE=` for the HTTP part) | Start-up settings check, query checks, rate limit, sign out everywhere, own password change |
 | `ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/<part>.mjs` | One part: `b1`, `b2a`, `b2b`, `c`, `d` run offline. `a` starts its own `next dev`. |
 | `npm run admin:test` | Full test against a running `next start` (it makes its own test users) |
 | `NEXT_DIST_DIR=.next-check ADMIN_DATA_DIR=$(mktemp -d) npx next build` | Build. All public pages should be static. |

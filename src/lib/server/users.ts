@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { getDb, iso, tx, type Db } from "./db";
 import { audit } from "./audit";
-import { assertMayGrant, assertMaySetRole, loadPermissions, revokeUserSessions, type SessionUser } from "./auth";
+import { assertMayGrant, assertMaySetRole, confirmPassword, loadPermissions, logoutAll, revokeUserSessions, type SessionUser } from "./auth";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { checkPasswordStrength, hashPassword } from "./core/password.mjs";
 
@@ -52,6 +52,20 @@ export async function createUser(actor: SessionUser, ip: string, input: { email:
     await audit({ user: actor, ip, action: "users.create", targetType: "user", targetId: String(u.id), summary: `Created ${u.email} (${u.roleName})`, after: { email: u.email, name: u.name, role: u.roleKey } }, db);
     return u;
   });
+}
+
+/** Own password change: current password is checked first (rate limited), the new one must be strong and different. All sessions end. */
+export async function changeOwnPassword(actor: SessionUser, ip: string, current: string, next: string): Promise<void> {
+  await confirmPassword(actor, current, ip);
+  const weak = checkPasswordStrength(next);
+  if (weak) throw badRequest(weak, [{ path: "newPassword", message: weak }]);
+  if (next === current) throw badRequest("The new password must be different.", [{ path: "newPassword", message: "Must be different." }]);
+  const hash = await hashPassword(next);
+  await tx(async (db) => {
+    await db.users.update({ where: { id: actor.id }, data: { password_hash: hash, updated_at: new Date() } });
+    await audit({ user: actor, ip, action: "users.change_password", targetType: "user", targetId: String(actor.id), summary: `${actor.email}: password changed` }, db);
+  });
+  await logoutAll(actor, ip, "Signed out after password change");
 }
 
 export async function updateUser(

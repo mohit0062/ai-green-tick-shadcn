@@ -241,6 +241,26 @@ model post_versions {
   @@unique([post_id, version_no])
 }
 
+// Lead alert emails. A row is written in the same transaction as the lead; a worker sends it and retries with backoff.
+model mail_outbox {
+  id              Int       @id @default(autoincrement())
+  submission_id   Int?
+  kind            String    @default("lead")
+  to_json         Json
+  subject         String
+  body_text       String
+  reply_to        String?
+  status          String    @default("pending")
+  attempts        Int       @default(0)
+  next_attempt_at DateTime  @default(now()) @db.Timestamptz(3)
+  locked_until    DateTime? @db.Timestamptz(3)
+  last_error      String?
+  created_at      DateTime  @default(now()) @db.Timestamptz(3)
+  sent_at         DateTime? @db.Timestamptz(3)
+
+  @@index([status, next_attempt_at], map: "mail_outbox_due")
+}
+
 // Kept for history: the 7 file names the SQLite runner had applied. Prisma Migrate uses _prisma_migrations from now on.
 model schema_migrations {
   id         String   @id

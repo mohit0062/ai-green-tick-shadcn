@@ -1,10 +1,9 @@
-import { route, badRequest } from "@/lib/server/http";
+import { route } from "@/lib/server/http";
+import { z } from "zod";
 import { assertCodeAccess, listVersions } from "@/lib/server/code/service";
 
 // Version list for one file: ids, kinds, hashes, who and when. The stored text is never returned here.
-export const GET = route({ permission: "code.edit" }, async ({ req, user }) => {
+export const GET = route({ permission: "code.edit", query: z.object({ path: z.string().min(1, "Missing path.").max(300) }) }, async ({ req, user, query }) => {
   assertCodeAccess(req, user!);
-  const p = new URL(req.url).searchParams.get("path");
-  if (!p) throw badRequest("Missing path.");
-  return { versions: await listVersions(p) };
+  return { versions: await listVersions(query.path) };
 });

@@ -1,0 +1,63 @@
+# Backup and restore (PostgreSQL)
+
+Scripts in `scripts/`. They need `DATABASE_URL` and the PostgreSQL 17 client tools (`pg_dump`, `pg_restore`) on PATH, or `PG_DUMP_BIN` / `PG_RESTORE_BIN`. On this computer: `/Users/apple/.local/pgsql/17/bin`. No shell is used; the password goes to the tools in `PGPASSWORD`, never on a command line, and is never printed.
+
+## Make a backup
+
+```
+npm run backup              # node scripts/backup-pg.mjs
+```
+
+Safe while the site runs. It writes `BACKUP_DIR/<YYYYMMDD-HHMMSS>/` (UTC time):
+
+| File | What |
+|---|---|
+| `db.dump` | `pg_dump --format=custom --no-owner --no-privileges` |
+| `uploads.tar.gz` | the `ADMIN_DATA_DIR/uploads` folder (left out when there is none) |
+| `manifest.json` | time, database (no password), row count per table, size and SHA-256 of each file, offsite target |
+
+Folders are 0700, files 0600. The backup is verified before the script ends; a half-made backup is deleted. Exit code 0 only on success, so a cron job can alert on failure.
+
+| Setting | Default | What |
+|---|---|---|
+| `BACKUP_DIR` | `<ADMIN_DATA_DIR or ./data>/backups-pg` | where backups go |
+| `BACKUP_RETENTION_COUNT` | 14 | keep this many newest backups |
+| `BACKUP_RETENTION_DAYS` | 0 (off) | also delete backups older than this |
+| `BACKUP_OFFSITE_TARGET` | none | where you copy backups (`s3://bucket/path`, `user@host:/path`, `/mnt/disk`). Only recorded in the manifest. **Nothing is uploaded.** |
+
+The newest backup is never pruned. `--no-prune` skips pruning.
+
+## Check a backup
+
+```
+npm run backup:verify -- 20261224-094927
+npm run backup:verify -- 20261224-094927 --compare-db postgresql://...   # also compare row counts with a database
+```
+
+Checks: every file against its SHA-256, `pg_restore --list` reads the dump, the uploads archive lists with no absolute or `..` paths. With `--compare-db`, every table count must equal the manifest.
+
+## Restore
+
+Always into a database you name. Restore into a new database first, check it, then switch.
+
+```
+createdb -h <host> -U <user> ais_restored
+npm run backup:restore -- 20261224-094927 --target-url postgresql://user@host/ais_restored --uploads-dir /path/new-uploads           # dry run
+npm run backup:restore -- 20261224-094927 --target-url postgresql://user@host/ais_restored --uploads-dir /path/new-uploads --confirm
+```
+
+- It verifies the backup first; a backup that fails verification changes nothing.
+- `pg_restore --clean --if-exists --no-owner --single-transaction`: all or nothing.
+- The uploads folder must be new or empty. Nothing there is overwritten.
+- After the restore, row counts are compared with the manifest. It ends with `RESULT: OK`.
+- The live database (same host, port and name as `DATABASE_URL`) is refused unless you add `--live`. Stop the site and make a fresh backup first. Then sign everyone out: `DELETE FROM sessions` (or use `scripts/restore-db.mjs`, which does this for backups made by the Backups page).
+
+## Backups page in the admin
+
+The Backups page (super admin) still makes its own folders in `ADMIN_DATA_DIR/backups/` (dump plus a copy of uploads, last 10 kept). `scripts/restore-db.mjs` restores those. The scripts above are the ones to run from cron.
+
+## Tested
+
+`scripts/tests/backup.mjs` (17 checks, PostgreSQL 17.12, throwaway server): backup, verify against the source, dry run, restore into a separate fresh database with equal counts on all 21 tables, uploads identical, live database refused, non-empty uploads folder refused, offsite recorded and nothing uploaded, malformed offsite refused, retention, a changed dump fails its checksum, a non-dump fails `pg_restore --list`, a restore of a damaged backup is refused.
+
+Not tested: a real offsite copy, a large database (time and size), cron scheduling, a restore over a live database with `--live`.

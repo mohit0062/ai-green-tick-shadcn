@@ -1,12 +1,14 @@
 import { route } from "@/lib/server/http";
 import { audit } from "@/lib/server/audit";
 import { listSubmissions, toCsv } from "@/lib/server/forms/store";
+import { qText } from "@/lib/server/schemas";
+import { z } from "zod";
 
 /** GET /api/admin/forms/export?form=&status= . Downloads up to 10,000 newest rows as CSV. Each download is written to the audit log. */
-export const GET = route({ permission: "forms.export" }, async ({ req, user, ip }) => {
-  const q = new URL(req.url).searchParams;
-  const form = q.get("form") ?? undefined;
-  const status = q.get("status") ?? undefined;
+const query = z.object({ form: qText(40), status: qText(40) });
+
+export const GET = route({ permission: "forms.export", query }, async ({ query: q, user, ip }) => {
+  const { form, status } = q;
   const rows = await listSubmissions({ form, status, limit: 10_000 });
   await audit({
     user,

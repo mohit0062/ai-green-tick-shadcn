@@ -17,7 +17,11 @@ Branch `admin-pg`. The admin used SQLite (`node:sqlite`, `data/app.db`). It now 
 
 ## Schema
 
-`prisma/schema.prisma` models all 18 SQLite tables plus `schema_migrations` kept as history (19 models). Model and column names are the old snake_case names, so rows keep their shape.
+`prisma/schema.prisma` models all 18 SQLite tables plus `schema_migrations` kept as history, plus `mail_outbox` (migration `20261224000003_mail_outbox`, lead email queue; see `docs/ADMIN.md` section 6). 20 models.
+
+The connection pool sets `TimeZone=UTC` on each connection: the Prisma pg adapter sends dates without a zone, so without it a server in another zone stores app-written times shifted against SQL `now()`. Note: any rows copied into a non-UTC test server before this fix carry that shift.
+
+`login_attempts` also holds the API request counters (keys `rl:...`, see `docs/SECURITY.md`). Model and column names are the old snake_case names, so rows keep their shape.
 
 | Topic | Decision |
 |---|---|
@@ -39,6 +43,8 @@ Raw SQL migration `prisma/migrations/20261224000002_pg_extras` adds what Prisma 
 - Seed rows: 24 permissions, 3 built-in roles (ids 1 to 3), 33 role grants. The roles id counter is moved past them.
 
 Write transactions take one global advisory lock first (`tx()` in `src/lib/server/db.ts`). This matches `BEGIN IMMEDIATE` in SQLite, and the hourly form caps, slug checks and login limits rely on it.
+
+Scheduled backups, verify and restore from the command line: `docs/BACKUP_RESTORE.md`.
 
 `pg_dump` backups: the Backups page and `scripts/restore-db.mjs` run `pg_dump` / `pg_restore` (custom format, file `db.dump`). They need the PostgreSQL client tools on PATH (or `PG_DUMP_BIN`, `PG_RESTORE_BIN`). Use client tools of the same major version as the server. Old `app.db` backup folders show as "files missing".
 

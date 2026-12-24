@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { audit } from "../audit";
 import { getDb, iso, tx } from "../db";
 import { notFound, tooMany } from "../errors";
+import { enqueueLeadMail } from "../outbox";
 import { dedupeKey } from "./guard";
 import { FORM_KEYS, STATUSES, toRecord, type FormKey, type FormStatus } from "./schemas";
 
@@ -58,6 +59,8 @@ export async function saveSubmission(form: FormKey, body: Record<string, unknown
       data: { form, name: r.name, email: r.email, phone: r.phone, data_json: JSON.parse(JSON.stringify(r.data).replace(/\\u0000/g, "")) as Prisma.InputJsonValue /* jsonb cannot hold a NUL character */, consent: !!r.consent, dedupe_key: key },
       select: { id: true },
     });
+    // The email is queued in the same transaction: the lead and its alert are saved together, or neither is.
+    await enqueueLeadMail(db, { id: created.id, form, name: r.name, email: r.email, phone: r.phone, data: r.data });
     return created.id;
   });
 }
@@ -70,15 +73,6 @@ function where(o: ListOpts): Prisma.form_submissionsWhereInput {
   if (o.status && (STATUSES as readonly string[]).includes(o.status)) w.status = o.status;
   if (o.before && Number.isFinite(o.before)) w.id = { lt: o.before };
   return w;
-}
-
-/** Records whether the lead alert mail went out. A failed update is ignored: the lead is already saved. */
-export async function setMailStatus(id: number, status: "sent" | "failed"): Promise<void> {
-  try {
-    await getDb().form_submissions.updateMany({ where: { id }, data: { mail_status: status } });
-  } catch (e) {
-    console.error(`[mail] could not record mail status for #${id}: ${e instanceof Error ? e.message : "error"}`);
-  }
 }
 
 export async function listSubmissions(o: ListOpts = {}): Promise<SubmissionRow[]> {

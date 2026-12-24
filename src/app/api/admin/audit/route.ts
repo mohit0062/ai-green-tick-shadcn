@@ -1,9 +1,8 @@
 import { route } from "@/lib/server/http";
 import { listAudit } from "@/lib/server/audit";
+import { qInt, qText } from "@/lib/server/schemas";
+import { z } from "zod";
 
-export const GET = route({ permission: "audit.read" }, async ({ req }) => {
-  const u = new URL(req.url);
-  const before = Number(u.searchParams.get("before") ?? 0) || undefined;
-  const action = u.searchParams.get("action")?.slice(0, 40) || undefined;
-  return listAudit({ before, action, limit: 50 });
-});
+const query = z.object({ before: qInt(1, 2_000_000_000), action: qText(40) });
+
+export const GET = route({ permission: "audit.read", query }, async ({ query: q }) => listAudit({ before: q.before, action: q.action || undefined, limit: 50 }));

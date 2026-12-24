@@ -22,7 +22,9 @@ export function dbEnv(env = process.env) {
 /** A new client. Scripts call this and `$disconnect()` at the end; the server uses getPrisma(). */
 export function createPrisma(url) {
   const e = dbEnv(url ? { DATABASE_URL: url } : process.env);
-  const adapter = new PrismaPg({ connectionString: e.DATABASE_URL, max: e.DATABASE_POOL_MAX });
+  // TimeZone=UTC: the adapter sends Date values without an offset, so a server whose zone is not UTC would store them shifted
+  // against SQL now(). Pinning the session zone keeps Prisma-written times and now() on the same clock.
+  const adapter = new PrismaPg({ connectionString: e.DATABASE_URL, max: e.DATABASE_POOL_MAX, options: "-c TimeZone=UTC" });
   return new PrismaClient({ adapter });
 }
 

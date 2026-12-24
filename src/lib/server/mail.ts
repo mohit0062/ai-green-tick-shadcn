@@ -7,7 +7,7 @@
 
 export type Mail = { to: string[]; subject: string; text: string; replyTo?: string };
 export interface Mailer {
-  readonly name: "log" | "resend";
+  readonly name: "log" | "resend" | "fake";
   send(mail: Mail): Promise<void>;
 }
 type Env = Record<string, string | undefined>;
@@ -58,16 +58,36 @@ export type LeadInfo = { id: number; form: string; name: string; email: string; 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "..." : s);
 const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " ").trim();
 
-/** Sends the "new lead" mail. Returns "sent", "failed", or "skipped" when only log mode is on. Never throws. */
-export async function notifyLead(lead: LeadInfo, env: Env = process.env, fetchImpl?: FetchLike): Promise<"sent" | "failed" | "skipped"> {
-  const { mailer, to } = getMailer(env, fetchImpl);
+/** The plain-text "new lead" mail. Header-like text in the visitor's name is flattened to one line. */
+export function buildLeadMail(lead: LeadInfo, to: string[]): Mail {
   const fields = JSON.stringify(lead.data, null, 2) ?? "";
-  const mail: Mail = {
+  return {
     to,
     subject: clip(`New ${lead.form} lead: ${oneLine(lead.name) || oneLine(lead.email)}`, 150),
     text: [`A new ${lead.form} message arrived (#${lead.id}).`, "", `Name: ${lead.name}`, `Email: ${lead.email}`, `Phone: ${lead.phone}`, "", clip(fields, 4000), "", "Open the admin Forms inbox to read and reply."].join("\n"),
     replyTo: /^[^\s@<>,]+@[^\s@<>,]+$/.test(lead.email) ? lead.email : undefined,
   };
+}
+
+/** Test transport: records every mail and never touches the network. `failFirst` makes the first N sends throw. */
+export function fakeMailer(opts: { failFirst?: number } = {}): Mailer & { sent: Mail[]; attempts: number } {
+  const m = {
+    name: "fake" as const,
+    sent: [] as Mail[],
+    attempts: 0,
+    async send(mail: Mail) {
+      m.attempts++;
+      if (m.attempts <= (opts.failFirst ?? 0)) throw new Error("fake transport: forced failure");
+      m.sent.push(mail);
+    },
+  };
+  return m;
+}
+
+/** Sends one lead mail right now (no queue). Returns "sent", "failed", or "skipped" when only log mode is on. Never throws. */
+export async function notifyLead(lead: LeadInfo, env: Env = process.env, fetchImpl?: FetchLike): Promise<"sent" | "failed" | "skipped"> {
+  const { mailer, to } = getMailer(env, fetchImpl);
+  const mail = buildLeadMail(lead, to);
   try {
     await mailer.send(mail);
   } catch (e) {

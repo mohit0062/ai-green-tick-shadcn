@@ -215,6 +215,14 @@ export async function logout(ip: string): Promise<void> {
   (await cookies()).delete(cookieName());
 }
 
+/** Ends every session of this user on every device (including this one) and clears the cookie. Returns how many sessions ended. */
+export async function logoutAll(user: SessionUser, ip: string, summary = "Signed out on every device"): Promise<number> {
+  const n = (await getDb().sessions.deleteMany({ where: { user_id: user.id } })).count;
+  await audit({ user, ip, action: "auth.logout_all", targetType: "user", targetId: String(user.id), summary: `${summary} (${n} session(s))` });
+  (await cookies()).delete(cookieName());
+  return n;
+}
+
 /** Step-up: the caller types their own password again before a risky change. Limited per user, and failures are logged. */
 export async function confirmPassword(user: SessionUser, password: string, ip = "unknown"): Promise<void> {
   if (typeof password !== "string" || password.length < 1 || password.length > MAX_PASSWORD_LEN) throw badRequest("Enter your password.");
