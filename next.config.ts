@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/((?!admin|api/admin|api/preview).*)", headers: open },
+      // Uploads keep their own strict policy (the open set above would replace it).
+      { source: "/media/:path*", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'" }] },
       { source: "/admin/:path*", headers: secure },
       { source: "/api/admin/:path*", headers: secure },
       { source: "/api/preview", headers: secure },
