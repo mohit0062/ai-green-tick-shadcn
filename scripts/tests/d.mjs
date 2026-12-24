@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { openSyncDb } from "./pg-sync.mjs";
 
 const HTTP_DATA = process.env.ADMIN_DATA_DIR || "";
 const HTTP_ROOT = process.env.ADMIN_CODE_ROOT || "";
@@ -161,6 +162,11 @@ t("write refused: no create", throwsWith(() => core.writeAtomic(fx, "src/compone
 t("denied file untouched", fs.readFileSync(path.join(fx, "src/lib/server/secret.ts"), "utf8").includes("never"));
 
 // ---------------------------------------------------------------- Part 1e: backup + CLI restore on temp copies
+// NOT PORTED: this part tested the SQLite file backup and the SQLite restore script. Backups are pg_dump files now, so it needs
+// a rewrite against the PostgreSQL tools (pg_dump / pg_restore are not installed on the machine this was ported on).
+// It is skipped unless D_PART_1E=1 and would fail on the SQLite calls below.
+if (process.env.D_PART_1E !== "1") console.log("SKIP  Part 1e (file backup + CLI restore): not ported to PostgreSQL yet");
+else {
 const data = tmpDir("data");
 process.env.ADMIN_DATA_DIR = data;
 const { openDatabase } = await import("../../src/lib/server/core/open.mjs");
@@ -268,8 +274,9 @@ t("DB file mode 0600", mode(path.join(data, "app.db")) === "600");
   t("restore-file adds a rollback version and audit row", y.prepare("SELECT COUNT(*) n FROM code_file_versions WHERE kind = 'rollback'").get().n === 1 && y.prepare("SELECT COUNT(*) n FROM audit_log WHERE action = 'code.rollback'").get().n === 1);
   y.close();
 }
-fs.rmSync(fx, { recursive: true, force: true });
 fs.rmSync(data, { recursive: true, force: true });
+}
+fs.rmSync(fx, { recursive: true, force: true });
 
 // ---------------------------------------------------------------- Part 2: HTTP
 const reachable = await fetch(BASE + "/api/admin/auth/me").then(() => true, () => false);
@@ -277,7 +284,7 @@ if (!HTTP_DATA || !reachable) {
   console.log(`SKIP  HTTP part (${!HTTP_DATA ? "ADMIN_DATA_DIR not set" : "no server at " + BASE})`);
 } else {
   process.env.ADMIN_DATA_DIR = HTTP_DATA;
-  const sdb = openDatabase();
+  const sdb = openSyncDb();
   const user = async (role, tag) => {
     const pw = crypto.randomBytes(12).toString("base64url") + "Aa1";
     const email = `${tag}-${crypto.randomBytes(3).toString("hex")}@test.local`;
@@ -371,9 +378,9 @@ if (!HTTP_DATA || !reachable) {
   }
   // A custom role that holds the permission is still not enough: the role key must be super_admin.
   const cust = await user("viewer", "dcustom");
-  sdb.prepare("INSERT OR IGNORE INTO roles (key, name, description, builtin) VALUES ('d_custom','D custom','',0)").run();
+  sdb.prepare("INSERT INTO roles (key, name, description, builtin) VALUES ('d_custom','D custom','',false) ON CONFLICT DO NOTHING").run();
   const crole = sdb.prepare("SELECT id FROM roles WHERE key='d_custom'").get().id;
-  sdb.prepare("INSERT OR IGNORE INTO role_permissions (role_id, permission) VALUES (?, 'backups.manage'), (?, 'code.edit')").run(crole, crole);
+  sdb.prepare("INSERT INTO role_permissions (role_id, permission) VALUES (?, 'backups.manage'), (?, 'code.edit') ON CONFLICT DO NOTHING").run(crole, crole);
   sdb.prepare("UPDATE users SET role_id = ? WHERE email = ?").run(crole, cust.email);
   const c = new Client();
   await c.login(cust);
@@ -382,7 +389,10 @@ if (!HTTP_DATA || !reachable) {
   q = await c.req("/api/admin/code/files");
   t("custom role with code.edit but not super_admin -> 403", q.status === 403, q.status);
 
-  // ---- backups over HTTP (works on any build: needs only the DB folder)
+  // ---- backups over HTTP (needs the PostgreSQL client tools: backups are pg_dump files)
+  const havePgDump = spawnSync(process.env.PG_DUMP_BIN || "pg_dump", ["--version"]).status === 0;
+  if (!havePgDump) console.log("SKIP  backups over HTTP: pg_dump not found (set PG_DUMP_BIN)");
+  else {
   q = await s.req("/api/admin/backups", { method: "POST" });
   t("super admin makes a backup", q.status === 200 && q.json?.ok && /^\d{8}-\d{6}$/.test(q.json.data.name), q.text.slice(0, 200));
   const bid = q.json?.data?.id;
@@ -393,7 +403,7 @@ if (!HTTP_DATA || !reachable) {
   q = await s.req(`/api/admin/backups/${bid}/download`, { method: "POST", body: { confirmPassword: "wrong-password-123" } });
   t("download with wrong password -> 403", q.status === 403, q.status);
   q = await s.req(`/api/admin/backups/${bid}/download`, { method: "POST", body: { confirmPassword: sup.pw } });
-  t("download with right password -> database file", q.status === 200 && /^SQLite format 3/.test(q.text) && /attachment/.test(q.headers.get("content-disposition") ?? ""), q.status);
+  t("download with right password -> database file", q.status === 200 && q.text.startsWith("PGDMP") && /attachment/.test(q.headers.get("content-disposition") ?? ""), q.status);
   q = await s.req("/api/admin/backups/abc/download", { method: "POST", body: { confirmPassword: sup.pw } });
   t("download with a non-number id -> 400", q.status === 400, q.status);
   q = await s.req("/api/admin/backups/999999/download", { method: "POST", body: { confirmPassword: sup.pw } });
@@ -409,6 +419,7 @@ if (!HTTP_DATA || !reachable) {
   t("only the last 10 are kept", q.json.data.backups.filter((b) => !b.preRestore).length === 10, q.json?.data?.backups?.length);
   t("backup rows audited without content", sdb.prepare("SELECT COUNT(*) n FROM audit_log WHERE action LIKE 'backups.%'").get().n >= 12);
   for (const b of q.json.data.backups) await s.req(`/api/admin/backups/${b.id}`, { method: "DELETE", body: { confirmPassword: sup.pw } });
+  }
 
   // ---- code editor over HTTP
   q = await s.req("/api/admin/code/files");

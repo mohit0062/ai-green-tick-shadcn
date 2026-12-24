@@ -6,8 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
-import { DatabaseSync } from "node:sqlite";
-import { migrate } from "../../src/lib/server/core/migrate.mjs";
+import { openSyncDb } from "./pg-sync.mjs";
+import { createPrisma } from "../../src/lib/server/core/prisma.mjs";
 import { findMediaUsage } from "../../src/lib/server/media/usage.mjs";
 import { sniffImage } from "../../src/lib/server/media/sniff.ts";
 import { stripMetadata } from "../../src/lib/server/media/strip.ts";
@@ -161,16 +161,21 @@ const COM = seg(0xfe, Buffer.from("made at home address", "latin1"));
 
 // ---------- DB: usage scan and mail_status column
 {
-  const db = new DatabaseSync(":memory:");
-  const applied = migrate(db);
-  t("migration 008 applied", applied.includes("008_form_mail.sql"));
+  const db = openSyncDb(); // DATABASE_URL: a fresh, migrated test database
+  const prisma = createPrisma();
+  t("mail_status column exists", !!db.prepare("SELECT 1 FROM information_schema.columns WHERE table_name = 'form_submissions' AND column_name = 'mail_status'").get());
   db.prepare("INSERT INTO form_submissions (form, data_json) VALUES ('contact','{}')").run();
   t("mail_status defaults to none", db.prepare("SELECT mail_status m FROM form_submissions").get().m === "none");
+  db.prepare("DELETE FROM form_submissions").run();
   const U = "/media/0123456789abcdef.png";
   db.prepare("INSERT INTO seo_overrides (path, og_image) VALUES (?, ?)").run("/pricing", U);
   db.prepare("INSERT INTO site_menus (name, json) VALUES (?, ?)").run("footer", JSON.stringify({ items: [{ href: U }] }));
   db.prepare("INSERT INTO site_settings (key, value_json) VALUES (?, ?)").run("logo", JSON.stringify(U));
-  t("in-use scan: SEO image, menu and setting all found", findMediaUsage(db, U).join() === "SEO /pricing,menu footer,setting logo");
+  t("in-use scan: SEO image, menu and setting all found", (await findMediaUsage(prisma, U)).join() === "SEO /pricing,menu footer,setting logo");
+  db.prepare("DELETE FROM seo_overrides").run();
+  db.prepare("DELETE FROM site_menus").run();
+  db.prepare("DELETE FROM site_settings").run();
+  await prisma.$disconnect();
   db.close();
 }
 

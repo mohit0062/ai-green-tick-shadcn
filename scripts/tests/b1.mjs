@@ -6,11 +6,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { register } from "node:module";
-import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
+import { openSyncDb } from "./pg-sync.mjs";
 
 register(pathToFileURL(path.resolve("scripts/b1-ts-loader.mjs")).href);
-const { migrate } = await import("../../src/lib/server/core/migrate.mjs");
 const sc = await import("../../src/lib/cms/site-content.ts");
 const nav = await import("../../src/content/navigation.ts");
 const { SEO_PAGES } = await import("../../src/lib/cms/seo-pages.ts");
@@ -24,10 +23,9 @@ const t = (n, c, extra = "") => {
   console.log(`${c ? "PASS" : "FAIL"}  ${n}${c ? "" : "  " + extra}`);
 };
 
-/* ---- migration 003 ---- */
-const db = new DatabaseSync(":memory:");
-migrate(db);
-t("migration 003 recorded", !!db.prepare("SELECT 1 FROM schema_migrations WHERE id = '003_site_content.sql'").get());
+/* ---- site content tables and permissions (DATABASE_URL: a fresh, migrated test database) ---- */
+const db = openSyncDb();
+t("site content tables exist", ["site_settings", "site_menus", "seo_overrides"].every((n) => !!db.prepare("SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ?").get(n)));
 const has = (role, perm) => !!db.prepare("SELECT 1 FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = ? AND rp.permission = ?").get(role, perm);
 for (const p of ["settings.read", "settings.manage", "menus.manage", "seo.manage"]) {
   t(`permission ${p} exists`, !!db.prepare("SELECT 1 FROM permissions WHERE key = ?").get(p));

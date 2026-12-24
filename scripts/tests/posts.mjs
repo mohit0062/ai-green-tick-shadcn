@@ -8,11 +8,10 @@ import crypto from "node:crypto";
 import path from "node:path";
 import zlib from "node:zlib";
 import { register } from "node:module";
-import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
+import { openSyncDb } from "./pg-sync.mjs";
 
 register(pathToFileURL(path.resolve("scripts/b1-ts-loader.mjs")).href);
-const { migrate } = await import("../../src/lib/server/core/migrate.mjs");
 const S = await import("../../src/lib/server/posts-schema.ts");
 const { validate } = await import("../../src/lib/validate.ts");
 
@@ -24,9 +23,8 @@ const t = (n, c, extra = "") => {
 };
 
 // ---------- unit: migration
-const mem = new DatabaseSync(":memory:");
-migrate(mem);
-t("migration 007 recorded", !!mem.prepare("SELECT 1 FROM schema_migrations WHERE id = '007_posts.sql'").get());
+const mem = openSyncDb(); // DATABASE_URL: a fresh, migrated test database
+t("posts tables exist (migrated)", !!mem.prepare("SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'post_versions'").get() && !!mem.prepare("SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'posts'").get());
 const has = (role, perm) => !!mem.prepare("SELECT 1 FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = ? AND rp.permission = ?").get(role, perm);
 t("editor can edit, publish, delete posts", has("editor", "posts.edit") && has("editor", "posts.publish") && has("editor", "posts.delete"));
 t("viewer has no posts write permission", !["posts.edit", "posts.publish", "posts.delete"].some((p) => has("viewer", p)));
@@ -40,8 +38,10 @@ try {
 }
 t("slug is unique per type", dup);
 t("same slug allowed for the other type", (() => { try { mem.prepare("INSERT INTO posts (type, slug, draft_json) VALUES ('case_study','a','{}')").run(); return true; } catch { return false; } })());
-mem.prepare("UPDATE posts SET deleted_at = 'x' WHERE type='blog' AND slug='a'").run();
+mem.prepare("UPDATE posts SET deleted_at = now() WHERE type='blog' AND slug='a'").run();
 t("a trashed post frees its slug", (() => { try { mem.prepare("INSERT INTO posts (type, slug, draft_json) VALUES ('blog','a','{}')").run(); return true; } catch { return false; } })());
+mem.prepare("DELETE FROM posts").run(); // leave the database clean for the HTTP checks
+mem.close();
 
 // ---------- unit: slug and schema
 t("slugify makes a clean address", S.slugify("  Hello, World! 5 Tips & Tricks ") === "hello-world-5-tips-and-tricks");
@@ -76,9 +76,8 @@ if (BASE) {
 if (!up) {
   console.log("\n(HTTP checks skipped: no server at BASE)");
 } else {
-  const { openDatabase } = await import("../../src/lib/server/core/open.mjs");
   const { hashPassword } = await import("../../src/lib/server/core/password.mjs");
-  const db = openDatabase();
+  const db = openSyncDb();
   const rnd = () => crypto.randomBytes(12).toString("base64url") + "Aa1";
   async function mkUser(role, tag) {
     const pw = rnd();

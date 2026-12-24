@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Part A test: public forms API, spam guards and the admin inbox API.
-// Run: ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/a.mjs
+// Run: DATABASE_URL=<fresh test database> ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/a.mjs
 // It starts its own `next dev` on port 3101 (set BASE to use a server you started yourself, with the same ADMIN_DATA_DIR,
 // ADMIN_SECRET set and FORMS_HOURLY_CAP=5). Test users get random passwords that are never printed.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
-import { openDatabase } from "../../src/lib/server/core/open.mjs";
+import { openSyncDb } from "./pg-sync.mjs";
 import { hashPassword } from "../../src/lib/server/core/password.mjs";
 
 if (!process.env.ADMIN_DATA_DIR) {
@@ -16,7 +16,7 @@ if (!process.env.ADMIN_DATA_DIR) {
 const PORT = 3101;
 const BASE = process.env.BASE || `http://localhost:${PORT}`;
 const CAP = 5;
-const db = openDatabase();
+const db = openSyncDb(); // DATABASE_URL: a throwaway database made with scripts/test-pg-db.mjs <name> --fresh + prisma migrate deploy
 
 let pass = 0;
 let fail = 0;

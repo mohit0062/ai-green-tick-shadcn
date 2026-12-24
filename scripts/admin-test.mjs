@@ -8,11 +8,11 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { openDatabase } from "../src/lib/server/core/open.mjs";
+import { openSyncDb } from "./tests/pg-sync.mjs";
 import { hashPassword } from "../src/lib/server/core/password.mjs";
 
 const BASE = process.env.BASE || "http://localhost:3200";
-const db = openDatabase();
+const db = openSyncDb(); // DATABASE_URL: the same throwaway database the server at BASE uses
 let pass = 0;
 let fail = 0;
 const t = (name, cond, extra = "") => {
@@ -262,16 +262,16 @@ r = await nc.req("/api/admin/content");
 t("disabled user's session is dead (401)", r.status === 401);
 t("disabled user cannot log in", (await new Client().login({ email: nemail, pw: npw })).status === 401);
 const meId = db.prepare("SELECT id FROM users WHERE email = ?").get(sup.email).id;
-const supers = count("SELECT COUNT(*) n FROM users u JOIN roles r ON r.id=u.role_id WHERE r.key='super_admin' AND u.disabled=0");
+const supers = count("SELECT COUNT(*) n FROM users u JOIN roles r ON r.id=u.role_id WHERE r.key='super_admin' AND u.disabled = false");
 // make this the only active super admin for the guard test
-db.prepare("UPDATE users SET disabled = 1 WHERE role_id = 1 AND id != ?").run(meId);
+db.prepare("UPDATE users SET disabled = true WHERE role_id = 1 AND id != ?").run(meId);
 r = await s.req(`/api/admin/users/${meId}`, { method: "PATCH", body: { disabled: true, confirmPassword: sup.pw } });
 // The "last super admin" 409 guard in users.ts cannot be reached over HTTP any more: only a super admin may touch a super admin,
 // and nobody may disable or demote themselves, so the actor is always a second active super admin. The self rules answer first.
 t("only super admin cannot disable themselves -> 403", r.status === 403 && /own account/i.test(r.json.error.message), r.status);
 r = await s.req(`/api/admin/users/${meId}`, { method: "PATCH", body: { roleId: 2, confirmPassword: sup.pw } });
 t("only super admin cannot demote themselves -> 403", r.status === 403, r.status);
-db.prepare("UPDATE users SET disabled = 0 WHERE role_id = 1").run();
+db.prepare("UPDATE users SET disabled = false WHERE role_id = 1").run();
 void supers;
 
 r = await s.req("/api/admin/roles", { method: "POST", body: { name: "Support Reader", description: "d", permissions: ["content.read", "audit.read"], confirmPassword: sup.pw } });
@@ -371,11 +371,10 @@ t("lock ends by itself when its time is over", r.status === 200, r.status);
 
 // ---- limit table is capped (G11)
 {
-  const ins = db.prepare("INSERT OR REPLACE INTO login_attempts (key, failures, window_start, locked_until) VALUES (?,1,?,0)");
   const now = Date.now();
-  db.exec("BEGIN");
-  for (let i = 0; i < 5200; i++) ins.run(`zz:${i}`, now - 100000 + i);
-  db.exec("COMMIT");
+  db.prepare(
+    "INSERT INTO login_attempts (key, failures, window_start, locked_until) SELECT 'zz:' || i, 1, ?::bigint + i, 0 FROM generate_series(0, 5199) AS i ON CONFLICT (key) DO UPDATE SET window_start = EXCLUDED.window_start",
+  ).run(now - 100000);
   await from(IPB, `cap-${crypto.randomBytes(3).toString("hex")}@test.local`, "wrong-password-123");
   const n = count("SELECT COUNT(*) n FROM login_attempts");
   t("login_attempts stays under 5000 rows after a flood", n < 5000, n);
@@ -384,7 +383,7 @@ t("lock ends by itself when its time is over", r.status === 200, r.status);
 
 // ---- per-part tests: every scripts/tests/*.mjs runs as its own process (same env, same server); non-zero exit = failure
 const testsDir = new URL("./tests/", import.meta.url);
-for (const f of fs.readdirSync(testsDir).filter((n) => n.endsWith(".mjs")).sort()) {
+for (const f of fs.readdirSync(testsDir).filter((n) => n.endsWith(".mjs") && !n.startsWith("pg-sync")).sort()) {
   const res = spawnSync(process.execPath, [fileURLToPath(new URL(f, testsDir))], { stdio: "inherit", env: process.env });
   t(`scripts/tests/${f} exits 0`, res.status === 0, `exit ${res.status}`);
 }

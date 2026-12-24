@@ -6,8 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const bin = path.join(root, "node_modules", "@embedded-postgres", "darwin-arm64", "native", "bin");
-const dir = process.env.TEST_PG_DIR || "/tmp/ais-pg-test";
+// Prefer a real PostgreSQL 17 (TEST_PG_BIN, or ~/.local/pgsql/17/bin) so pg_dump/pg_restore match the server.
+// Fallback: the embedded-postgres binaries (a PostgreSQL 19 beta, no pg_dump).
+const sys17 = process.env.TEST_PG_BIN || path.join(process.env.HOME || "", ".local", "pgsql", "17", "bin");
+const bin = existsSync(path.join(sys17, "initdb")) ? sys17 : path.join(root, "node_modules", "@embedded-postgres", "darwin-arm64", "native", "bin");
+const dir = process.env.TEST_PG_DIR || (bin === sys17 ? "/tmp/ais-pg17" : "/tmp/ais-pg-test");
 const port = process.env.TEST_PG_PORT || "55432";
 const cmd = process.argv[2];
 

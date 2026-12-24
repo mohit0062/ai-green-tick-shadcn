@@ -72,29 +72,33 @@ t("WebP over 8000 px rejected", !ok(webp(9000, 100)));
 t("GIF over 8000 px rejected", !ok(gif(9000, 100)));
 t("zero size rejected", !ok(png(0, 10)));
 
-// ---------- in-use scan (offline, in-memory DB)
+// ---------- in-use scan (needs the throwaway test database in DATABASE_URL; it inserts and removes its own rows)
 {
-  const { DatabaseSync } = await import("node:sqlite");
-  const { migrate } = await import("../../src/lib/server/core/migrate.mjs");
+  const { openSyncDb } = await import("./pg-sync.mjs");
+  const { createPrisma } = await import("../../src/lib/server/core/prisma.mjs");
   const { findMediaUsage } = await import("../../src/lib/server/media/usage.mjs");
-  const mdb = new DatabaseSync(":memory:");
-  migrate(mdb);
+  const mdb = openSyncDb();
+  const prisma = createPrisma();
+  const use = (u) => findMediaUsage(prisma, u);
   const U = "/media/0123456789abcdef.png";
-  t("usage: unused URL -> empty", findMediaUsage(mdb, U).length === 0);
+  t("usage: unused URL -> empty", (await use(U)).length === 0);
   mdb.prepare("INSERT INTO sections (key, draft_json) VALUES (?, ?)").run("t.draft", JSON.stringify({ a: U }));
   mdb.prepare("INSERT INTO sections (key, published_json) VALUES (?, ?)").run("t.pub", JSON.stringify({ a: U }));
-  t("usage: draft and published sections found", findMediaUsage(mdb, U).join() === "t.draft,t.pub");
+  t("usage: draft and published sections found", (await use(U)).join() === "t.draft,t.pub");
   mdb.prepare("DELETE FROM sections").run();
   mdb.prepare("INSERT INTO seo_overrides (path, og_image) VALUES (?, ?)").run("/about", U);
-  t("usage: SEO share image found", findMediaUsage(mdb, U).join() === "SEO /about");
+  t("usage: SEO share image found", (await use(U)).join() === "SEO /about");
   mdb.prepare("DELETE FROM seo_overrides").run();
   mdb.prepare("INSERT INTO site_menus (name, json) VALUES (?, ?)").run("header", JSON.stringify({ items: [{ label: "x", href: U }] }));
-  t("usage: menu found", findMediaUsage(mdb, U).join() === "menu header");
+  t("usage: menu found", (await use(U)).join() === "menu header");
   mdb.prepare("INSERT INTO site_settings (key, value_json) VALUES (?, ?)").run("address", JSON.stringify(`see ${U}`));
-  t("usage: setting found", findMediaUsage(mdb, U).join() === "menu header,setting address");
-  t("usage: other file URL not matched", findMediaUsage(mdb, "/media/ffffffffffffffff.png").length === 0);
+  t("usage: setting found", (await use(U)).join() === "menu header,setting address");
+  t("usage: other file URL not matched", (await use("/media/ffffffffffffffff.png")).length === 0);
+  mdb.prepare("DELETE FROM site_menus").run();
+  mdb.prepare("DELETE FROM site_settings").run();
   const src = fs.readFileSync("src/lib/server/media/store.ts", "utf8");
-  t("store.ts delete uses the shared scan", src.includes("findMediaUsage(getDb()") && src.includes("mediaUsage(m)"));
+  t("store.ts delete uses the shared scan", src.includes("findMediaUsage(db,") && src.includes("mediaUsage(m, db)"));
+  await prisma.$disconnect();
   mdb.close();
 }
 
@@ -108,9 +112,9 @@ try {
 if (!up) {
   console.log(`SKIP  HTTP checks: no server answered at ${BASE}`);
 } else {
-  const { openDatabase } = await import("../../src/lib/server/core/open.mjs");
+  const { openSyncDb } = await import("./pg-sync.mjs");
   const { hashPassword } = await import("../../src/lib/server/core/password.mjs");
-  const db = openDatabase();
+  const db = openSyncDb();
   const rnd = () => crypto.randomBytes(12).toString("base64url") + "Aa1";
   async function mkUser(role, tag) {
     const pw = rnd();
