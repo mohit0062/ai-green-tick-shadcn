@@ -38,7 +38,8 @@ Put them in `.env.local` in the project folder, or set them in the shell. Never 
 | `FORMS_HOURLY_CAP` | No | Most stored posts per hour for each form. Default 120. |
 | `ADMIN_MIGRATIONS_DIR` | No | Tests only. Leave unset. |
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | No | Optional inputs for `admin:create`, so it does not ask. |
-| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_WHATSAPP_NUMBER` | No | Site settings that existed before the admin. |
+| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_WHATSAPP_NUMBER` | No | Site settings that existed before the admin. The WhatsApp number here is only the fallback when Settings has none. |
+| `RESEND_API_KEY`, `LEAD_NOTIFY_TO`, `LEAD_FROM` | No | Lead email alerts (section 6). All three must be set. `LEAD_NOTIFY_TO` is one address or a comma list. `LEAD_FROM` looks like `AI GreenTick <leads@yourdomain.com>` and its domain must be verified in Resend. With any of the three missing, no mail is sent (log only). |
 | `NEXT_DIST_DIR` | No | Build folder name. Use a different one per build when two builds could overlap. |
 
 ### Make the first super admin
@@ -111,14 +112,15 @@ A field left empty is not allowed for most text. Images are a path or an https l
 
 ### Settings
 
-**Settings** holds the sign-up URL, WhatsApp number and message, emails, phone, address and hours. The sign-up URL feeds the header and footer buttons. The WhatsApp number and message feed the floating WhatsApp button. The emails, phone, address and hours show on the Contact page. The sign-up URL in page bodies is not connected yet (section 12).
+**Settings** holds the sign-up URL, WhatsApp number and message, emails, phone, address and hours. The sign-up URL feeds the header and footer buttons. The WhatsApp number and message feed the floating WhatsApp button (the number is digits with country code, for example `919876543210`; with no number at all the button opens `/contact`). The emails, phone, address and hours show on the Contact page. The sign-up URL in page bodies is not connected yet (section 12).
 
 ## 6. Forms inbox
 
 - The Contact and Book a Demo forms save to **Form data** (`/admin/forms`). Open a lead to read it and set its status. Delete needs the manage permission.
 - The dashboard shows how many are unread.
-- **CSV export** needs its own permission. Each download is written to the audit log. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets do not run them.
-- **There are no email or WhatsApp alerts yet.** A lead waits in the inbox until someone opens it. The visitor sees only "received".
+- **CSV export** needs its own permission. Each download is written to the audit log. Cells that start with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets do not run them. The one exception is the phone column: a normal number like `+91 98765 43210` is left as it is.
+- **Email alert.** After a lead is saved, the site sends one email to `LEAD_NOTIFY_TO` through Resend (see the variables in section 3). It runs after the visitor already has the "received" answer, so a slow or broken mail service never delays or loses a lead. The result is stored on the lead (`mail_status`: `none`, `sent` or `failed`; migration `008_form_mail.sql`). There is no screen for it yet. Without the three variables the server only writes a log line that a mail would have gone out. There are no WhatsApp alerts.
+- Code: `src/lib/server/mail.ts` has a `Mailer` interface (log only, Resend). Another sender is one more small object there.
 - Leads hold personal data. They are never deleted automatically. Delete by hand when no longer needed.
 - Spam guard: a hidden field, a minimum fill time, a cap per form per hour, and 3 posts per email per hour.
 
@@ -130,9 +132,9 @@ Open **Media**. Upload a picture, add alt text, delete one you do not use.
 - Largest file: 5 MB. Largest size: 8000 px a side and 40 megapixels.
 - SVG, text, and files with extra data glued on are refused.
 - A picture still used by a section, an SEO share image, a menu or a setting cannot be deleted. Old versions of a section are not checked.
-- Files are saved in `ADMIN_DATA_DIR/uploads/` and shown at `/media/<id>.<ext>`.
+- Files are saved through `src/lib/server/storage.ts`. Today that is `ADMIN_DATA_DIR/uploads/`. They are shown at `/media/<id>.<ext>`. The storage has four calls (put, get, delete, list). A hosted store such as Vercel Blob is one more class in that file; the media store and the `/media` route do not change.
 - In a section's image field you can also pick one of the existing site images.
-- **EXIF data (such as GPS) is not removed.** Strip it before upload if it matters.
+- **Hidden data is removed on upload.** For JPEG the Exif (camera, GPS location), XMP, Photoshop and comment blocks are cut out. For PNG the eXIf, text and time chunks. For WebP the EXIF and XMP chunks. The picture itself is not changed. GIF files are kept as they are (they have no Exif). Pictures uploaded before this change keep their data.
 
 ## 8. Code editor
 
@@ -197,6 +199,7 @@ Run from the project folder, with Node on PATH. Use a temporary data folder so n
 |---|---|
 | `npx tsc --noEmit` | Types |
 | `node scripts/unit-test.mjs` | Migrations, audit rules, validators |
+| `ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/prodc.mjs` | Hidden-data strip, storage, lead mail (stubbed, no network), CSV phone, in-use scan |
 | `node scripts/check-handlers.mjs` | Every admin route has a permission check |
 | `ADMIN_DATA_DIR=$(mktemp -d) node scripts/tests/<part>.mjs` | One part: `b1`, `b2a`, `b2b`, `c`, `d` run offline. `a` starts its own `next dev`. |
 | `npm run admin:test` | Full test against a running `next start` (it makes its own test users) |
@@ -208,23 +211,22 @@ Build output folders and the `tsconfig.json` lines a build adds should not be co
 
 Nothing here is done. The admin works on one computer with local files. A site host such as Vercel keeps no files between requests, so a deploy needs:
 
-1. A hosted database in place of the local SQLite file.
-2. File storage for uploads and backups.
-3. Email (or WhatsApp) to send form leads to you.
+1. A hosted database in place of the local SQLite file. (Not built. The database code is still the local file.)
+2. File storage for uploads and backups. The upload code already goes through `storage.ts`, so this is one new class there. Backups still copy the local `uploads/` folder and need their own change.
+3. Email for form leads: built (Resend, section 6). It needs an account, a verified sending domain and the three variables.
 4. A proxy setting (`ADMIN_TRUST_PROXY=1`) if you want login limits per visitor address.
 5. A decision on the code editor: keep it off.
 
 ## 12. Still pending
 
 - The sign-up URL appears in 17 places in page code. Those do not read Settings yet.
-- Only 5 pages are wired to the admin: Home, Pricing, Contact, Book a Demo, About. The other 15 pages are not.
+- Pages wired to the admin (15, as grouped in the Pages screen): Main: Home, About, Pricing, Contact, Book a Demo. Product: WhatsApp API, Campaigns, Chatbot, Inbox. Industries: E-commerce, Education, Healthcare, Restaurants, Agencies. Company: Team. Blog posts and Case studies have their own screens (last section). Internal pages (brand kit, brochure, carousel, error) are not wired.
 - Composite pictures (feature card visuals, challenge mock pictures, the demo tabs, integration hub) are not editable.
-- EXIF is not stripped from uploads.
+- Uploaded pictures lose their Exif/GPS data (section 7). Pictures uploaded before that keep it.
 - Contact and Book a Demo form labels and option lists are in code.
 - Four internal pages keep fixed SEO text (brand kit, brochure, carousel, error).
 - Open lows from QA-1:
   - Login lockout is per email. Five wrong tries lock that email, even for the right password, so anyone can lock out a known admin address. Other users are not affected.
-  - In the CSV export, a phone number that starts with `+` gets a leading `'` (for formula safety). The `'` shows in spreadsheets.
   - A code save with a bad body returns 400 before the "editor is off" 403. No harm found.
 - Review items still open: M2 (login limit per address is off without `ADMIN_TRUST_PROXY`, and a known email can be locked by 5 wrong tries), L2 (audit rows for failed logins have no cap), L3 (writes need an Origin header), L5 (login has no CSRF token), L6 (a user can disable themselves), L7 (audit mask is a name pattern). Details: `qa-reports/admin/rewrite-review.md` and `foundation-fixes.md` in the Kiro workspace.
 - Not tested yet: publish then reload on a running server, the admin screens in a browser or on a phone, and `scripts/tests/a.mjs`.

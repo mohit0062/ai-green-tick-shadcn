@@ -1,16 +1,15 @@
 import "server-only";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { dataDir } from "../core/open.mjs";
 import { findMediaUsage } from "./usage.mjs";
 import { audit } from "../audit";
 import { getDb, tx } from "../db";
-import { conflict, notFound } from "../errors";
+import { badRequest, conflict, notFound } from "../errors";
+import { getStorage } from "../storage";
 import type { SessionUser } from "../auth";
-import type { Sniffed } from "./sniff";
+import { sniffImage, type Sniffed } from "./sniff";
+import { stripMetadata } from "./strip";
 
-/** Files live at ADMIN_DATA_DIR/uploads/<id>.<ext>, outside public/. The public URL is /media/<id>.<ext>. */
+/** Bytes go through src/lib/server/storage.ts (today ADMIN_DATA_DIR/uploads/<id>.<ext>, outside public/). The public URL is /media/<id>.<ext>. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export type MediaRow = {
@@ -57,10 +56,6 @@ const toRow = (r: DbMedia): MediaRow => ({
   url: `/media/${r.id}.${r.ext}`,
 });
 
-export function uploadsDir(): string {
-  return path.join(dataDir(), "uploads");
-}
-
 /** `abc123....png` -> parts, or null when the name is not one this store could have made. */
 export function parseMediaName(name: string): { id: string; ext: MediaRow["ext"] } | null {
   const m = NAME.exec(name);
@@ -84,12 +79,15 @@ export function getMedia(id: string): MediaRow | null {
 }
 
 /** Writes the file (private mode, never overwrites), then the index row and the audit row. The file is removed if the row fails. */
-export function saveMedia(user: SessionUser, ip: string, bytes: Uint8Array, kind: Sniffed, originalName: string): MediaRow {
+export async function saveMedia(user: SessionUser, ip: string, original: Uint8Array, kind: Sniffed, originalName: string): Promise<MediaRow> {
+  // Camera and location data is cut out first. The result is checked again, and the stored size is the cleaned size.
+  const bytes = stripMetadata(original);
+  const again = sniffImage(bytes);
+  if (!again.ok) throw badRequest(again.reason);
+  kind = again.value;
   const id = crypto.randomBytes(8).toString("hex");
-  const dir = uploadsDir();
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = path.join(dir, `${id}.${kind.ext}`);
-  fs.writeFileSync(file, bytes, { flag: "wx", mode: 0o600 });
+  const key = `${id}.${kind.ext}`;
+  await getStorage().put(key, bytes);
   try {
     const sha = crypto.createHash("sha256").update(bytes).digest("hex");
     const name = cleanDisplayName(originalName);
@@ -100,7 +98,7 @@ export function saveMedia(user: SessionUser, ip: string, bytes: Uint8Array, kind
       audit({ user, ip, action: "media.upload", targetType: "media", targetId: id, summary: `Uploaded image ${id}.${kind.ext} (${bytes.byteLength} bytes)`, after: { ext: kind.ext, width: kind.width, height: kind.height } }, db);
     });
   } catch (e) {
-    fs.rmSync(file, { force: true });
+    await getStorage().delete(key);
     throw e;
   }
   return getMedia(id)!;
@@ -121,26 +119,21 @@ export function mediaUsage(m: { id: string; ext: string }): string[] {
   return findMediaUsage(getDb(), `/media/${m.id}.${m.ext}`);
 }
 
-export function deleteMedia(user: SessionUser, ip: string, id: string): void {
-  const file = tx((db) => {
+export async function deleteMedia(user: SessionUser, ip: string, id: string): Promise<void> {
+  const key = tx((db) => {
     const m = getMedia(id);
     if (!m) throw notFound("Image not found.");
     const used = mediaUsage(m);
     if (used.length) throw conflict(`This image is used by: ${used.join(", ")}. Change those first.`);
     db.prepare("DELETE FROM media WHERE id = ?").run(id);
     audit({ user, ip, action: "media.delete", targetType: "media", targetId: id, summary: `Deleted image ${id}.${m.ext}`, before: { ext: m.ext, bytes: m.bytes } }, db);
-    return path.join(uploadsDir(), `${id}.${m.ext}`);
+    return `${id}.${m.ext}`;
   });
-  fs.rmSync(file, { force: true });
+  await getStorage().delete(key);
 }
 
 /** The bytes for a public request, or null. The name must match the strict pattern, so no path can be built from it. */
-export function readMediaFile(name: string): Buffer | null {
+export async function readMediaFile(name: string): Promise<Buffer | null> {
   const p = parseMediaName(name);
-  if (!p) return null;
-  try {
-    return fs.readFileSync(path.join(uploadsDir(), `${p.id}.${p.ext}`));
-  } catch {
-    return null;
-  }
+  return p ? getStorage().get(`${p.id}.${p.ext}`) : null;
 }

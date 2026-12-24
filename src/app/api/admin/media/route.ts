@@ -15,5 +15,5 @@ export const POST = route({ permission: "media.upload" }, async ({ req, user, ip
   try {
     name = decodeURIComponent(req.headers.get("x-file-name") ?? "");
   } catch {}
-  return saveMedia(user!, ip, bytes, kind, cleanDisplayName(name));
+  return await saveMedia(user!, ip, bytes, kind, cleanDisplayName(name));
 });

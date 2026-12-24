@@ -21,9 +21,11 @@ export type SubmissionRow = {
   consent: number;
   created_at: string;
   updated_at: string | null;
+  /** 'none' (no mail tried), 'sent' or 'failed'. */
+  mail_status: string;
 };
 
-const COLS = "id, form, status, name, email, phone, data_json, consent, created_at, updated_at";
+const COLS = "id, form, status, name, email, phone, data_json, consent, created_at, updated_at, mail_status";
 const hourAgo = () => new Date(Date.now() - 3_600_000).toISOString();
 
 /** Counts and inserts in one transaction, so two requests cannot both pass a cap that has one place left. */
@@ -52,6 +54,15 @@ function where(o: ListOpts): { sql: string; args: (string | number)[] } {
   if (o.status && (STATUSES as readonly string[]).includes(o.status)) (w.push("status = ?"), args.push(o.status));
   if (o.before && Number.isFinite(o.before)) (w.push("id < ?"), args.push(o.before));
   return { sql: w.length ? " WHERE " + w.join(" AND ") : "", args };
+}
+
+/** Records whether the lead alert mail went out. A failed update is ignored: the lead is already saved. */
+export function setMailStatus(id: number, status: "sent" | "failed"): void {
+  try {
+    getDb().prepare("UPDATE form_submissions SET mail_status = ? WHERE id = ?").run(status, id);
+  } catch (e) {
+    console.error(`[mail] could not record mail status for #${id}: ${e instanceof Error ? e.message : "error"}`);
+  }
 }
 
 export function listSubmissions(o: ListOpts = {}): SubmissionRow[] {
@@ -90,15 +101,4 @@ export function countUnread(): number {
   return (getDb().prepare("SELECT COUNT(*) n FROM form_submissions WHERE status = 'new'").get() as { n: number }).n;
 }
 
-/** A cell that starts with = + - @ tab or CR is read as a formula by spreadsheets; a leading ' makes it text. */
-export function csvCell(value: unknown): string {
-  let s = value === null || value === undefined ? "" : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-export function toCsv(rows: SubmissionRow[]): string {
-  const head = ["id", "created_at", "form", "status", "name", "email", "phone", "consent", "fields"];
-  const lines = rows.map((r) => [r.id, r.created_at, r.form, r.status, r.name, r.email, r.phone, r.consent ? "yes" : "no", r.data_json].map(csvCell).join(","));
-  return [head.join(","), ...lines].join("\r\n") + "\r\n";
-}
+export { csvCell, toCsv } from "./csv";

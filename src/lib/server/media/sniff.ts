@@ -2,7 +2,7 @@
  * Image type and size from the file bytes alone. No image library is installed, so this reads the headers by hand.
  * Only PNG, JPEG, WebP and GIF pass (never SVG). The file must be well formed from start to end: bytes after the end marker
  * are rejected, which stops a picture with a script or archive glued on (a "polyglot").
- * shortcut: dimensions come from the first frame header; animated or multi-frame files are not checked per frame. EXIF is not removed.
+ * shortcut: dimensions come from the first frame header; animated or multi-frame files are not checked per frame. Metadata (EXIF/GPS) is removed afterwards by strip.ts.
  */
 
 export const MAX_SIDE = 8000;
