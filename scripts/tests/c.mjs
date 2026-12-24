@@ -200,13 +200,15 @@ if (!up) {
     ["PNG 7000 x 7000 (49 MP)", png(7000, 7000)],
     ["empty body", Buffer.alloc(0)],
   ];
+  const listUploads = () => (fs.existsSync(uploads) ? fs.readdirSync(uploads).sort().join(",") : "");
+  const uploadsBefore = listUploads();
   for (const [name, bytes] of rejected) {
     r = await ed.upload(bytes, { req: { headers: { "content-type": "image/png", "x-file-name": "evil.png" } } });
     t(`upload rejected (400): ${name}`, r.status === 400, r.status);
   }
   r = await ed.upload(png(2, 2, Buffer.alloc(0), 5 * 1024 * 1024));
   t("upload over 5 MB -> 413", r.status === 413, r.status);
-  t("nothing was stored for the rejected files", !fs.existsSync(uploads) || fs.readdirSync(uploads).length === 0);
+  t("nothing was stored for the rejected files", listUploads() === uploadsBefore);
 
   // a good file under a wrong name and type: the sniffed type decides
   r = await ed.upload(jpeg(40, 30), { name: "photo.png", req: { headers: { "content-type": "image/gif", "x-file-name": "photo.png" } } });

@@ -64,6 +64,7 @@ try {
   t("restore refuses the live database without --live", liveRefused.status !== 0 && /live database/.test(liveRefused.stderr));
   const notEmpty = node("scripts/restore-pg.mjs", [name, "--target-url", rtUrl, "--uploads-dir", up, "--confirm"]);
   t("restore refuses a non-empty uploads folder", notEmpty.status !== 0 && /not empty/.test(notEmpty.stderr));
+  await new Promise((res) => setTimeout(res, 1100)); // backup folder names have 1 s resolution; the app refuses a second backup in the same second
   const off = node("scripts/backup-pg.mjs", ["--no-prune"], { BACKUP_OFFSITE_TARGET: "s3://example-bucket/ais" });
   t("offsite target is recorded, nothing uploaded", off.status === 0 && /Nothing was uploaded/.test(off.stdout));
   const badOff = node("scripts/backup-pg.mjs", [], { BACKUP_OFFSITE_TARGET: "not a target" });

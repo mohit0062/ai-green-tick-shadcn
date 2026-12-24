@@ -69,22 +69,22 @@ export default async function RootLayout({
   ]);
   const header = headerModel(headerDoc);
   // Only the hosts of the tags that are set. No tag set: no policy at all, the site stays as it was.
+  // The policy is rendered inside the public shell (React hoists the meta into <head>), so /admin keeps its strict policy.
   const csp = cspFor({ ga4Id, clarityId, metaPixelId, adsId }, process.env.NODE_ENV !== "production");
   return (
     <html
       lang="en"
       className={`${inter.variable} ${sora.variable} ${playfair.variable} ${caveat.variable} h-full antialiased`}
     >
-      {(gscCode || csp) && (
+      {gscCode && (
         <head>
-          {gscCode && <meta name="google-site-verification" content={gscCode} />}
-          {csp && <meta httpEquiv="Content-Security-Policy" content={csp} />}
+          <meta name="google-site-verification" content={gscCode} />
         </head>
       )}
       <body className="min-h-full flex flex-col bg-background text-body">
         <TooltipProvider>
           <SiteShell header={<SiteHeader groups={header.groups} order={header.order} links={header.links} signupUrl={signupUrl} />}
-            footer={<SiteFooter columns={footerColumns(footerDoc)} signupUrl={signupUrl} />} floating={<><WhatsAppButton /><SiteExtras /></>}>
+            footer={<SiteFooter columns={footerColumns(footerDoc)} signupUrl={signupUrl} />} floating={<>{csp && <meta httpEquiv="Content-Security-Policy" content={csp} />}<WhatsAppButton /><SiteExtras /></>}>
             {children}
           </SiteShell>
           <DraftBanner />

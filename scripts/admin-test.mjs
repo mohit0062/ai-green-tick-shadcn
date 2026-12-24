@@ -401,6 +401,8 @@ for (const f of fs.readdirSync(testsDir).filter((n) => n.endsWith(".mjs") && !n.
   }
   const added = count("SELECT COUNT(*) n FROM audit_log WHERE action IN ('auth.login_failed','auth.login_blocked')") - before;
   t("240 failed logins add at most 200 audit rows", added <= 200 && added > 0, added);
+  // Test DB only: drop the lockout rows so suites run later on the same server can sign in again.
+  db.prepare("DELETE FROM login_attempts").run();
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
